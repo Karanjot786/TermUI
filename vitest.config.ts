@@ -24,6 +24,9 @@ export default defineConfig({
     test: {
         globals: true,
         environment: 'node',
+        // Apps pick up the native engine when one is built locally. Pin the TS renderer so
+        // byte-level assertions don't depend on the machine; native-path tests opt in.
+        env: { TERMUI_NATIVE: '0' },
         bail: 0,
         include: ['packages/*/src/**/*.test.ts', 'packages/*/src/**/*.test.tsx', 'scripts/**/*.test.ts', 'registry/components/**/*.test.ts'],
         coverage: {

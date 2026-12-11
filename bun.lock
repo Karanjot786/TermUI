@@ -440,6 +440,12 @@
         "tsup": "^8.3.0",
         "typescript": "^5.7.0",
       },
+      "peerDependencies": {
+        "@termuijs/engine": ">=0.2.0",
+      },
+      "optionalPeers": [
+        "@termuijs/engine",
+      ],
     },
     "packages/create-termui-app": {
       "name": "create-termui-app",

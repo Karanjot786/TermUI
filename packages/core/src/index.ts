@@ -9,6 +9,7 @@ export { Screen, emptyCell, cellsEqual, resetCell } from './terminal/Screen.js';
 export type { Cell, PackOptions } from './terminal/Screen.js';
 export { Renderer } from './terminal/Renderer.js';
 export type { FrameStats, NativeRenderEngine } from './terminal/Renderer.js';
+export { loadNativeEngine } from './terminal/native-engine.js';
 export { LayerManager } from './terminal/LayerManager.js';
 export type { Layer } from './terminal/LayerManager.js';
 export { caps, prefersReducedMotion, shouldUseColor, prefersHighContrast } from './terminal/env-caps.js';
