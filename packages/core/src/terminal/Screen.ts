@@ -630,6 +630,43 @@ export class Screen {
         }
     }
 
+    /** Clear a rectangle of the back buffer (clipped to the screen) to empty cells. */
+    clearRect(rect: { x: number; y: number; width: number; height: number }): void {
+        const x0 = Math.max(0, Math.floor(rect.x)), x1 = Math.min(this._cols, Math.floor(rect.x + rect.width));
+        const y0 = Math.max(0, Math.floor(rect.y)), y1 = Math.min(this._rows, Math.floor(rect.y + rect.height));
+        const p = this._pBack;
+        for (let r = y0; r < y1; r++) {
+            const row = this._back[r];
+            for (let c = x0; c < x1; c++) {
+                resetCell(row[c]);
+                if (p) {
+                    const o = (r * this._cols + c) * PACK_STRIDE;
+                    p[o] = 0x20; p[o + 1] = 0; p[o + 2] = 0; p[o + 3] = 1 << 8;
+                }
+            }
+        }
+    }
+
+    /**
+     * Copy the front buffer (the frame on screen) into the back buffer, so the next
+     * frame can be painted incrementally on top of the last one after a swap.
+     */
+    copyFrontToBack(): void {
+        for (let r = 0; r < this._rows; r++) {
+            const src = this._front[r], dst = this._back[r];
+            for (let c = 0; c < this._cols; c++) {
+                const a = src[c], b = dst[c];
+                b.char = a.char; b.fg = a.fg; b.bg = a.bg; b.bold = a.bold; b.italic = a.italic;
+                b.underline = a.underline; b.dim = a.dim; b.strikethrough = a.strikethrough;
+                b.inverse = a.inverse; b.width = a.width; b.link = a.link; b.debugWidgetId = a.debugWidgetId;
+            }
+        }
+        if (this._pBack && this._pFront) {
+            this._pBack.set(this._pFront);
+            this._pBackStale = this._pFrontStale;
+        }
+    }
+
     /** Current render epoch — incremented after each swap. */
     get epoch(): number {
         return this._epoch;
@@ -856,10 +893,10 @@ export class Screen {
     /**
      * Applies all scheduled backdrop filters in a render-order-independent way,
      * dimming any cell that falls outside of ALL scheduled exclude rectangles.
-     * Called automatically by the App render loop.
+     * Called automatically by the App render loop. Returns true if any filter was applied.
      */
-    flushBackdropFilters(): void {
-        if (this._backdropFilters.length === 0) return;
+    flushBackdropFilters(): boolean {
+        if (this._backdropFilters.length === 0) return false;
 
         for (let y = 0; y < this._rows; y++) {
             for (let x = 0; x < this._cols; x++) {
@@ -878,6 +915,7 @@ export class Screen {
         }
         
         this._backdropFilters = [];
+        return true;
     }
 
 }

@@ -49,6 +49,9 @@ export interface RenderStats {
 
 let _widgetIdCounter = 0;
 
+/** True while renderDirty() repaints regions: render() then skips widgets clipped away entirely. */
+let _partialPaint = false;
+
 /** Reset the widget ID counter (for testing only). */
 export function _resetWidgetIdCounter(): void {
     _widgetIdCounter = 0;
@@ -129,6 +132,10 @@ export abstract class Widget {
      * Newly created widgets start dirty.
      */
     protected _dirty = true;
+    /** This widget's own output changed (markDirty was called on it), not just a descendant's. */
+    private _needsPaint = true;
+    /** Rect as of the last painted frame (set by clearDirty), used to detect layout changes. */
+    private _paintedRect: Rect | null = null;
     /**
      * Set by the App on the root widget. Called when the tree first becomes dirty
      * after a render so a frame is scheduled; unused on non-root widgets.
@@ -241,8 +248,12 @@ export abstract class Widget {
         if (oldChild === newChild) return true;
         newChild.parent = this;
         this._children[idx] = newChild;
+        // The new child repaints where the old one was painted; if its rect differs,
+        // renderDirty() sees a layout change and the App repaints in full.
+        newChild._paintedRect = oldChild._paintedRect;
+        newChild._needsPaint = true;
         oldChild.destroy();
-        this.markDirty();
+        this._invalidate();
         return true;
     }
 
@@ -318,13 +329,19 @@ export abstract class Widget {
     render(screen: Screen): void {
         if (this._style.visible === false) return;
 
-        emitA11y(this._a11y, (data: string) => screen.writeAnsi(data), 'start');
-
         // Push clip region if overflow is hidden (default style)
         const shouldClip = this._style.overflow !== 'visible';
         if (shouldClip) {
             screen.pushClip(this._rect);
+            // Partial repaint: nothing of this subtree lands in the repainted region.
+            const clip = screen.activeClip;
+            if (_partialPaint && clip && (clip.width <= 0 || clip.height <= 0)) {
+                screen.popClip();
+                return;
+            }
         }
+
+        emitA11y(this._a11y, (data: string) => screen.writeAnsi(data), 'start');
 
         // Render own content with error isolation
         try {
@@ -466,13 +483,17 @@ export abstract class Widget {
      * Propagates up to parent so the render loop can detect changes.
      */
     markDirty(): void {
-        if (this._dirty) return; // Already dirty
-        this._dirty = true;
-        if (this._layoutNode) {
-            this._layoutNode._dirty = true;
+        this._needsPaint = true;
+        this._invalidate();
+    }
+
+    /** Mark this widget and its ancestors dirty (and their layout) without repainting this widget itself. */
+    private _invalidate(): void {
+        for (let w: Widget | null = this; w && !w._dirty; w = w.parent) {
+            w._dirty = true;
+            if (w._layoutNode) w._layoutNode._dirty = true;
+            if (!w.parent) w.onDirty?.();
         }
-        if (this.parent) this.parent.markDirty();
-        else this.onDirty?.();
     }
 
     /**
@@ -480,10 +501,11 @@ export abstract class Widget {
      * Used for performance optimizations like memoized scrolling.
      */
     protected _markDirtyNoLayout(): void {
-        if (this._dirty) return;
-        this._dirty = true;
-        if (this.parent) this.parent._markDirtyNoLayout();
-        else this.onDirty?.();
+        this._needsPaint = true;
+        for (let w: Widget | null = this; w && !w._dirty; w = w.parent) {
+            w._dirty = true;
+            if (!w.parent) w.onDirty?.();
+        }
     }
 
     /**
@@ -493,9 +515,14 @@ export abstract class Widget {
     clearDirty(): void {
         if (this._renderError) {
             this._dirty = true;
+            this._needsPaint = true;
             return;
         }
         this._dirty = false;
+        this._needsPaint = false;
+        const p = this._paintedRect, r = this._rect;
+        if (p) { p.x = r.x; p.y = r.y; p.width = r.width; p.height = r.height; }
+        else this._paintedRect = { x: r.x, y: r.y, width: r.width, height: r.height };
         for (const child of this._children) {
             child.clearDirty();
             // If child remains dirty due to render error, keep ancestor dirty too
@@ -503,6 +530,67 @@ export abstract class Widget {
                 this._dirty = true;
             }
         }
+    }
+
+    /**
+     * Repaint only what changed since the last frame into a back buffer that still
+     * holds that frame: for each changed widget, clear its rect and re-render the
+     * tree clipped to it, in normal paint order (so ancestors' backgrounds and
+     * overlapping siblings are included). Returns false, without touching the
+     * screen, when that is not provably equal to a full repaint; the caller must
+     * then clear and render() everything. Call on the root after layout.
+     */
+    renderDirty(screen: Screen): boolean {
+        const regions: Rect[] = [];
+        if (!this._collectDirty(regions) || regions.length > 16) return false;
+        _partialPaint = true;
+        try {
+            for (const r of regions) {
+                if (r.width <= 0 || r.height <= 0) continue;
+                screen.clearRect(r);
+                screen.pushClip(r);
+                try { this.render(screen); } finally { screen.popClip(); }
+            }
+        } finally {
+            _partialPaint = false;
+        }
+        return true;
+    }
+
+    /** Collect regions to repaint; false if the layout changed or a region can't be bounded. */
+    private _collectDirty(regions: Rect[]): boolean {
+        if (this._style.visible === false) {
+            // Hidden since the last frame: its old area must be cleared.
+            if (this._needsPaint && this._paintedRect) regions.push(this._paintedRect);
+            return true;
+        }
+        // overflow: visible can paint outside the rect, so the rect does not bound it.
+        if (this._style.overflow === 'visible') return false;
+        const p = this._paintedRect, r = this._rect;
+        if (!p || p.x !== r.x || p.y !== r.y || p.width !== r.width || p.height !== r.height) return false;
+        if (!this._dirty && !this._needsPaint) return this._collectClean();
+        // A custom render() may move children (scroll offsets, centering), so repaint it whole.
+        let target = this._needsPaint || this.render !== Widget.prototype.render;
+        if (!target) {
+            target = true;
+            for (const c of this._children) if (c._dirty) { target = false; break; }
+        }
+        if (target) {
+            regions.push(p);
+            return true;
+        }
+        for (const c of this._children) if (!c._collectDirty(regions)) return false;
+        return true;
+    }
+
+    /** A clean subtree must not have moved or gained unbounded painting. */
+    private _collectClean(): boolean {
+        if (this._style.visible === false) return true;
+        if (this._style.overflow === 'visible') return false;
+        const p = this._paintedRect, r = this._rect;
+        if (!p || p.x !== r.x || p.y !== r.y || p.width !== r.width || p.height !== r.height) return false;
+        for (const c of this._children) if (!c._collectClean()) return false;
+        return true;
     }
 
     /** Check if this widget (or any child) needs re-rendering */

@@ -64,6 +64,11 @@ export interface RootWidget {
     /** Clear the dirty flag after rendering */
     clearDirty?(): void;
     /**
+     * Repaint only the changed parts into a back buffer that holds the last frame.
+     * Returns false, leaving the screen untouched, when a full repaint is needed.
+     */
+    renderDirty?(screen: Screen): boolean;
+    /**
      * Set by App. The root calls it the first time the tree becomes dirty after a
      * render, so frames are scheduled on demand instead of by a polling timer.
      */
@@ -120,6 +125,8 @@ export class App {
 
     // Core fix patch: Track if a paint task has been queued for the next event loop tick
     private _isRenderPending = false;
+    /** Screen state right after the last paint that a partial repaint can build on; null = repaint fully. */
+    private _lastPaint: { epoch: number; invalidations: number; cols: number; rows: number } | null = null;
     private _tooltipHoverTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(rootWidget: RootWidget, options: AppOptions = {}) {
@@ -511,15 +518,20 @@ export class App {
                 }
 
                 if (shouldRender) {
-                    // Clear the back buffer and render widgets into it
-                    this.screen.clear();
-                    this._rootWidget.render(this.screen);
+                    // Repaint only what changed when possible, else clear the back buffer
+                    // and render the whole tree into it.
+                    const canBuildOnLast = this._prepareIncrementalPaint();
+                    this._lastPaint = null;
+                    if (!canBuildOnLast || !this._rootWidget.renderDirty?.(this.screen)) {
+                        this.screen.clear();
+                        this._rootWidget.render(this.screen);
+                    }
 
                     // Apply any scheduled backdrop filters (e.g. from Modals)
                     // This runs as a compositing pass after the entire widget tree has drawn,
                     // ensuring that dimming is order-independent and correctly applies to
                     // cells outside all active modals.
-                    this.screen.flushBackdropFilters();
+                    const dimmed = this.screen.flushBackdropFilters();
 
                     // Merge adjacent borders into junction characters for a cleaner look
                     if (this._options.dockBorders) {
@@ -528,11 +540,21 @@ export class App {
 
                     // Clear dirty flags on the widget tree
                     this._rootWidget.clearDirty?.();
+
+                    // Dimming and border merging rewrite cells outside the changed widgets,
+                    // so a frame that used them can't be the base of a partial repaint.
+                    if (!dimmed && !this._options.dockBorders && this._options.screenMode !== 'inline') {
+                        const { epoch, invalidations, cols, rows } = this.screen;
+                        this._lastPaint = { epoch, invalidations, cols, rows };
+                    }
                 }
 
                 // Composite overlay layers on top of the base rendering.
                 // Runs even when only layers are dirty (root widget is clean).
-                this.layers.composite(this.screen);
+                if (this.layers.getSortedLayers().length > 0) {
+                    this._lastPaint = null; // layer cells are not widget output
+                    this.layers.composite(this.screen);
+                }
 
                 // Inline rendering bypasses the differential renderer and writes
                 // the bottom N rows directly into the main buffer so scrollback is preserved.
@@ -557,6 +579,21 @@ export class App {
                 }
             }
         });
+    }
+
+    /**
+     * Make the back buffer hold the last painted frame so renderDirty() can paint on
+     * top of it. False when that frame is unknown: first frame, resize, invalidation,
+     * overlay layers, or more than one buffer swap since the last paint.
+     */
+    private _prepareIncrementalPaint(): boolean {
+        const last = this._lastPaint, s = this.screen;
+        if (!last || last.cols !== s.cols || last.rows !== s.rows || last.invalidations !== s.invalidations) return false;
+        if (s.activeClip !== null || this.layers.getSortedLayers().length > 0) return false;
+        if (s.epoch === last.epoch) return true; // not flushed yet: back still holds it
+        if (s.epoch !== last.epoch + 1) return false;
+        s.copyFrontToBack(); // flushed and swapped: front holds it
+        return true;
     }
 
     /**
