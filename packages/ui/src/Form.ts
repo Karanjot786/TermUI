@@ -1,6 +1,6 @@
 // Form — compound input container with validation
 import { Widget, clipWidth } from '@termuijs/widgets';
-import { type Style, type Screen, type KeyEvent, mergeStyles, defaultStyle, styleToCellAttrs } from '@termuijs/core';
+import { type Style, type Screen, type KeyEvent, mergeStyles, defaultStyle, styleToCellAttrs, printableChar } from '@termuijs/core';
 import { validateInput, type InputValidator } from './validation.js';
 
 export interface FormField {
@@ -108,8 +108,9 @@ export class Form extends Widget {
             return;
         }
 
-        if (event.key && event.key.length === 1 && !event.ctrl && !event.alt) {
-            this.insertChar(event.key);
+        const ch = printableChar(event);
+        if (ch !== null) {
+            this.insertChar(ch);
         }
     }
 

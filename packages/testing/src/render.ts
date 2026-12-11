@@ -491,13 +491,15 @@ export function render(
             return instance.getAllByType(type);
         },
 
-        fireKey(key: string, modifiers?: { ctrl?: boolean; shift?: boolean; alt?: boolean }): void {
+        fireKey(rawKey: string, modifiers?: { ctrl?: boolean; shift?: boolean; alt?: boolean }): void {
+            // A real terminal reports 0x20 as key 'space' (see core KeyMap), never ' '.
+            const key = rawKey === ' ' ? 'space' : rawKey;
             const event: KeyEvent = {
                 key,
                 ctrl: modifiers?.ctrl ?? false,
                 shift: modifiers?.shift ?? false,
                 alt: modifiers?.alt ?? false,
-                raw: Buffer.from(key),
+                raw: Buffer.from(rawKey),
                 stopPropagation() {
                     this._propagationStopped = true;
                 },

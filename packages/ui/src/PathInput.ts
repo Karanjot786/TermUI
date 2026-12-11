@@ -12,7 +12,7 @@
 import type * as FsT from 'node:fs';
 import type * as PathT from 'node:path';
 import { Widget } from '@termuijs/widgets';
-import { type Style, type Screen, type KeyEvent, styleToCellAttrs, truncate, caps, splitGraphemes, stringWidth, lazyBuiltin } from '@termuijs/core';
+import { type Style, type Screen, type KeyEvent, styleToCellAttrs, truncate, caps, splitGraphemes, stringWidth, lazyBuiltin, printableChar } from '@termuijs/core';
 
 const fs = lazyBuiltin<typeof FsT>('node:fs');
 const path = lazyBuiltin<typeof PathT>('node:path');
@@ -217,8 +217,9 @@ export class PathInput extends Widget {
             case 'return':
             case 'enter': this.submit(); break;
             default:
-                if (event.key && event.key.length === 1 && !event.ctrl && !event.alt) {
-                    this.insertChar(event.key);
+                const ch = printableChar(event);
+                if (ch !== null) {
+                    this.insertChar(ch);
                 }
         }
     }

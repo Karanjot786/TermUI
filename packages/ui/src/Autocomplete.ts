@@ -13,7 +13,8 @@ import {
     caps,
     truncate,
     stringWidth,
-    splitGraphemes
+    splitGraphemes,
+    printableChar,
 } from '@termuijs/core';
 import { Widget } from '@termuijs/widgets';
 
@@ -162,8 +163,9 @@ export class Autocomplete extends Widget {
             return;
         }
 
-        if (key.length === 1 && !event.ctrl && !event.alt) {
-            this._query += key;
+        const ch = printableChar(event);
+        if (ch !== null) {
+            this._query += ch;
             this._isOpen = true;
             this._selectedIndex = -1;
             this._onChange?.(this._query);

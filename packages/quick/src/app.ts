@@ -2,7 +2,7 @@
 // @termuijs/quick — AppBuilder: the fluent API entry point
 // ─────────────────────────────────────────────────────
 
-import { App, type KeyEvent } from '@termuijs/core';
+import { App, type KeyEvent, printableChar } from '@termuijs/core';
 import {
     Box,
     Text,
@@ -395,8 +395,9 @@ export class AppBuilder {
                             break;
                         default:
                             // Printable character
-                            if (event.key.length === 1 && !event.ctrl && !event.alt) {
-                                focused.insertChar(event.key);
+                            const ch = printableChar(event);
+                            if (ch !== null) {
+                                focused.insertChar(ch);
                             }
                             break;
                     }

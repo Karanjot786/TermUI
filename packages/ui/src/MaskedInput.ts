@@ -7,7 +7,7 @@
 // ─────────────────────────────────────────────────────
 
 import { Widget } from '@termuijs/widgets';
-import { type Style, type Screen, type KeyEvent, type Color, styleToCellAttrs, truncate } from '@termuijs/core';
+import { type Style, type Screen, type KeyEvent, type Color, styleToCellAttrs, truncate, printableChar } from '@termuijs/core';
 
 export interface MaskedInputOptions {
     /** Mask template. '_' = editable slot. Other chars are fixed. Example: '__/__/____' */
@@ -164,8 +164,9 @@ export class MaskedInput extends Widget {
 
             default:
                 // Single character input
-                if (event.key?.length === 1) {
-                    this._insertChar(event.key);
+                const ch = printableChar(event);
+                if (ch !== null) {
+                    this._insertChar(ch);
                 }
                 break;
         }

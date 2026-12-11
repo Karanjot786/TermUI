@@ -11,7 +11,7 @@
 // ─────────────────────────────────────────────────────
 
 import { Widget } from '@termuijs/widgets';
-import { type Style, type Screen, type KeyEvent, mergeStyles, defaultStyle, styleToCellAttrs, stringWidth, truncate, caps, splitGraphemes } from '@termuijs/core';
+import { type Style, type Screen, type KeyEvent, mergeStyles, defaultStyle, styleToCellAttrs, stringWidth, truncate, caps, splitGraphemes, printableChar } from '@termuijs/core';
 
 export interface TagInputOptions {
     placeholder?: string;
@@ -94,8 +94,9 @@ export class TagInput extends Widget {
                 break;
 
             default:
-                if (event.key && event.key.length === 1 && !event.ctrl && !event.alt) {
-                    this._draft += event.key;
+                const ch = printableChar(event);
+                if (ch !== null) {
+                    this._draft += ch;
                     this.markDirty();
                 }
         }
