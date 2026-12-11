@@ -17,20 +17,16 @@ export { BOX, BRAILLE_SPIN, BLOCK } from './terminal/ascii-map.js';
 // ── Renderer ──────────────────────────────────────────
 export { RenderHook } from './renderer/render-hook.js';
 export { mergeBorders } from './renderer/border-merge.js';
-export { Scheduler, scheduler } from './renderer/Scheduler.js';
 
 // ── Input ─────────────────────────────────────────────
 export { InputParser } from './input/InputParser.js';
 export { ESCAPE_SEQUENCES, CTRL_KEYS, SPECIAL_KEYS, normalizeNavigationKey } from './input/KeyMap.js';
 export { parseMouseEvent, isMouseSequence } from './input/MouseParser.js';
 export { MouseGestures } from './input/MouseGestures.js';
-export { HotkeyManager } from './input/HotkeyManager.js';
-export type { HotkeyHandler } from './input/HotkeyManager.js';
 export { splitGraphemes } from './input/grapheme.js';
 export type { MouseGesturesOptions } from './input/MouseGestures.js';
 export { ChordMatcher } from './input/ChordMatcher.js';
 export type { ChordMatcherOptions, Chord } from './input/ChordMatcher.js';
-export { LiveRender } from './renderer/live-render.js';
 // ── Layout ────────────────────────────────────────────
 export { computeLayout, createLayoutNode, invalidateLayout } from './layout/LayoutEngine.js';
 export type { LayoutNode } from './layout/LayoutEngine.js';
@@ -79,13 +75,6 @@ export {
 } from './style/symbols.js';
 export type { BorderSet, BarSet, ScrollbarSet, LineSet } from './style/symbols.js';
 
-// ── Test Backend ──────────────────────────────────────
-export {
-    createTestScreen, testScreenToString, testScreenSetCell,
-    testScreenGetCell, testScreenClear, testScreenSetString,
-} from './terminal/TestBackend.js';
-export type { TestScreen } from './terminal/TestBackend.js';
-
 // ── App ───────────────────────────────────────────────
 export { App } from './app/App.js';
 export type { AppOptions, RootWidget } from './app/App.js';
@@ -106,10 +95,6 @@ export * from './session/Session.js';
 export { writeClipboard, readClipboard, stripAnsiControl } from './utils/ansi.js';
 export { throttle } from './utils/throttle.js';
 export type { ThrottleOptions } from './utils/throttle.js';
-export { CommandHistory } from "./history/CommandHistory.js";
-export type { CommandHistoryOptions } from "./history/CommandHistory.js";
-export { History, createHistory } from "./history.js";
-export type { HistoryOptions } from "./history.js";
 export * from './errors.js';
 
 // ── Accessibility ─────────────────────────────────────
