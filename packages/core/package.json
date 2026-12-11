@@ -30,6 +30,14 @@
     "clean": "rm -rf dist",
     "test": "vitest run --config ../../vitest.config.ts"
   },
+  "peerDependencies": {
+    "@termuijs/engine": ">=0.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@termuijs/engine": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "^22.19.20",
     "tsup": "^8.3.0",

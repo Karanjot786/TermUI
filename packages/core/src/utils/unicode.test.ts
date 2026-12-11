@@ -133,3 +133,20 @@ describe('wordWrap', () => {
         expect(lines).toEqual(['🚀']);
     });
 });
+
+describe('wordWrap AnsiState extended colours', () => {
+    const carry = (open: string) => wordWrap(`${open}hello world\x1b[0m`, 5).split('\n')[1] ?? '';
+
+    it.each(['\x1b[38;5m', '\x1b[48;5m'])('ignores truncated %j instead of applying blink', (open) => {
+        expect(carry(open)).not.toContain('5m');
+    });
+
+    it.each(['\x1b[38;9m', '\x1b[48;9m'])('does not reinterpret unknown mode in %j as strikethrough', (open) => {
+        expect(carry(open)).not.toContain('9m');
+    });
+
+    it('still carries valid 256-colour and truecolor state across lines', () => {
+        expect(carry('\x1b[38;5;196m')).toContain('38;5;196');
+        expect(carry('\x1b[48;2;1;2;3m')).toContain('48;2;1;2;3');
+    });
+});

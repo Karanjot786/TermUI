@@ -10,7 +10,8 @@ import {
     caps,
     stringWidth,
     truncate,
-    splitGraphemes
+    splitGraphemes,
+    printableChar,
 } from '@termuijs/core';
 import { nextEnabledIndex, previousEnabledIndex } from './navigation.js';
 
@@ -128,8 +129,9 @@ export class Combobox extends Widget {
             return;
         }
 
-        if (key.length === 1 && !event.ctrl && !event.alt) {
-            this._inputValue += key;
+        const ch = printableChar(event);
+        if (ch !== null) {
+            this._inputValue += ch;
             this._isOpen = true;
             this._selectedIndex = -1;
             this.markDirty();

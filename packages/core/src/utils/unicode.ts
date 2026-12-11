@@ -281,22 +281,23 @@ class AnsiState {
                 this.fg = code;
             } else if ((num >= 40 && num <= 47) || (num >= 100 && num <= 107)) {
                 this.bg = code;
-            } else if (num === 38) {
-                if (codes[i + 1] === '5' && codes[i + 2] !== undefined) {
-                    this.fg = `38;5;${codes[i + 2]}`;
-                    i += 2;
-                } else if (codes[i + 1] === '2' && codes[i + 2] !== undefined && codes[i + 3] !== undefined && codes[i + 4] !== undefined) {
-                    this.fg = `38;2;${codes[i + 2]};${codes[i + 3]};${codes[i + 4]}`;
-                    i += 4;
+            } else if (num === 38 || num === 48) {
+                const mode = codes[i + 1];
+                let value: string | undefined;
+                let consumed = 1; // always swallow the mode param so it is never read as an SGR code
+                if (mode === '5') {
+                    consumed = 2;
+                    if (codes[i + 2] !== undefined) value = `${num};5;${codes[i + 2]}`;
+                } else if (mode === '2') {
+                    consumed = 4;
+                    if (codes[i + 2] !== undefined && codes[i + 3] !== undefined && codes[i + 4] !== undefined) {
+                        value = `${num};2;${codes[i + 2]};${codes[i + 3]};${codes[i + 4]}`;
+                    }
                 }
-            } else if (num === 48) {
-                if (codes[i + 1] === '5' && codes[i + 2] !== undefined) {
-                    this.bg = `48;5;${codes[i + 2]}`;
-                    i += 2;
-                } else if (codes[i + 1] === '2' && codes[i + 2] !== undefined && codes[i + 3] !== undefined && codes[i + 4] !== undefined) {
-                    this.bg = `48;2;${codes[i + 2]};${codes[i + 3]};${codes[i + 4]}`;
-                    i += 4;
+                if (value !== undefined) {
+                    if (num === 38) this.fg = value; else this.bg = value;
                 }
+                i += consumed;
             }
         }
     }

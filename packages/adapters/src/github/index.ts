@@ -88,6 +88,16 @@ export interface PullRequest {
     login: string
   }
   draft?: boolean
+  merged?: boolean
+  merged_at?: string | null
+  closed_at?: string | null
+  created_at?: string
+  updated_at?: string
+  body?: string | null
+  labels?: Array<{ id: number; name: string; color: string; description?: string | null }>
+  assignees?: Array<{ login: string }> | null
+  head?: { ref: string; sha: string; label?: string }
+  base?: { ref: string; sha: string; label?: string }
 }
 
 export interface ReleasesListParams {

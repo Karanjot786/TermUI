@@ -1,4 +1,4 @@
-import { useState, useEffect } from '@termuijs/jsx';
+import { useState, useEffect, useRef } from '@termuijs/jsx';
 
 export interface UseSSEResult<T> {
     data: T | null;
@@ -26,8 +26,15 @@ export function useSSE<T = string>(
     const [error, setError] = useState<Error | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
 
+    const parseRef = useRef(parse);
+    parseRef.current = parse;
+
     useEffect(() => {
         let isMounted = true;
+
+        setData(null);
+        setError(null);
+        setLoading(true);
 
         if (typeof EventSource === 'undefined') {
             setError(new Error('EventSource is not supported in this environment'));
@@ -41,7 +48,8 @@ export function useSSE<T = string>(
         source.addEventListener('message', function (ev) {
             if (!isMounted) return;
             try {
-                const value = parse ? parse(ev.data) : (ev.data as T);
+                const parseFn = parseRef.current;
+                const value = parseFn ? parseFn(ev.data) : (ev.data as T);
                 setData(value);
                 setError(null);
                 setLoading(false);

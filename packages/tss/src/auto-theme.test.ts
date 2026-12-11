@@ -192,4 +192,43 @@ describe('detectTerminalBackground', () => {
       await expect(detectTerminalBackground()).resolves.not.toThrow()
     })
   })
+
+  describe('OSC 11 query', () => {
+    const saved: Array<[any, string, PropertyDescriptor | undefined]> = []
+    function stub(o: any, k: string, d: PropertyDescriptor) {
+      saved.push([o, k, Object.getOwnPropertyDescriptor(o, k)])
+      Object.defineProperty(o, k, { configurable: true, ...d })
+    }
+    beforeEach(() => {
+      restoreEnv = withEnv({ TERM_BACKGROUND: undefined, COLORFGBG: undefined, TERM_PROGRAM: undefined })
+      stub(process.stdin, 'isTTY', { value: true })
+      stub(process.stdout, 'isTTY', { value: true })
+      vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+      for (const [o, k, d] of saved.splice(0).reverse()) {
+        if (d) Object.defineProperty(o, k, d); else delete o[k]
+      }
+    })
+
+    it('resolves unknown when setRawMode throws (no ReferenceError)', async () => {
+      stub(process.stdin, 'setRawMode', { value: () => { throw new Error('nope') }, writable: true })
+      await expect(detectTerminalBackground()).resolves.toBe('unknown')
+    })
+
+    it('scales 2-digit components (rgb:ff/ff/ff is light)', async () => {
+      stub(process.stdin, 'setRawMode', { value: () => process.stdin, writable: true })
+      const p = detectTerminalBackground()
+      process.stdin.emit('data', Buffer.from('\x1b]11;rgb:ff/ff/ff\x07'))
+      await expect(p).resolves.toBe('light')
+    })
+
+    it('scales 4-digit components (rgb:0000/0000/0000 is dark)', async () => {
+      stub(process.stdin, 'setRawMode', { value: () => process.stdin, writable: true })
+      const p = detectTerminalBackground()
+      process.stdin.emit('data', Buffer.from('\x1b]11;rgb:0000/0000/0000\x07'))
+      await expect(p).resolves.toBe('dark')
+    })
+  })
 })

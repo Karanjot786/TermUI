@@ -49,6 +49,9 @@ const inp = process.stdin as any;
 inp.isTTY = true;
 inp.setRawMode = () => inp;
 process.env['TERM'] = 'xterm-256color';
+// Pin the TypeScript renderer so budgets measure one stable renderer whether or not
+// @termuijs/engine is installed. Compare renderers with `bun run bench:engine`.
+process.env['TERMUI_NATIVE'] = '0';
 delete process.env['CI'];
 delete process.env['NO_COLOR'];
 
@@ -169,6 +172,45 @@ const scenarios: Record<string, () => Promise<unknown>> = {
         const res = { ...r, finalSelected: list.selectedIndex, ...mem() };
         app.exit();
         return res;
+    },
+    // ~180 widgets on screen, one small Text changes per step: CPU should track the change, not the tree.
+    async 'big-tree'() {
+        const { App } = await pkg('core');
+        const { Box, Text } = await pkg('widgets');
+        const root = new Box({ flexDirection: 'column', width: '100%', height: '100%', border: 'single' });
+        const cells: any[] = [];
+        for (let r = 0; r < 22; r++) {
+            const row = new Box({ flexDirection: 'row', height: 1 });
+            for (let c = 0; c < 6; c++) {
+                const t = new Text(`r${r}c${c} 0000`, { width: 13 });
+                row.addChild(t);
+                cells.push(t);
+            }
+            root.addChild(row);
+        }
+        const app = new App(root, { skipFallback: true } as any);
+        void app.mount();
+        await nextFrame(2000);
+        const r = await steps(300, (i) => cells[(i * 37) % cells.length].setContent(`upd ${String(i).padStart(4, '0')}`));
+        const res = { ...r, ...mem() };
+        app.exit();
+        return res;
+    },
+    // Same shape in JSX: each row is a component; one row's state changes per step.
+    async 'jsx-big-tree'() {
+        const jsx = await pkg('jsx');
+        const { createElement: h, useState, render } = jsx;
+        const setters: Array<(n: number) => void> = [];
+        function Row({ r }: { r: number }) {
+            const [n, setN] = useState(0);
+            setters[r] = setN as any;
+            return h('Box', { flexDirection: 'row', height: 1 },
+                ...Array.from({ length: 6 }, (_, c) => h('Text', { width: 13 }, `r${r}c${c} ${String(c === 0 ? n : 0).padStart(4, '0')}`)));
+        }
+        void render(h('Box', { flexDirection: 'column', border: 'single' }, ...Array.from({ length: 22 }, (_, r) => h(Row, { r }))));
+        await nextFrame(2000);
+        const r = await steps(300, (i) => setters[(i * 7) % 22]!(i + 1));
+        return { ...r, ...mem() };
     },
     async startup() {
         const t0 = performance.now();

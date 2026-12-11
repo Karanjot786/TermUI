@@ -37,7 +37,7 @@ Waves 5 to 8 are open right now with 55 unassigned issues across all skill level
 
 ## Wave 6: New widgets (beginner to intermediate)
 
-DatePicker, TimePicker, ColorPicker, Slider, RangeInput, Autocomplete, SearchableSelect, TreeTable, MultilineTextInput, SegmentedControl, Carousel, ContextMenu.
+DatePicker, TimePicker, ColorPicker, Slider, RangeInput, Autocomplete, SearchableSelect (removed in 0.3.0, use Combobox), TreeTable, MultilineTextInput, SegmentedControl, Carousel, ContextMenu.
 
 ## Wave 7: Hooks and core depth (intermediate)
 

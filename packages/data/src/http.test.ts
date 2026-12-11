@@ -101,6 +101,16 @@ describe('http data provider', () => {
         });
     });
 
+    it('records latency history for failed requests', async () => {
+        global.fetch = vi.fn().mockRejectedValue(new Error('Connection refused'));
+        const url = 'http://failing-history.com';
+
+        const result = await http.ping(url);
+
+        expect(result.status).toBe('down');
+        expect(http.latency(url)).toEqual([result.latency]);
+    });
+
     it('stores rolling history and caps it at MAX_HISTORY (100)', async () => {
         global.fetch = vi.fn().mockResolvedValue({
             ok: true,

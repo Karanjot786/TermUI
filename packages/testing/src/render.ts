@@ -6,7 +6,7 @@
 // rendered output and simulating user interactions.
 // ─────────────────────────────────────────────────────
 
-import { Screen, type KeyEvent, type MouseEvent } from "@termuijs/core";
+import { Screen, computeLayout, type KeyEvent, type MouseEvent } from "@termuijs/core";
 import { Box, Text, Widget, _resetWidgetIdCounter } from "@termuijs/widgets";
 import {
     reconcile,
@@ -245,54 +245,18 @@ function getWidgetMetadata(widget: Widget, key: string): unknown {
     return undefined;
 }
 
-/** Render the widget tree to the screen buffer */
-function renderToScreen(container: Box, screen: Screen): void {
-    // Set the root rect to fill the screen
-    (container as any)._rect = { // as any: Widget private fields accessed by test renderer; no public inspection API
-        x: 0,
-        y: 0,
-        width: screen.cols,
-        height: screen.rows,
-    };
-
-    // Simple vertical stacking layout for testing
-    assignRects(container, 0, 0, screen.cols, screen.rows);
-
-    // Clear and render
-    screen.clear();
-    (container as any)._renderSelf?.(screen); // as any: Widget private fields accessed by test renderer; no public inspection API
-    renderChildren(container, screen);
-}
-
 /**
- * Simplified layout: divides height equally among children using integer division.
- * Does NOT match ConstraintLayout's real output — do not assert pixel-perfect
- * coordinates in tests using this renderer. Only assert cell content (text, chars).
+ * Render the widget tree to the screen buffer.
+ *
+ * Uses the real layout engine and Widget.render(), the same path as
+ * @termuijs/jsx render() (a 100%x100% column root Box laid out at the terminal
+ * size), so a tree that lays out blank in a real app also renders blank here.
  */
-function assignRects(
-    widget: Widget,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-): void {
-    (widget as any)._rect = { x, y, width, height }; // as any: Widget private fields accessed by test renderer; no public inspection API
-    const children: Widget[] = (widget as any)._children ?? []; // as any: Widget private fields accessed by test renderer; no public inspection API
-    if (children.length === 0) return;
-    const childHeight = Math.max(1, Math.floor(height / children.length));
-    let currentY = y;
-    for (const child of children) {
-        assignRects(child, x, currentY, width, childHeight);
-        currentY += childHeight;
-    }
-}
-
-function renderChildren(parent: Widget, screen: Screen): void {
-    const children: Widget[] = (parent as any)._children ?? []; // as any: Widget private fields accessed by test renderer; no public inspection API
-    for (const child of children) {
-        (child as any)._renderSelf?.(screen); // as any: Widget private fields accessed by test renderer; no public inspection API
-        renderChildren(child, screen);
-    }
+function renderToScreen(container: Box, screen: Screen): void {
+    computeLayout(container.getLayoutNode(), screen.cols, screen.rows);
+    container.syncLayout();
+    screen.clear();
+    container.render(screen);
 }
 
 /** Read all screen rows as strings */
@@ -491,13 +455,15 @@ export function render(
             return instance.getAllByType(type);
         },
 
-        fireKey(key: string, modifiers?: { ctrl?: boolean; shift?: boolean; alt?: boolean }): void {
+        fireKey(rawKey: string, modifiers?: { ctrl?: boolean; shift?: boolean; alt?: boolean }): void {
+            // A real terminal reports 0x20 as key 'space' (see core KeyMap), never ' '.
+            const key = rawKey === ' ' ? 'space' : rawKey;
             const event: KeyEvent = {
                 key,
                 ctrl: modifiers?.ctrl ?? false,
                 shift: modifiers?.shift ?? false,
                 alt: modifiers?.alt ?? false,
-                raw: Buffer.from(key),
+                raw: Buffer.from(rawKey),
                 stopPropagation() {
                     this._propagationStopped = true;
                 },

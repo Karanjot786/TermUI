@@ -101,6 +101,7 @@ export class Wizard extends Widget {
 
         // Validation passed
         this._error = '';
+        this.markDirty();
         if (this._currentStepIndex < this._steps.length - 1) {
             this._showStep(this._currentStepIndex + 1);
         }
@@ -108,6 +109,7 @@ export class Wizard extends Widget {
 
     prevStep(): void {
         this._error = '';
+        this.markDirty();
         if (this._currentStepIndex > 0) {
             this._showStep(this._currentStepIndex - 1);
         }

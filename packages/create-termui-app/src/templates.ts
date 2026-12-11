@@ -210,6 +210,10 @@ function createPackageJson(config: ProjectConfig): string {
                 ...(needsDataPackage ? { '@termuijs/data': 'latest' } : {}),
                 ...(config.features.router ? { '@termuijs/router': 'latest' } : {}),
             },
+        // Native render engine: App picks it up automatically when installed.
+        optionalDependencies: {
+            '@termuijs/engine': 'latest',
+        },
         devDependencies: {
             '@types/bun': 'latest',
             '@termuijs/testing': 'latest',

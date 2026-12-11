@@ -16,7 +16,8 @@
     "bench": "bun packages/core/src/benchmark/run-all.ts",
     "clean": "turbo run clean && node scripts/clean-root.mjs",
     "registry:build": "bun scripts/build-registry.ts",
-    "bench:resource": "bun bench/resource/run.ts"
+    "bench:resource": "bun bench/resource/run.ts",
+    "bench:engine": "bun bench/engine/run.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",

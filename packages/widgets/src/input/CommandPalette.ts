@@ -184,8 +184,8 @@ export class CommandPalette extends Widget {
                 this._filter();
                 break;
             default:
-                if (key.length === 1) {
-                    this._query += key;
+                if (key === 'space' || key.length === 1) {
+                    this._query += key === 'space' ? ' ' : key;
                     this._filter();
                 }
                 break;

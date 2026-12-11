@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,8 @@ import { loadEngine, platformTriple } from '../index.js';
 const nodeFile = fileURLToPath(new URL('../../../crates/engine/target/release/termui_engine.node', import.meta.url));
 
 describe('loadEngine', () => {
+    afterEach(() => vi.unstubAllEnvs());
+
     it('returns null (never throws) when no binary can be loaded', () => {
         const engine = loadEngine({
             require: () => {
@@ -28,7 +30,13 @@ describe('loadEngine', () => {
         expect(platformTriple('freebsd', 'x64', false)).toBeNull();
     });
 
+    it('returns null when TERMUI_NATIVE=0', () => {
+        vi.stubEnv('TERMUI_NATIVE', '0');
+        expect(loadEngine({ require: () => ({ diffEncode() {} }) })).toBeNull();
+    });
+
     it.skipIf(!existsSync(nodeFile))('loads a working engine from the local cargo build', () => {
+        vi.stubEnv('TERMUI_NATIVE', ''); // the test config pins TERMUI_NATIVE=0
         const engine = loadEngine({ require: createRequire(import.meta.url) });
         expect(engine).not.toBeNull();
         const cols = 2;

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-11T08:41:37.325Z",
+  "timestamp": "2026-12-11T12:30:29.904Z",
   "quick": true,
   "soakSec": 10,
   "runtime": "bun 1.3.14",
@@ -7,60 +7,84 @@
   "results": {
     "idle": {
       "windowSec": 5,
-      "intervalWakeupsPerSec": 29.4,
+      "intervalWakeupsPerSec": 0,
       "timeoutWakeupsPerSec": 0.2,
-      "immediateWakeupsPerSec": 29.4,
-      "totalWakeupsPerSec": 59,
+      "immediateWakeupsPerSec": 0,
+      "totalWakeupsPerSec": 0.2,
       "bytesWritten": 0,
       "writes": 0,
       "framesFlushed": 0,
-      "cpuMs": 33.9,
-      "cpuPct": 0.68,
-      "rssMB": 37,
-      "heapUsedMB": 3.5
+      "cpuMs": 6.2,
+      "cpuPct": 0.12,
+      "rssMB": 45.8,
+      "heapUsedMB": 3.4
     },
     "jsx-typing": {
       "steps": 200,
       "noFrameSteps": 0,
-      "msP50": 34.52,
-      "msP95": 35.53,
-      "bytesPerStepP50": 2195,
-      "bytesPerStepP95": 2195,
-      "bytesPerStepMean": 2195,
-      "cpuMs": 1138.38,
-      "rssMB": 80.7,
-      "heapUsedMB": 21.3
+      "msP50": 34.82,
+      "msP95": 35.75,
+      "bytesPerStepP50": 33,
+      "bytesPerStepP95": 33,
+      "bytesPerStepMean": 34,
+      "cpuMs": 506.68,
+      "rssMB": 67.2,
+      "heapUsedMB": 12.5
     },
     "counter-tick": {
       "steps": 60,
       "noFrameSteps": 0,
-      "msP50": 34.5,
-      "msP95": 35.58,
-      "bytesPerStepP50": 2195,
-      "bytesPerStepP95": 2195,
-      "bytesPerStepMean": 2195,
-      "cpuMs": 371.74,
-      "rssMB": 71.7,
-      "heapUsedMB": 9.1
+      "msP50": 35.02,
+      "msP95": 35.78,
+      "bytesPerStepP50": 31,
+      "bytesPerStepP95": 32,
+      "bytesPerStepMean": 31,
+      "cpuMs": 181.72,
+      "rssMB": 69.8,
+      "heapUsedMB": 6.6
     },
     "big-list": {
       "steps": 500,
       "noFrameSteps": 0,
-      "msP50": 34.59,
-      "msP95": 35.37,
-      "bytesPerStepP50": 304,
-      "bytesPerStepP95": 340,
-      "bytesPerStepMean": 300,
-      "cpuMs": 3495.31,
+      "msP50": 35.16,
+      "msP95": 39.63,
+      "bytesPerStepP50": 220,
+      "bytesPerStepP95": 256,
+      "bytesPerStepMean": 219,
+      "cpuMs": 871.64,
       "finalSelected": 500,
-      "rssMB": 61.2,
-      "heapUsedMB": 7.2
+      "rssMB": 43.7,
+      "heapUsedMB": 4.9
+    },
+    "big-tree": {
+      "steps": 300,
+      "noFrameSteps": 0,
+      "msP50": 35.18,
+      "msP95": 37.68,
+      "bytesPerStepP50": 35,
+      "bytesPerStepP95": 49,
+      "bytesPerStepMean": 39,
+      "cpuMs": 632.96,
+      "rssMB": 75.5,
+      "heapUsedMB": 16.3
+    },
+    "jsx-big-tree": {
+      "steps": 300,
+      "noFrameSteps": 0,
+      "msP50": 34.79,
+      "msP95": 36.75,
+      "bytesPerStepP50": 34,
+      "bytesPerStepP95": 34,
+      "bytesPerStepMean": 33,
+      "cpuMs": 735.11,
+      "rssMB": 94.6,
+      "heapUsedMB": 30.1
     },
     "startup": {
-      "processStartToFirstFrameMs": 67.5,
-      "importAndMountMs": 53.3,
-      "rssMB": 46.2,
-      "heapUsedMB": 3.4,
+      "processStartToFirstFrameMs": 40,
+      "importAndMountMs": 24.1,
+      "rssMB": 45.6,
+      "heapUsedMB": 1.6,
       "runs": 5,
       "imports": {
         "core": {
@@ -70,20 +94,20 @@
           "runs": 5
         },
         "widgets": {
-          "importMs": 12.7,
-          "rssMB": 41.6,
+          "importMs": 11.7,
+          "rssMB": 41.3,
           "heapUsedMB": 0.2,
           "runs": 5
         },
         "ui": {
-          "importMs": 20.5,
-          "rssMB": 45.4,
+          "importMs": 19.8,
+          "rssMB": 44.3,
           "heapUsedMB": 0.2,
           "runs": 5
         },
         "jsx": {
-          "importMs": 13.7,
-          "rssMB": 42.3,
+          "importMs": 13.3,
+          "rssMB": 41.9,
           "heapUsedMB": 0.2,
           "runs": 5
         }
@@ -91,121 +115,121 @@
     },
     "soak": {
       "durationSec": 10,
-      "updates": 99,
-      "rssSlopeMBPerMin": 2.2,
+      "updates": 98,
+      "rssSlopeMBPerMin": -73.2,
       "samples": [
         {
           "tSec": 1,
-          "rssMB": 56,
-          "heapUsedMB": 4.6
+          "rssMB": 55.6,
+          "heapUsedMB": 4.1
         },
         {
           "tSec": 2,
-          "rssMB": 44.3,
-          "heapUsedMB": 5.1
+          "rssMB": 56.2,
+          "heapUsedMB": 4.6
         },
         {
           "tSec": 3,
-          "rssMB": 44.6,
-          "heapUsedMB": 5.1
+          "rssMB": 57,
+          "heapUsedMB": 4.7
         },
         {
           "tSec": 4,
-          "rssMB": 53.6,
-          "heapUsedMB": 5.2
+          "rssMB": 66.7,
+          "heapUsedMB": 4.8
         },
         {
           "tSec": 5,
-          "rssMB": 56.4,
-          "heapUsedMB": 5.3
+          "rssMB": 66.7,
+          "heapUsedMB": 4.9
         },
         {
           "tSec": 6,
-          "rssMB": 56.6,
-          "heapUsedMB": 4.6
+          "rssMB": 66.9,
+          "heapUsedMB": 4.2
         },
         {
           "tSec": 7,
-          "rssMB": 50.6,
-          "heapUsedMB": 4.6
+          "rssMB": 51.7,
+          "heapUsedMB": 4.2
         },
         {
           "tSec": 8,
-          "rssMB": 50.3,
-          "heapUsedMB": 4.6
+          "rssMB": 52.2,
+          "heapUsedMB": 4.3
         },
         {
           "tSec": 9,
-          "rssMB": 50.4,
-          "heapUsedMB": 4.6
+          "rssMB": 52.2,
+          "heapUsedMB": 4.3
         },
         {
           "tSec": 10,
-          "rssMB": 43.6,
-          "heapUsedMB": 4.5
+          "rssMB": 52.5,
+          "heapUsedMB": 4.2
         }
       ]
     },
     "dist": {
       "adapters": {
-        "bytes": 178977,
-        "bytesNoMaps": 64552
+        "bytes": 182815,
+        "bytesNoMaps": 66406
       },
       "cli": {
-        "bytes": 37017,
-        "bytesNoMaps": 12474
+        "bytes": 37139,
+        "bytesNoMaps": 12517
       },
       "core": {
-        "bytes": 1484482,
-        "bytesNoMaps": 576870
+        "bytes": 1569708,
+        "bytesNoMaps": 605117
       },
       "create-termui-app": {
-        "bytes": 132540,
-        "bytesNoMaps": 50209
+        "bytes": 112311,
+        "bytesNoMaps": 43212
       },
       "data": {
-        "bytes": 470082,
-        "bytesNoMaps": 167428
+        "bytes": 503511,
+        "bytesNoMaps": 178534
       },
       "dev-server": {
-        "bytes": 290249,
-        "bytesNoMaps": 99693
+        "bytes": 291930,
+        "bytesNoMaps": 100010
       },
       "jsx": {
-        "bytes": 591058,
-        "bytesNoMaps": 201667
+        "bytes": 563467,
+        "bytesNoMaps": 190716
       },
       "motion": {
         "bytes": 124774,
         "bytesNoMaps": 46978
       },
       "quick": {
-        "bytes": 184241,
-        "bytesNoMaps": 64592
+        "bytes": 189533,
+        "bytesNoMaps": 66588
       },
       "router": {
-        "bytes": 152435,
-        "bytesNoMaps": 57107
+        "bytes": 158227,
+        "bytesNoMaps": 59739
       },
       "store": {
-        "bytes": 141999,
-        "bytesNoMaps": 48277
+        "bytes": 154791,
+        "bytesNoMaps": 50912
       },
       "testing": {
-        "bytes": 203689,
-        "bytesNoMaps": 73461
+        "bytes": 204127,
+        "bytesNoMaps": 73467
       },
       "tss": {
-        "bytes": 463137,
-        "bytesNoMaps": 169534
+        "bytes": 454282,
+        "bytesNoMaps": 166077
       },
       "ui": {
-        "bytes": 1960808,
-        "bytesNoMaps": 722640
+        "bytes": 1589799,
+        "bytesNoMaps": 584567
       },
       "widgets": {
-        "bytes": 3347533,
-        "bytesNoMaps": 1227419
+        "bytes": 3061941,
+        "bytesNoMaps": 1128185
       }
     }
   }

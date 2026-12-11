@@ -4,7 +4,38 @@
 
 import { describe, it, expect } from 'vitest';
 import { Text } from './Text.js';
-import { Screen } from '@termuijs/core';
+import { Box } from './Box.js';
+import { Screen, computeLayout } from '@termuijs/core';
+
+describe('Text – intrinsic size in layout', () => {
+    it('an auto-height Box of Text inside a full-size root gets the text height', () => {
+        const root = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
+        const user = new Box({ flexDirection: 'column' });
+        user.addChild(new Text('hello'));
+        user.addChild(new Text('a long line that wraps'));
+        root.addChild(user);
+        computeLayout(root.getLayoutNode(), 10, 8);
+        root.syncLayout();
+        // 'hello' = 1 line; the second wraps to 3 lines at width 10
+        expect(user.rect.height).toBe(4);
+        const screen = new Screen(10, 8);
+        root.render(screen);
+        expect(screen.back[0].map(c => c.char).join('')).toContain('hello');
+        expect(screen.back[1].map(c => c.char).join('')).toContain('a long');
+    });
+
+    it('measures to its widest line in a row', () => {
+        const row = new Box({ flexDirection: 'row', width: '100%', height: 1 });
+        const a = new Text('abc');
+        const b = new Text('de');
+        row.addChild(a);
+        row.addChild(b);
+        computeLayout(row.getLayoutNode(), 20, 1);
+        row.syncLayout();
+        expect(a.rect).toMatchObject({ x: 0, width: 3 });
+        expect(b.rect).toMatchObject({ x: 3, width: 2 });
+    });
+});
 
 function renderText(content: string, style = {}, props = {}, width = 20, height = 5) {
     const text = new Text(content, style, props);

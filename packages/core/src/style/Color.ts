@@ -105,11 +105,13 @@ export function parseColor(input: string): Color {
  * Convert any Color to its RGB representation.
  */
 export function colorToRgb(color: Color): [number, number, number] {
-    switch (color.type) {
+    // Plain JS callers often pass a color name or hex string ('cyan', '#ff0').
+    if (typeof color === 'string') return colorToRgb(parseColor(color));
+    switch (color?.type) {
         case 'none':
             return [0, 0, 0];
         case 'named':
-            return NAMED_TO_RGB[color.name];
+            return NAMED_TO_RGB[color.name] ?? [0, 0, 0];
         case 'rgb':
             return [color.r, color.g, color.b];
         case 'hex': {
@@ -123,6 +125,8 @@ export function colorToRgb(color: Color): [number, number, number] {
         case 'ansi256':
             return ansi256ToRgb(color.code);
     }
+    // Malformed color object: render as black rather than throwing mid-frame.
+    return [0, 0, 0];
 }
 
 const CUBE_LEVELS = [0, 95, 135, 175, 215, 255];

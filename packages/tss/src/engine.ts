@@ -182,7 +182,7 @@ export class ThemeEngine {
                 if (!rawValue) return '';
                 _visited.add(value.name);
                 // If stored value is itself a var() reference, resolve recursively
-                const varMatch = rawValue.match(/^var\(--([^)]+)\)$/);
+                const varMatch = rawValue.match(/^var\((--[^)]+)\)$/);
                 if (varMatch) {
                     return this._resolveValue({ kind: 'var', name: varMatch[1] }, _visited);
                 }

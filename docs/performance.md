@@ -24,10 +24,12 @@ From `bun run bench:resource --quick` and the core benchmarks, before and after 
 |---|---|---|
 | Idle wakeups | 59/s | 0.2/s |
 | Idle CPU over 5 s | 33.9 ms | 6.9 ms |
-| Bytes per update (typing, counter) | 2195 | 20 |
+| Bytes per update (typing / counter) | 2103 / 2103 | 33 / 31 |
 | Startup to first frame | 67.5 ms | about 34 ms |
 | Big list, 500 scroll steps (CPU) | 4375 ms | 868 ms |
 | Full repaint, 200x50 colorful | 144 KB | 104 KB |
+
+The bytes-per-update row was first published as 2195 to 20. Those runs rendered a blank screen: a layout bug gave the scenarios' auto-height `Box` a height of 0. The numbers above were measured with the layout fix applied to 0.1.7 and 0.2.0, with the TypeScript renderer, so the text is on screen.
 
 ## How to measure
 
@@ -47,12 +49,32 @@ For the micro-benchmarks of core, run `bun run bench`.
 To compare the TypeScript renderer with the native engine on the same scenarios:
 
 ```sh
-bun crates/engine/bench.ts
+bun crates/engine/bench.ts        # synthetic buffers, renderer only
+bun run bench:engine              # real App + widgets (bench/engine/run.ts)
 ```
 
-## Experimental native engine
+## Native engine
 
-`crates/engine` is a Rust render core built with napi-rs. It is opt-in and experimental. It sits outside the bun workspace, so CI and npm installs do not need Rust.
+`crates/engine` is a Rust render core built with napi-rs, published as `@termuijs/engine` with prebuilt binaries. Core does not depend on it. When the package is installed, `App` loads it and uses it for every frame. Without it, or when it has no binary for the platform, TermUI uses the TypeScript renderer. Building TermUI never needs Rust.
+
+```sh
+bun add @termuijs/engine          # turn it on
+TERMUI_NATIVE=0 bun app.ts        # force the TypeScript renderer
+```
+
+`app.renderer.setNativeEngine(null)` switches one app back to TypeScript. `loadNativeEngine()` from `@termuijs/core` returns the engine App would use, or null.
+
+Real apps through `App` (120x40, `bun run bench:engine`, median of 7-11 runs, Apple Silicon under load). Paint is layout plus widget render into the `Screen`, which includes packing cells for the engine. Flush is diff, encode and write.
+
+| scenario | paint+flush ms p50 (TS / native) | flush ms p50 | CPU ms/frame | bytes/frame |
+|---|---|---|---|---|
+| list cursor scroll (VirtualList, 10k items) | 0.47 / 0.45 | 0.13 / 0.08 | 1.09 / 0.90 | 363 / 151 |
+| log view scrolling (all rows shift) | 0.47 / 0.37 | 0.18 / 0.05 | 1.11 / 0.68 | 2955 / 131 |
+| dashboard (gauges, sparklines, 30-row table) | 1.10 / 1.08 | 0.14 / 0.05 | 1.98 / 1.84 | 1713 / 1393 |
+| typing into a TextInput (stdin) | 0.61 / 0.55 | 0.09 / 0.02 | 1.41 / 1.14 | 127 / 122 |
+| resize (full repaint every frame) | 0.97 / 0.85 | 0.23 / 0.07 | 3.26 / 3.00 | 7977 / 6127 |
+
+Loading the engine adds about 2 ms to `new App()` (module lookup and dlopen). Time to first frame stays within noise (about 42 ms either way), and RSS is the same. Packing cells as they are written costs about 0.05 ms per full 120x40 paint; the faster flush more than pays for it.
 
 How it works:
 
@@ -61,7 +83,7 @@ How it works:
 - Scrolled bands of at least 3 rows are found with row hashes (shifted by up to 32 lines, verified exactly). The engine emits DECSTBM and SU so the terminal shifts them, then repaints only the exposed rows.
 - Multi-codepoint graphemes (emoji with skin tones, flags, ZWJ sequences) are interned in a bounded table of 4096. The renderer falls back to the TypeScript path only when the engine has no interner or the table is full.
 
-Enable it by handing an engine to the renderer:
+To hand an engine to a renderer yourself (for example a `Renderer` built without `App`):
 
 ```ts
 renderer.setNativeEngine(engine)

@@ -17,6 +17,7 @@ import {
     caps,
     stringWidth,
     splitGraphemes,
+    printableChar,
 } from '@termuijs/core';
 
 export interface SearchInputOptions {
@@ -84,12 +85,9 @@ export class SearchInput extends Widget {
                 break;
             default:
                 // Single printable character, no modifier keys held
-                if (
-                    event.key.length === 1
-                    && !event.ctrl
-                    && !event.alt
-                ) {
-                    this._value += event.key;
+                const ch = printableChar(event);
+                if (ch !== null) {
+                    this._value += ch;
                     this.markDirty();
                     this._scheduleSearch();
                 }

@@ -131,4 +131,20 @@ describe('useFileWatch', () => {
         expect(stateValues[1].message).toBe('Directory does not exist');
         expect(stateValues[2]).toBe(false);
     });
+
+    it('clears stale event state when the path changes', () => {
+        useFileWatch('path-a');
+        effectCb!();
+        mockWatcher.emit('change', 'change', 'a.txt');
+        expect(stateValues[0]).toEqual({ eventType: 'change', filename: 'a.txt' });
+        expect(stateValues[2]).toBe(false);
+
+        stateCallCount = 0;
+        useFileWatch('path-b');
+        effectCb!();
+
+        expect(stateValues[0]).toBeNull();
+        expect(stateValues[1]).toBeNull();
+        expect(stateValues[2]).toBe(true);
+    });
 });

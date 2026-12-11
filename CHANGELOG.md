@@ -4,6 +4,40 @@ All notable changes to TermUI are documented here. The format is based on [Keep 
 
 ---
 
+## [Unreleased]
+
+Planned for 0.3.0. See the [migration guide](./docs/migration-0.3.md) for every removal and its replacement.
+
+### Breaking
+
+- ui: removed the deprecated duplicates `Slider`, `RangeInput`, `Divider`, `Tree`, `CommandPalette` and `Breadcrumb`. The first five names now re-export the `@termuijs/widgets` classes; use `Breadcrumbs` from widgets for the last.
+- ui: removed unused components `TextArea`, `SearchableSelect`, `ContentSwitcher`, `SetupFlow`, `Disclosure`, `FormBuilder` (with `useForm`, `FormContext`), `Draggable`, `Droppable`, `QuizPrompt`, `SurveyPrompt`, `SnippetPrompt`, `BasicAuthPrompt`, `EmailInput` and `Rating`.
+- widgets: removed unused widgets `Canvas`, `Definition`, `LoggerPanel`, `NotificationBadge`, `PerformanceOverlay`, `Masonry`, `Workspace`, `QRCode`, `QRCodePattern`, `AspectRatio`, `BulletChart`, `CandlestickChart`, `GanttChart`, `Hexdump`, `Knob`, `Marquee`, `RadarChart`, `Watermark` and `WorldMap`.
+
+### Changed
+
+- Published size: `@termuijs/widgets` unpacked 3.38 MB to 3.0 MB (ESM bundle 464 KB to 418 KB). `@termuijs/ui` unpacked 2.1 MB to 1.6 MB (ESM bundle 301 KB to 234 KB).
+- The showcase example uses `Tree` and `Divider` from `@termuijs/widgets`.
+
+### Performance
+
+- core: `App` uses the native render engine by default when `@termuijs/engine` is installed. Core does not depend on it (optional peer dependency). Without it, with no binary for the platform, or with `TERMUI_NATIVE=0`, rendering stays on TypeScript. On real apps (120x40) it is as fast or faster per frame and writes fewer bytes: scrolling a log view 2955 to 131 bytes/frame and 1.11 to 0.68 ms CPU, list scrolling 363 to 151 bytes, a dashboard 1713 to 1393 bytes. Loading it adds about 2 ms to `new App()`. See [docs/performance.md](./docs/performance.md#native-engine).
+- core: `loadNativeEngine()` returns the engine `App` would use, or null.
+- New benchmark: `bun run bench:engine` drives real `App` + widget scenarios (list and log scrolling, dashboard, typing through stdin, resize) on both renderers.
+- `bench:resource` pins the TypeScript renderer (`TERMUI_NATIVE=0`) so its budgets measure one renderer whether or not `@termuijs/engine` is installed. `bench/resource/baseline.json` is now a current run with content on screen.
+
+### Fixed
+
+- core: flex layout sizes children to their content. A child with no explicit width (in a row) or height (in a column) and no `flexGrow` now gets its content size: the sum or max of its children plus padding, border and gaps, and `Text` reports its widest line and wrapped line count. It used to get size 0, so `render(<Box flexDirection="column"><Text>hello</Text></Box>)` from `@termuijs/jsx` showed a blank screen. Children with `flexGrow` still share the free space from 0 (like CSS `flex: 1`), and the cross axis still stretches. Widgets can report their own size by overriding `Widget.measureContent()`.
+- testing: `render()` uses the real layout engine and `Widget.render()` under the same root as `@termuijs/jsx` `render()`. Its old test-only layout split the screen equally between children and hid the blank-screen bug above. It also never drew borders. Tests that relied on an empty element getting screen space now need an explicit size or `flexGrow`.
+- widgets: `Card` draws its title after its border. The border used to overwrite the title, so it never showed.
+
+### Correction to 0.2.0
+
+- The 0.2.0 figure "Bytes written per update: 2195 to 20" was measured on a blank frame: the `jsx-typing` and `counter-tick` scenarios hit the layout bug above, so nothing but the frame markers was written. With content on screen, measured with this layout fix applied to each version: 0.1.7 writes 2103 bytes per update (full repaint), 0.2.0 writes 33 (typing) and 31 (counter). The conclusion holds (about 65x fewer bytes); the exact numbers were wrong.
+
+---
+
 ## [0.2.0] - 2026-12-11
 
 Event-driven rendering, much lower idle and per-update cost, and a cleanup of unused API. See the [migration guide](./docs/migration-0.2.md) for the breaking changes.
@@ -12,6 +46,7 @@ Event-driven rendering, much lower idle and per-update cost, and a cleanup of un
 
 - Rendering is event-driven. No 30 fps timer runs while the app is idle. Idle wakeups: 59/s to 0.2/s. Idle CPU over 5 s: 33.9 ms to 6.9 ms.
 - JSX state updates no longer repaint the whole screen. Bytes written per update: 2195 to 20 (typing and counter scenarios).
+  - Correction (added after release): these two scenarios rendered a blank screen because of a layout bug. With content on screen the numbers are 2103 to 33 (typing) and 2103 to 31 (counter). See "Correction to 0.2.0" under Unreleased.
 - JSX state updates re-render only the components whose state changed, not the whole tree from the root.
 - Startup to first frame: 67.5 ms to about 34 ms.
 - ASCII fast path for `stringWidth`, `truncate`, `splitGraphemes` and `writeString`. Scrolling a 10k-item list (500 steps): 4375 ms to 868 ms CPU.

@@ -8,8 +8,8 @@ import { describe, it, expect } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { App, stringWidth, type NativeRenderEngine } from '@termuijs/core';
-import { Box } from '@termuijs/widgets';
+import { App, Screen, Pos, stringWidth, type NativeRenderEngine } from '@termuijs/core';
+import { Box, Text } from '@termuijs/widgets';
 import { createElement } from './createElement.js';
 import { reconcile } from './reconciler.js';
 
@@ -135,23 +135,27 @@ const native: NativeRenderEngine | null = loaded && {
     internGrapheme: (g) => { internCalls++; return loaded.internGrapheme!(g); },
 };
 
-async function run(engine: NativeRenderEngine | null, frames: ReturnType<typeof createElement>[]): Promise<{ vt: string[]; front: string[] }[]> {
+function mountApp(engine: NativeRenderEngine | null, rootBox: Box) {
     const vt = new VirtualTerminal();
     const stdin: any = Object.assign(new EventEmitter(), {
         isTTY: true, isRaw: false, setRawMode() {}, resume() {}, pause() {},
     });
-    const stdout: any = {
+    const stdout: any = Object.assign(new EventEmitter(), {
         columns: COLS, rows: ROWS, isTTY: true,
         write: (d: string | Uint8Array) => { vt.feed(typeof d === 'string' ? d : Buffer.from(d).toString('utf8')); return true; },
-        on() {}, off() {}, once() {},
-    };
-    const rootBox = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
-    rootBox.addChild(reconcile(frames[0]));
+    });
     const app = new App(rootBox, { screenMode: 'alternate', skipFallback: true, forceFallback: false, stdout, stdin } as any);
-    if (engine) app.renderer.setNativeEngine(engine);
+    app.renderer.setNativeEngine(engine); // null pins the TS renderer even if a native engine was auto-loaded
     // Terminal.writeSync goes through stdout.write in this harness
     (app.terminal as any).writeSync = (d: string) => stdout.write(d);
     const mounted = app.mount();
+    return { app, vt, stdout, mounted };
+}
+
+async function run(engine: NativeRenderEngine | null, frames: ReturnType<typeof createElement>[]): Promise<{ vt: string[]; front: string[] }[]> {
+    const rootBox = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
+    rootBox.addChild(reconcile(frames[0]));
+    const { app, vt, mounted } = mountApp(engine, rootBox);
     await settle();
 
     const results = [{ vt: vt.text(), front: frontText(app) }];
@@ -183,6 +187,18 @@ describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): diff r
         for (const f of frames) expect(f.vt).toEqual(f.front);
         expect(frames[1].vt[0]).toBe('x');
         expect(frames[1].vt[1]).toBe('');
+    });
+
+    it('auto-height (non-growing) box shows its content', async () => {
+        // Regression: a Box with no height and flexGrow 0 used to lay out at height 0
+        // under the root, so the screen stayed blank.
+        const frames = await run(engine, [
+            createElement('box', { flexDirection: 'column' }, text('hello'), text('world')),
+            createElement('box', { flexDirection: 'column' }, text('bye')),
+        ]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
+        expect(frames[0].vt.slice(0, 2)).toEqual(['hello', 'world']);
+        expect(frames[1].vt.slice(0, 2)).toEqual(['bye', '']);
     });
 
     it('wide characters replaced by ASCII', async () => {
@@ -265,6 +281,141 @@ describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): diff r
         ]);
         for (const f of frames) expect(f.vt).toEqual(f.front);
         expect(frames[1].vt.slice(1).every((r) => r === '')).toBe(true);
+    });
+});
+}
+
+/** What a forced full repaint of the current tree draws, as text rows. */
+function fullRepaintText(app: App, root: Box): string[] {
+    const s = new Screen(app.screen.cols, app.screen.rows);
+    root.render(s);
+    app.layers.composite(s);
+    return s.peekBack().map((row) => row.map((c) => (c.width === 0 ? '' : c.char || ' ')).join('').replace(/\s+$/, ''));
+}
+
+/**
+ * Mount `root`, then apply each step (a widget mutation; markDirty schedules the
+ * frame) and check after every frame: the terminal shows the front buffer, and
+ * the front buffer equals a full repaint. Returns how many frames were partial.
+ */
+async function runSteps(engine: NativeRenderEngine | null, root: Box, steps: Array<(ctx: { app: App; stdout: EventEmitter & { columns: number; rows: number } }) => void>): Promise<{ partial: number; screens: string[][] }> {
+    const { app, vt, stdout, mounted } = mountApp(engine, root);
+    let partial = 0;
+    const renderDirty = root.renderDirty.bind(root);
+    root.renderDirty = (screen) => { const ok = renderDirty(screen); if (ok) partial++; return ok; };
+    await settle();
+    const screens: string[][] = [];
+    const check = () => {
+        const { cols, rows } = app.screen;
+        const front = frontText(app);
+        const seen = vt.text().slice(0, rows).map((r) => [...new Intl.Segmenter().segment(r)].map((g) => g.segment).join('').slice(0, cols).replace(/\s+$/, ''));
+        expect(seen).toEqual(front);
+        expect(front).toEqual(fullRepaintText(app, root));
+        screens.push(front);
+    };
+    check();
+    for (const step of steps) {
+        step({ app, stdout });
+        await settle();
+        check();
+    }
+    app.exit(0);
+    await mounted.catch(() => {});
+    return { partial, screens };
+}
+
+for (const [label, engine] of [['typescript', null], ['rust', native]] as const) {
+describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): partial repaints equal full repaints`, () => {
+    it('updating one sibling repaints only that widget, correctly', async () => {
+        const root = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
+        const row = new Box({ flexDirection: 'row', height: 1 });
+        const cells = ['aaaa', 'bbbb', 'cccc'].map((t) => new Text(t, { width: 8, height: 1 }));
+        for (const c of cells) row.addChild(c);
+        root.addChild(row);
+        root.addChild(new Text('static line', { height: 1 }));
+        const { partial, screens } = await runSteps(engine, root, [
+            () => cells[1].setContent('日本'),
+            () => cells[1].setContent('x'),
+            () => cells[0].setContent('wide 漢字!'),
+            () => cells[2].setContent(''),
+        ]);
+        expect(partial).toBe(4);
+        expect(screens[2][0]).toBe('aaaa    x       cccc');
+        expect(screens[4][0].startsWith('wide')).toBe(true);
+    });
+
+    it('a nested update inside bordered, coloured boxes', async () => {
+        const root = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
+        const outer = new Box({ border: 'single', padding: 1, bg: { type: 'named', name: 'blue' }, flexGrow: 1 });
+        const inner = new Box({ border: 'round', flexDirection: 'column', bg: { type: 'named', name: 'red' } });
+        const leaf = new Text('leaf one', { height: 1 });
+        inner.addChild(leaf);
+        outer.addChild(inner);
+        root.addChild(outer);
+        const { partial } = await runSteps(engine, root, [
+            () => leaf.setContent('leaf two!'),
+            () => leaf.setContent('l'),
+            () => inner.setStyle({ bg: { type: 'named', name: 'green' } }),
+        ]);
+        expect(partial).toBe(3);
+    });
+
+    it('a widget under an overlapping sibling and under an overlay layer', async () => {
+        const root = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
+        const lines = Array.from({ length: ROWS }, (_, i) => new Text(`row ${i} ${'.'.repeat(20)}`, { height: 1 }));
+        for (const l of lines) root.addChild(l);
+        const pop = new Box({ x: Pos.center(), y: Pos.center(), width: 12, height: 3, border: 'single', zIndex: 1 });
+        const popText = new Text('popup', { height: 1 });
+        pop.addChild(popText);
+        root.addChild(pop);
+        const { partial, screens } = await runSteps(engine, root, [
+            () => lines[2].setContent('row 2 changed under the popup'),
+            () => popText.setContent('pop!'),
+            () => pop.setStyle({ zIndex: -1 }), // now painted below the rows
+            () => lines[2].setContent('row 2 again'),
+            ({ app }) => { app.addOverlay('toast', 10); app.layers.writeString('toast', 0, 0, 'TOAST'); lines[0].setContent('row 0 under toast'); },
+            () => lines[1].setContent('row 1 while the layer exists'),
+            ({ app }) => { app.removeOverlay('toast'); lines[0].setContent('row 0 back'); },
+            () => lines[1].setContent('row 1 after the layer'),
+        ]);
+        // Frames with a layer present (and the one after it) repaint fully.
+        expect(partial).toBeGreaterThanOrEqual(4);
+        expect(screens[8][0]).toBe('row 0 back');
+    });
+
+    it('overlay layer changes alone (no widget dirty) repaint the screen', async () => {
+        const root = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
+        const lines = Array.from({ length: ROWS }, (_, i) => new Text(`row ${i} ${'.'.repeat(20)}`, { height: 1 }));
+        for (const l of lines) root.addChild(l);
+        const { screens } = await runSteps(engine, root, [
+            ({ app }) => { app.addOverlay('toast', 10); app.layers.writeString('toast', 2, 1, 'TOAST_MESSAGE'); },
+            ({ app }) => { app.layers.clearLayer('toast'); app.layers.writeString('toast', 4, 3, 'MOVED'); },
+            ({ app }) => { app.removeOverlay('toast'); },
+            () => lines[0].setContent('row 0 changed'),
+            // A screen invalidation with a clean tree (as useSubprocess does) repaints everything.
+            ({ app }) => { app.screen.invalidate(); app.requestRender(); },
+        ]);
+        expect(screens[1][1]).toContain('TOAST_MESSAGE');
+        expect(screens[2][1]).not.toContain('TOAST');
+        expect(screens[2][3]).toContain('MOVED');
+        expect(screens[3].join('\n')).not.toContain('MOVED');
+        expect(screens[5][0]).toBe('row 0 changed');
+    });
+
+    it('updates after a resize', async () => {
+        const root = new Box({ flexDirection: 'column', width: '100%', height: '100%', border: 'single' });
+        const a = new Text('alpha', { height: 1 });
+        const b = new Text('beta', { height: 1 });
+        root.addChild(a);
+        root.addChild(b);
+        const { partial, screens } = await runSteps(engine, root, [
+            () => a.setContent('alpha 2'),
+            ({ stdout }) => { stdout.columns = 24; stdout.rows = 5; stdout.emit('resize'); },
+            () => b.setContent('beta 2'),
+            () => a.setContent('a3'),
+        ]);
+        expect(partial).toBe(3); // every update but the resize frame
+        expect(screens[4][1]).toBe('│a3                    │');
     });
 });
 }

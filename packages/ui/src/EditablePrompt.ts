@@ -6,6 +6,7 @@ import {
     defaultStyle,
     styleToCellAttrs,
     caps,
+    printableChar,
 } from '@termuijs/core';
 
 export interface EditablePromptChoice {
@@ -165,13 +166,9 @@ export class EditablePrompt extends Widget {
 
                 default:
                     // Handle regular character input (single printable character without modifiers)
-                    if (
-                        event.key &&
-                        event.key.length === 1 &&
-                        !event.ctrl &&
-                        !event.alt
-                    ) {
-                        this._editingValue += event.key;
+                    const ch = printableChar(event);
+                    if (ch !== null) {
+                        this._editingValue += ch;
                         this.markDirty();
                     }
                     break;

@@ -27,6 +27,8 @@ export class AppShell extends Widget {
         this._footer = options.footer;
         this._sidebar = options.sidebar;
         this._main = options.main;
+        // Regions are painted by hand, not children; the parent link lets their markDirty() reach the shell.
+        for (const w of [this._header, this._footer, this._sidebar, this._main]) if (w) w.parent = this;
         this._sidebarWidth = Math.max(0, Math.floor(options.sidebarWidth ?? 20));
         this.events.on('key', this._keyHandler);
     }

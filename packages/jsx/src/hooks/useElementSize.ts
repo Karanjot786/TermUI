@@ -15,10 +15,13 @@ import { useEffect, useRef, useState } from '../hooks.js';
 
 // Minimal structural shape this hook needs. Avoids importing the Widget
 // base from @termuijs/widgets, which would create a jsx -> widgets cycle.
+// Widgets emit 'resize' on their event emitter when layout changes their size.
 interface SizedWidget {
     rect?: { width: number; height: number };
-    on?(event: string, cb: () => void): void;
-    off?(event: string, cb: () => void): void;
+    events?: {
+        on(event: 'resize', cb: () => void): unknown;
+        off(event: 'resize', cb: () => void): void;
+    };
 }
 type Widget = SizedWidget;
 
@@ -41,31 +44,26 @@ export function useElementSize(): [{ current: Widget | null }, ElementSize] {
     const widgetRef = useRef<Widget | null>(null);
     const [size, setSize] = useState<ElementSize>({ width: 0, height: 0 });
 
+    // No deps: a re-render can attach the ref to a freshly built widget, so
+    // resubscribe to whichever widget the ref holds after every render.
     useEffect(() => {
         const widget = widgetRef.current;
+        if (!widget) return;
 
-        if (!widget) {
-            setSize({ width: 0, height: 0 });
-            return;
-        }
-
-        // Get initial size from widget's rect
         const updateSize = () => {
-            if (widget && widget.rect) {
-                setSize({ width: widget.rect.width, height: widget.rect.height });
-            }
+            const rect = widget.rect;
+            if (!rect) return;
+            const { width, height } = rect;
+            // Same size keeps the same object, so useState skips the re-render.
+            setSize(prev => (prev.width === width && prev.height === height ? prev : { width, height }));
         };
 
-        updateSize();
-
-        // Subscribe to resize events if the widget supports them
-        const onResize = () => updateSize();
-        widget.on?.('resize', onResize);
-
-        return () => {
-            widget.off?.('resize', onResize);
-        };
-    }, []);
+        // A widget built by this render is not laid out yet (0x0): wait for its
+        // 'resize' instead of reporting 0x0 and re-rendering back and forth.
+        if (widget.rect && (widget.rect.width > 0 || widget.rect.height > 0)) updateSize();
+        widget.events?.on('resize', updateSize);
+        return () => widget.events?.off('resize', updateSize);
+    });
 
     return [widgetRef, size];
 }

@@ -167,4 +167,23 @@ describe('SortPrompt', () => {
         const rendered = String(writeSpy.mock.calls[0][2]);
         expect(stringWidth(rendered)).toBeLessThanOrEqual(5);
     });
+
+    it('consumes handled keys so parent keymaps do not see them', () => {
+        const onSubmit = vi.fn();
+        const prompt = new SortPrompt(['A', 'B'], { onSubmit });
+        for (const key of ['shift+up', 'shift+down', 'enter']) {
+            const event = { key, preventDefault: vi.fn(), stopPropagation: vi.fn() } as any;
+            prompt.handleKey(event);
+            expect(event.stopPropagation).toHaveBeenCalledTimes(1);
+            expect(event.preventDefault).toHaveBeenCalledTimes(1);
+        }
+    });
+
+    it('lets unhandled keys propagate', () => {
+        const prompt = new SortPrompt(['A', 'B']);
+        const event = { key: 'x', preventDefault: vi.fn(), stopPropagation: vi.fn() } as any;
+        prompt.handleKey(event);
+        expect(event.stopPropagation).not.toHaveBeenCalled();
+        expect(event.preventDefault).not.toHaveBeenCalled();
+    });
 });

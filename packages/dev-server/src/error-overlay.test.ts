@@ -1,10 +1,40 @@
 import { describe, it, expect } from 'vitest';
-import { Screen } from '@termuijs/core';
+import { Screen, stringWidth } from '@termuijs/core';
 import { parseErrorStack, ErrorOverlay } from './error-overlay.js';
 
 // ─────────────────────────────────────────────────────
 // Original tests — preserved exactly
 // ─────────────────────────────────────────────────────
+
+describe('ErrorOverlay on narrow terminals', () => {
+    const raw = `
+TypeError: something went badly wrong here
+    at renderSelf (/very/long/path/to/some/project/src/file.ts:40:15)
+    at render (/very/long/path/to/some/project/src/other.ts:182:14)
+`;
+
+    for (const cols of [1, 2, 3, 5, 6, 8, 20]) {
+        it(`never writes past the right edge at ${cols} cols`, () => {
+            const screen = new Screen(cols, 12);
+            const calls: Array<{ x: number; y: number; text: string }> = [];
+            const orig = screen.writeString.bind(screen);
+            screen.writeString = ((x: number, y: number, text: string, ...rest: unknown[]) => {
+                calls.push({ x, y, text });
+                return (orig as (...a: unknown[]) => unknown)(x, y, text, ...rest);
+            }) as typeof screen.writeString;
+
+            new ErrorOverlay(raw).render(screen);
+
+            expect(calls.length).toBeGreaterThan(0);
+            for (const c of calls) {
+                expect(c.x).toBeGreaterThanOrEqual(0);
+                expect(c.x).toBeLessThan(cols);
+                expect(c.y).toBeLessThan(12);
+                expect(stringWidth(c.text)).toBeLessThanOrEqual(cols - c.x);
+            }
+        });
+    }
+});
 
 describe('error-overlay stack trace parsing', () => {
     it('correctly parses standard runtime error stacks', () => {

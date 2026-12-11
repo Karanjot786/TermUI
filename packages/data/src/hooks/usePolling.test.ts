@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render } from '@termuijs/testing';
-import { createElement } from '@termuijs/jsx';
+import { createElement, useState } from '@termuijs/jsx';
 import { usePolling } from './usePolling.js';
 
 describe('usePolling', () => {
@@ -159,5 +159,27 @@ describe('usePolling', () => {
         await flushPromises();
 
         expect((global as any).hookResult.data).toBeNull();
+    });
+
+    it('does not fetch after a deps change while paused', async () => {
+        const fn = vi.fn().mockResolvedValue('v');
+        function Stateful() {
+            const [dep, setDep] = useState(1);
+            (global as any).setDep = setDep;
+            const result = usePolling(fn, 1000, [dep]);
+            (global as any).hookResult = result;
+            return null;
+        }
+        render(createElement(Stateful, {}));
+        await flushPromises();
+        expect(fn).toHaveBeenCalledTimes(1);
+
+        (global as any).hookResult.pause();
+        await flushPromises();
+        (global as any).setDep(2);
+        await flushPromises();
+
+        expect(fn).toHaveBeenCalledTimes(1);
+        expect((global as any).hookResult.paused).toBe(true);
     });
 });

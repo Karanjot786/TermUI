@@ -160,4 +160,25 @@ describe('ThemeEngine', () => {
         expect(decls).toHaveLength(2);
         expect(decls.map(d => d.name)).toEqual(['fadeIn', 'slideUp']);
     });
+
+    // ── regressions ──
+
+    it('resolves chained theme variables (--c: var(--d))', () => {
+        const engine = new ThemeEngine();
+        engine.load('@theme default { --d: red; --c: var(--d); --b: var(--c); } Box { color: var(--b); }');
+        expect(engine.rules[0].properties['color']).toBe('red');
+    });
+
+    it('terminates on circular theme variables', () => {
+        const engine = new ThemeEngine();
+        engine.load('@theme default { --a: var(--b); --b: var(--a); --s: var(--s); } Box { color: var(--a); bg: var(--s); }');
+        expect(engine.rules[0].properties['color']).toBe('');
+        expect(engine.rules[0].properties['bg']).toBe('');
+    });
+
+    it('supports the universal selector * in the tokenizer/parser/engine', () => {
+        const engine = new ThemeEngine();
+        expect(() => engine.load('Box{} * { italic: true; }')).not.toThrow();
+        expect(engine.resolveStyle('Anything').italic).toBe(true);
+    });
 });

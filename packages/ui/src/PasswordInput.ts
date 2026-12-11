@@ -1,5 +1,5 @@
 import { Widget } from '@termuijs/widgets';
-import { type Style, type Screen, type KeyEvent, styleToCellAttrs, truncate, caps, splitGraphemes, stringWidth } from '@termuijs/core';
+import { type Style, type Screen, type KeyEvent, styleToCellAttrs, truncate, caps, splitGraphemes, stringWidth, printableChar } from '@termuijs/core';
 import type { VimMode } from '@termuijs/widgets';
 
 export interface PasswordInputOptions {
@@ -265,8 +265,9 @@ export class PasswordInput extends Widget {
                 event.stopPropagation();
                 break;
             default:
-                if (event.key && splitGraphemes(event.key).length === 1 && !event.ctrl && !event.alt) {
-                    this.insertChar(event.key);
+                const ch = printableChar(event);
+                if (ch !== null) {
+                    this.insertChar(ch);
                     event.preventDefault();
                     event.stopPropagation();
                 }

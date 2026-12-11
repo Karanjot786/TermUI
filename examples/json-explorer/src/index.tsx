@@ -1,7 +1,7 @@
 // examples/json-explorer/src/index.tsx
 import * as fs from 'node:fs';
 import { App, type KeyEvent } from '@termuijs/core';
-import { Box, Text, Widget, JSONView, ScrollView } from '@termuijs/widgets';
+import { Box, Text, Widget, JSONView, ScrollView, jsonToTree } from '@termuijs/widgets';
 import { FilePicker } from '@termuijs/ui';
 
 // ---------------------------------------------------------------------------
@@ -54,13 +54,13 @@ class JsonExplorerApp extends Widget {
         // ── Main area: either FilePicker or ScrollView+JSONView ─────────────
         this.mainArea = new Box({ flexGrow: 1, border: 'single' });
 
-        this.jsonView = new JSONView(SAMPLE_DATA, { flexGrow: 1 });
+        this.jsonView = new JSONView({ data: SAMPLE_DATA }, { flexGrow: 1 });
         this.scrollView = new ScrollView({ flexGrow: 1 });
         this.scrollView.addChild(this.jsonView);
 
         this.picker = new FilePicker({
             startPath: process.cwd(),
-            filter: (entry) => entry.isDirectory || entry.name.endsWith('.json'),
+            filter: ['.json'],
         });
         this.mainArea.addChild(this.picker);   // start in picking state
 
@@ -78,11 +78,12 @@ class JsonExplorerApp extends Widget {
 
     // ── Switch from FilePicker to JSON tree view ──────────────────────────
     private showJson(data: unknown, label: string): void {
-        this.titleText.setText(`  ${label}`);
-        this.jsonView.setData(data);
+        this.titleText.setContent(`  ${label}`);
+        const root = jsonToTree(data);
+        this.jsonView.setNodes(root.children?.length ? root.children : [root]);
         this.mainArea.clearChildren();
         this.mainArea.addChild(this.scrollView);
-        this.statusText.setText(
+        this.statusText.setContent(
             '  [↑↓] scroll   [enter] expand/collapse   [q] quit',
         );
         this.state = 'browsing';
@@ -117,9 +118,9 @@ class JsonExplorerApp extends Widget {
             }
             // enter on a .json file → load it
             if (event.key === 'enter' || event.key === 'return') {
-                const selected = this.picker.getSelected?.();
-                if (selected && !selected.isDirectory && selected.name.endsWith('.json')) {
-                    this.loadFile(selected.path);
+                const selected = this.picker.selectedEntry;
+                if (selected && !selected.isDir && selected.name.endsWith('.json')) {
+                    this.loadFile(selected.fullPath);
                     return true;
                 }
             }

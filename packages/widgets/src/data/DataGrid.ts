@@ -17,6 +17,7 @@ import {
     truncate,
     caps,
     splitGraphemes,
+    printableChar,
 } from '@termuijs/core';
 import { Table, type TableColumn, type TableRow, type TableOptions } from './Table.js';
 
@@ -126,12 +127,9 @@ export class DataGrid extends Table {
                     }
                     return;
                 default:
-                    if (
-                        event.key.length === 1
-                        && !event.ctrl
-                        && !event.alt
-                    ) {
-                        this.setFilter(this._filter + event.key);
+                    const ch = printableChar(event);
+                    if (ch !== null) {
+                        this.setFilter(this._filter + ch);
                     }
                     return;
             }

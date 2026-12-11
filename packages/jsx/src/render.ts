@@ -117,8 +117,9 @@ export async function render(
 
         rootWidget = newRoot;
 
-        // No screen.invalidate(): the App clears the back buffer and re-renders the
-        // whole tree into it, so the diff renderer writes only cells that changed.
+        // No screen.invalidate(): the App repaints the dirty widgets' regions (here the
+        // whole root, since rootBox is marked dirty) into the back buffer, so the diff
+        // renderer writes only cells that changed.
         // render.oracle.test.ts replays the real output through a terminal emulator
         // to prove no stale cells survive (including tab switches).
 

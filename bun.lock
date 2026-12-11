@@ -162,6 +162,19 @@
         "typescript": "^5.9.3",
       },
     },
+    "examples/json-explorer": {
+      "name": "@termuijs/example-json-explorer",
+      "version": "0.1.0",
+      "dependencies": {
+        "@termuijs/core": "workspace:*",
+        "@termuijs/jsx": "workspace:*",
+        "@termuijs/ui": "workspace:*",
+        "@termuijs/widgets": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "^5.9.3",
+      },
+    },
     "examples/jsx-dashboard": {
       "name": "@termuijs/example-jsx-dashboard",
       "version": "0.1.0",
@@ -440,6 +453,12 @@
         "tsup": "^8.3.0",
         "typescript": "^5.7.0",
       },
+      "peerDependencies": {
+        "@termuijs/engine": ">=0.2.0",
+      },
+      "optionalPeers": [
+        "@termuijs/engine",
+      ],
     },
     "packages/create-termui-app": {
       "name": "create-termui-app",
@@ -985,6 +1004,8 @@
     "@termuijs/example-git-client": ["@termuijs/example-git-client@workspace:examples/git-client"],
 
     "@termuijs/example-hello-world": ["@termuijs/example-hello-world@workspace:examples/01-hello-world"],
+
+    "@termuijs/example-json-explorer": ["@termuijs/example-json-explorer@workspace:examples/json-explorer"],
 
     "@termuijs/example-jsx-dashboard": ["@termuijs/example-jsx-dashboard@workspace:examples/jsx-dashboard"],
 

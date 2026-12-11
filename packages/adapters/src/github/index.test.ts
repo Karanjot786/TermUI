@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import type { PullRequest } from './index.js'
 
 let shouldThrowMissingOctokit = false
 let mockOctokitInstance: MockOctokit | null = null
@@ -199,5 +200,18 @@ describe('useGitHub', () => {
     await gh.releases.list({ owner: 'me', repo: 'repo-one', per_page: 10 })
 
     expect(mockOctokitInstance?.paginate).toHaveBeenCalledTimes(4)
+  })
+
+  it('PullRequest type exposes the REST API fields', () => {
+    expectTypeOf<PullRequest>().toHaveProperty('merged')
+    expectTypeOf<PullRequest>().toHaveProperty('merged_at')
+    expectTypeOf<PullRequest>().toHaveProperty('closed_at')
+    expectTypeOf<PullRequest>().toHaveProperty('created_at')
+    expectTypeOf<PullRequest>().toHaveProperty('updated_at')
+    expectTypeOf<PullRequest>().toHaveProperty('body')
+    expectTypeOf<PullRequest>().toHaveProperty('labels')
+    expectTypeOf<PullRequest>().toHaveProperty('assignees')
+    expectTypeOf<PullRequest>().toHaveProperty('head')
+    expectTypeOf<PullRequest>().toHaveProperty('base')
   })
 })

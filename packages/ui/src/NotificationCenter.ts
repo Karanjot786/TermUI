@@ -71,8 +71,14 @@ export class NotificationStore {
 
     reset(): void {
         this._clearAllDismissTimers();
+        const hadNotifications = this._notifications.length > 0;
         this._notifications = [];
-        this._subs.clear();
+        try {
+            // Let live NotificationCenters empty themselves before they are dropped.
+            if (hadNotifications) this._emit();
+        } finally {
+            this._subs.clear();
+        }
     }
 
     subscribe(fn: (notifications: Notification[]) => void): () => void {
@@ -168,6 +174,19 @@ export class NotificationCenter extends Widget {
         this._maxVisible = options.maxVisible ?? 5;
         this._notifWidth = options.width ?? 40;
 
+        this._subscribe();
+    }
+
+    override mount(): void {
+        super.mount();
+        // Remounting (e.g. switching back to a tab) resubscribes after unmount() dropped it.
+        if (!this._unsub) {
+            this._subscribe();
+            this.markDirty();
+        }
+    }
+
+    private _subscribe(): void {
         const store = NotificationStore.getInstance();
         this._current = store.notifications;
         this._unsub = store.subscribe((ns) => {
@@ -192,6 +211,7 @@ export class NotificationCenter extends Widget {
             this._unsub = undefined;
         }
         this._current = [];
+        this.markDirty();
     }
 
     protected override _renderSelf(screen: Screen): void {

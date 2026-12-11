@@ -34,6 +34,8 @@ export class Popover extends Widget {
     constructor(content: Widget, style?: Partial<Style>, opts?: PopoverOptions) {
         super(style);
         this.content = content;
+        // Content is painted by hand, not a child; the parent link lets its markDirty() reach the Popover.
+        content.parent = this;
         this.opts = { placement: 'bottom', ...opts };
         this.events.on('key', this._keyHandler);
     }

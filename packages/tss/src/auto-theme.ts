@@ -127,8 +127,10 @@ async function queryOSC11BackgroundColor(): Promise<TerminalBackground | null> {
       }
     } catch {
       // setRawMode can throw in some environments — bail out
+      // cleanup (and onData) are not initialised yet — resolve directly
       clearTimeout(timer)
-      safeResolve(null)
+      resolved = true
+      resolve(null)
       return
     }
 
@@ -142,9 +144,11 @@ async function queryOSC11BackgroundColor(): Promise<TerminalBackground | null> {
 
       if (match) {
         // Parse the hex color components (normalize 8-bit to 16-bit if needed)
-        const r = parseInt(match[1]!.padStart(4, '0'), 16) / 65535
-        const g = parseInt(match[2]!.padStart(4, '0'), 16) / 65535
-        const b = parseInt(match[3]!.padStart(4, '0'), 16) / 65535
+        // X11 spec: each component is 1-4 hex digits, scaled by its own max
+        const scale = (h: string) => parseInt(h, 16) / (16 ** h.length - 1)
+        const r = scale(match[1]!)
+        const g = scale(match[2]!)
+        const b = scale(match[3]!)
 
         // Relative luminance (WCAG formula — same as @termuijs/core uses for WCAG utilities)
         const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b

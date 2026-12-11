@@ -2,8 +2,7 @@
 // Theming Tab — Live theme switching with TSS preview
 // ─────────────────────────────────────────────────────
 
-import { Widget, Box, Text } from '@termuijs/widgets';
-import { Divider } from '@termuijs/ui';
+import { Widget, Box, Text, Divider } from '@termuijs/widgets';
 import { ThemeEngine, getAllBuiltinThemes, getBuiltinThemeNames, draculaTheme, nordTheme, tokensToTSS } from '@termuijs/tss';
 import { type Screen, styleToCellAttrs } from '@termuijs/core';
 
@@ -29,7 +28,7 @@ export class ThemingTab extends Widget {
         // ── Left: Theme list ──
         const leftPanel = new Box({ border: 'round', borderColor: { type: 'named', name: 'yellow' }, flexGrow: 1, padding: 1, flexDirection: 'column', gap: 0 });
         leftPanel.addChild(new Text('Available Themes', { height: 1, bold: true, fg: { type: 'named', name: 'yellow' } }));
-        leftPanel.addChild(new Divider({ color: { type: 'named', name: 'brightBlack' } }));
+        leftPanel.addChild(new Divider({ height: 1 }, { color: { type: 'named', name: 'brightBlack' } }));
 
         for (let i = 0; i < THEME_NAMES.length; i++) {
             const name = THEME_NAMES[i];
@@ -53,14 +52,14 @@ export class ThemingTab extends Widget {
             rightPanel.addChild(new Text(`  ${v.padEnd(16)} ${'■■■■'}`, { height: 1 }));
         }
 
-        rightPanel.addChild(new Divider({ title: 'TSS Syntax', color: { type: 'named', name: 'brightBlack' } }));
+        rightPanel.addChild(new Divider({ height: 1 }, { label: 'TSS Syntax', color: { type: 'named', name: 'brightBlack' } }));
         rightPanel.addChild(new Text('  @theme cyberpunk {', { height: 1, fg: { type: 'named', name: 'cyan' } }));
         rightPanel.addChild(new Text('      --primary: #ff00ff;', { height: 1, fg: { type: 'named', name: 'magenta' } }));
         rightPanel.addChild(new Text('      --accent: #ff6b6b;', { height: 1, fg: { type: 'named', name: 'red' } }));
         rightPanel.addChild(new Text('  }', { height: 1, fg: { type: 'named', name: 'cyan' } }));
 
         // ── Token bridge: tokensToTSS() preview ──
-        rightPanel.addChild(new Divider({ title: 'Token bridge: tokensToTSS()', color: { type: 'named', name: 'brightBlack' } }));
+        rightPanel.addChild(new Divider({ height: 1 }, { label: 'Token bridge: tokensToTSS()', color: { type: 'named', name: 'brightBlack' } }));
         const draculaTSSPreview = tokensToTSS('dracula', draculaTheme).split('\n').slice(0, 4).join('\n');
         for (const line of draculaTSSPreview.split('\n')) {
             rightPanel.addChild(new Text(`  ${line}`, { height: 1, fg: { type: 'named', name: 'yellow' } }));

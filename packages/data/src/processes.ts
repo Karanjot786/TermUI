@@ -23,12 +23,13 @@ const PROCESS_CACHE_MS = 2000;
 
 function parsePs(): ProcessSnapshot {
     try {
-        // Linux supports --sort=-%cpu; macOS does not — fall back to -r (sort by CPU)
+        // Linux supports --sort=-%cpu; macOS does not — fall back to -r (sort by CPU).
+        // stderr is ignored so the failed first attempt never prints over the UI.
         let output: string;
         try {
-            output = execFileSync('ps', ['aux', '--sort=-%cpu'], { encoding: 'utf-8', timeout: 3000 });
+            output = execFileSync('ps', ['aux', '--sort=-%cpu'], { encoding: 'utf-8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] });
         } catch {
-            output = execFileSync('ps', ['aux', '-r'], { encoding: 'utf-8', timeout: 3000 });
+            output = execFileSync('ps', ['aux', '-r'], { encoding: 'utf-8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] });
         }
         const lines = output.trim().split('\n').slice(1); // skip header
 

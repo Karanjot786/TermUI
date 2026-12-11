@@ -9,6 +9,7 @@ export { Screen, emptyCell, cellsEqual, resetCell } from './terminal/Screen.js';
 export type { Cell, PackOptions } from './terminal/Screen.js';
 export { Renderer } from './terminal/Renderer.js';
 export type { FrameStats, NativeRenderEngine } from './terminal/Renderer.js';
+export { loadNativeEngine } from './terminal/native-engine.js';
 export { LayerManager } from './terminal/LayerManager.js';
 export type { Layer } from './terminal/LayerManager.js';
 export { caps, prefersReducedMotion, shouldUseColor, prefersHighContrast } from './terminal/env-caps.js';
@@ -29,7 +30,7 @@ export { ChordMatcher } from './input/ChordMatcher.js';
 export type { ChordMatcherOptions, Chord } from './input/ChordMatcher.js';
 // ── Layout ────────────────────────────────────────────
 export { computeLayout, createLayoutNode, invalidateLayout } from './layout/LayoutEngine.js';
-export type { LayoutNode } from './layout/LayoutEngine.js';
+export type { LayoutNode, ContentSize } from './layout/LayoutEngine.js';
 export { emptyRect, containsPoint, shrinkRect, intersectRect, unionRect } from './layout/Rect.js';
 export type { Rect, Size } from './layout/Rect.js';
 export { Pos } from './layout/pos.js';
@@ -52,7 +53,7 @@ export { EventEmitter } from './events/EventEmitter.js';
 export { FocusManager } from './events/FocusManager.js';
 export type { Focusable } from './events/FocusManager.js';
 export type { KeyEvent, MouseEvent, ResizeEvent, FocusEvent, EventMap } from './events/types.js';
-export { createKeyEvent } from './events/types.js';
+export { createKeyEvent, printableChar } from './events/types.js';
 
 // ── Style ─────────────────────────────────────────────
 export { defaultStyle, mergeStyles, normalizeEdges, styleToCellAttrs, hasLayoutChanges } from './style/Style.js';

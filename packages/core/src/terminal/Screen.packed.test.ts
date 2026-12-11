@@ -114,6 +114,25 @@ describe('Screen packed back-buffer mirror', () => {
         check();
     });
 
+    it('stays in sync across clearRect and copyFrontToBack (partial repaints)', () => {
+        const screen = new Screen(12, 5);
+        const intern = makeInterner();
+        screen.setPacking({ depth: ColorDepth.TrueColor, intern });
+        const check = () => expect(Array.from(screen.packBack()!)).toEqual(Array.from(referencePack(screen, ColorDepth.TrueColor, intern)!));
+
+        paint(screen);
+        screen.clearRect({ x: 1, y: 1, width: 4, height: 2 });
+        check();
+        screen.clearRect({ x: -3, y: 3, width: 40, height: 9 }); // clipped to the screen
+        check();
+        const frame = screen.peekBack().map((row) => row.map((c) => ({ ...c })));
+        screen.swap();
+        screen.writeString(0, 0, 'stale', { fg: red });
+        screen.copyFrontToBack();
+        check();
+        expect(screen.peekBack().map((row) => row.map((c) => ({ ...c })))).toEqual(frame);
+    });
+
     it('re-packs after direct mutation through `back`', () => {
         const screen = new Screen(6, 2);
         screen.setPacking({ depth: ColorDepth.TrueColor });

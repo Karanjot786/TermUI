@@ -77,7 +77,7 @@ export function LiveWrapper() {
 
     return (
         <box width={60} height={20} border="single" flexDirection="column">
-            <StreamingTextWidget text={status} speed={5} style={{ fg: 'cyan', height: 1 }} />
+            <StreamingTextWidget text={status} speed={0} style={{ fg: 'cyan', height: 1 }} />
             <box flexGrow={1} border="top">
                 <LogViewWidget lines={lines} />
             </box>
