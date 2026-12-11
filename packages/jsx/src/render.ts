@@ -65,16 +65,15 @@ export async function render(
         exitKey,
     } = options;
 
-    // Build the initial widget tree from the VNode
-    let rootWidget = reconcile(element);
-
-    // Wrap in a root container
+    // Wrap in a root container. Created empty first so the App exists (and is
+    // published via setCurrentApp) before any component renders: effects such as
+    // useTerminalSize's resize subscription run during the first reconcile and
+    // need getCurrentApp() to return the app.
     const rootBox = new Box({
         flexDirection: 'column',
         width: '100%',
         height: '100%',
     });
-    rootBox.addChild(rootWidget);
 
     // Create the App
     const appInstance = new App(rootBox, { fullscreen });
@@ -82,6 +81,10 @@ export async function render(
     appInstance.terminal.onCleanup(() => {
         setCurrentApp(null);
     });
+
+    // Build the initial widget tree from the VNode
+    let rootWidget = reconcile(element);
+    rootBox.addChild(rootWidget);
     setInsertBefore((line: string) => appInstance.insertBefore(line));
     appInstance.events.on('unmount', () => {
         setInsertBefore(null);
