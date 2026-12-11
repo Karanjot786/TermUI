@@ -7,19 +7,15 @@ import type { Dirent } from 'node:fs';
 import { createKeyEvent } from '@termuijs/core';
 
 // ── fs mock setup ────────────────────────────────────
-// We mock the 'node:fs' module (matching FilePicker.ts's import * as fs from 'node:fs')
-// so no real filesystem IO happens in CI.
+// FilePicker.ts loads node:fs lazily via process.getBuiltinModule, so we spy on that
+// and hand back a mock fs so no real filesystem IO happens in CI.
 
-vi.mock('node:fs', () => {
-    return {
-        default: {},
-        readdirSync: vi.fn(),
-        statSync: vi.fn(),
-    };
-});
-
-// Must import after vi.mock is hoisted
-import * as fsMod from 'node:fs';
+const fsMod = {
+    default: {},
+    readdirSync: vi.fn(),
+    statSync: vi.fn(),
+};
+const realGetBuiltin = process.getBuiltinModule.bind(process);
 import * as nodePath from 'node:path';
 // Cast through unknown so vi.mocked() doesn't fight the overloaded fs signatures
 const readdirSync = fsMod.readdirSync as unknown as ReturnType<typeof vi.fn>;
@@ -70,11 +66,14 @@ function key(k: string, mods: { ctrl?: boolean; alt?: boolean; shift?: boolean }
 describe('FilePicker', () => {
 
     beforeEach(() => {
+        vi.spyOn(process, 'getBuiltinModule').mockImplementation(((id: string) =>
+            id === 'node:fs' ? fsMod : realGetBuiltin(id)) as typeof process.getBuiltinModule);
         vi.clearAllMocks();
     });
 
     afterEach(() => {
         vi.clearAllMocks();
+        vi.restoreAllMocks();
     });
 
     // ══════════════════════════════════════════════════

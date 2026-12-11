@@ -8,8 +8,8 @@
 //   Escape    Fire onCancel
 // ─────────────────────────────────────────────────────
 
-import * as fs from 'node:fs';
-import * as nodePath from 'node:path';
+import type * as FsT from 'node:fs';
+import type * as PathT from 'node:path';
 import { Widget } from '@termuijs/widgets';
 import {
     type Style,
@@ -20,7 +20,11 @@ import {
     styleToCellAttrs,
     caps,
     truncate,
+    lazyBuiltin,
 } from '@termuijs/core';
+
+const fs = lazyBuiltin<typeof FsT>('node:fs');
+const nodePath = lazyBuiltin<typeof PathT>('node:path');
 
 // ── Types ────────────────────────────────────────────
 

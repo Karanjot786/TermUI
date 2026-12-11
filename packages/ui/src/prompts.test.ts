@@ -1,15 +1,14 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { prompt, NonInteractiveError } from './prompts.js';
-import * as readline from 'node:readline';
-
-vi.mock('node:readline', () => ({
-    createInterface: vi.fn()
-}));
+const mockReadline = { createInterface: vi.fn() };
+const realGetBuiltin = process.getBuiltinModule.bind(process);
 
 describe('prompts', () => {
     let mockRl: any;
     
     beforeEach(() => {
+        vi.spyOn(process, 'getBuiltinModule').mockImplementation(((id: string) =>
+            id === 'node:readline' ? mockReadline : realGetBuiltin(id)) as typeof process.getBuiltinModule);
         if (!Object.getOwnPropertyDescriptor(process.stdin, 'isTTY')) {
             Object.defineProperty(process.stdin, 'isTTY', { configurable: true, get: () => undefined });
         }
@@ -20,7 +19,7 @@ describe('prompts', () => {
             question: vi.fn(),
             close: vi.fn()
         };
-        (readline.createInterface as any).mockReturnValue(mockRl);
+        (mockReadline.createInterface as any).mockReturnValue(mockRl);
     });
 
     afterEach(() => {

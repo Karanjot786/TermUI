@@ -99,3 +99,4 @@ export * from './errors.js';
 
 // ── Accessibility ─────────────────────────────────────
 export * from './a11y/index.js';
+export { lazyBuiltin } from './utils/lazy.js';

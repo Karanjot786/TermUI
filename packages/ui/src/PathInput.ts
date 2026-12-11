@@ -9,10 +9,13 @@
 // - Handles relative and absolute paths gracefully
 // ─────────────────────────────────────────────────────
 
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import type * as FsT from 'node:fs';
+import type * as PathT from 'node:path';
 import { Widget } from '@termuijs/widgets';
-import { type Style, type Screen, type KeyEvent, styleToCellAttrs, truncate, caps, splitGraphemes, stringWidth } from '@termuijs/core';
+import { type Style, type Screen, type KeyEvent, styleToCellAttrs, truncate, caps, splitGraphemes, stringWidth, lazyBuiltin } from '@termuijs/core';
+
+const fs = lazyBuiltin<typeof FsT>('node:fs');
+const path = lazyBuiltin<typeof PathT>('node:path');
 
 export interface PathInputOptions {
     placeholder?: string;
