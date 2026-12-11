@@ -27,6 +27,10 @@ const scenarios: Record<string, Frame> = {
     scroll: (f, set) => {
         for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) set(x, y, text[(x + y + f) % text.length], PALETTE[(y + f) % PALETTE.length]);
     },
+    // long runs of one glyph (rules, progress bars, padding) that flip every frame
+    runs: (f, set) => {
+        for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) set(x, y, (x < 120) === (f % 2 === 0) ? '=' : ' ', 7);
+    },
     // everything changes, many colors (worst case)
     repaint: (f, set) => {
         for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) set(x, y, String.fromCharCode(33 + ((x * 7 + y * 13 + f) % 90)), PALETTE[(x + y + f) % PALETTE.length]);

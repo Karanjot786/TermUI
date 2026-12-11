@@ -23,6 +23,7 @@ class VirtualTerminal {
     col = 0;
     top = 0;
     bottom = ROWS - 1;
+    last = '';
 
     feed(data: string): void {
         const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
@@ -37,14 +38,19 @@ class VirtualTerminal {
             if (ch === '\n') { this.row = Math.min(ROWS - 1, this.row + 1); i++; continue; }
             // take one grapheme
             const g = seg.segment(data.slice(i, i + 16))[Symbol.iterator]().next().value!.segment;
-            const w = stringWidth(g);
-            if (this.row < ROWS && this.col < COLS) {
-                this.grid[this.row][this.col] = g;
-                if (w === 2 && this.col + 1 < COLS) this.grid[this.row][this.col + 1] = '';
-            }
-            this.col += Math.max(1, w);
+            this._put(g);
             i += g.length;
         }
+    }
+
+    private _put(g: string): void {
+        const w = stringWidth(g);
+        if (this.row < ROWS && this.col < COLS) {
+            this.grid[this.row][this.col] = g;
+            if (w === 2 && this.col + 1 < COLS) this.grid[this.row][this.col + 1] = '';
+        }
+        this.col += Math.max(1, w);
+        this.last = g;
     }
 
     private _escape(s: string, i: number): number {
@@ -79,6 +85,13 @@ class VirtualTerminal {
                     this.grid.splice(this.top, 1);
                     this.grid.splice(this.bottom, 0, Array(COLS).fill(' '));
                 }
+            } else if (final === 'b') {
+                // REP: repeat the last printed character n times
+                for (let k = 0; k < (nums[0] || 1); k++) if (this.last) this._put(this.last);
+            } else if (final === 'X') {
+                // ECH: erase n characters from the cursor, cursor does not move
+                const n = nums[0] || 1;
+                for (let c = this.col; c < Math.min(COLS, this.col + n); c++) this.grid[this.row][c] = ' ';
             } else if (final === 'T') {
                 // SD: scroll the region down n lines, blank lines enter at the top
                 const n = nums[0] || 1;
@@ -221,6 +234,28 @@ describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): diff r
         const frames = await run(engine, [lines(10), lines(9), lines(8), lines(5), lines(0)]);
         for (const f of frames) expect(f.vt).toEqual(f.front);
         expect(frames[4].vt[0]).toBe('log line 0');
+    });
+
+    it('long runs of one character (REP) and blanks (ECH) render exactly', async () => {
+        const frames = await run(engine, [
+            box({}, text('=============================='), text('ab' + ' '.repeat(20) + 'cd'), text('---------- ok ----------')),
+            box({}, text('xxxxxxxxxxxxxxxxxxxx   yyyyyyyyyyyy'), text('        z'), text('zzzzzzzzzz')),
+            box({}, text('=====           ======'), text('q')),
+            box({}, text('日日日日日日日日日日日日'), text('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')),
+            box({}, text('a')),
+        ]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
+        expect(frames[0].vt[0]).toBe('='.repeat(30));
+        expect(frames[4].vt.slice(1).every((r) => r === '')).toBe(true);
+    });
+
+    it('cursor moves backward on a row and down by small steps stay exact', async () => {
+        const frames = await run(engine, [
+            box({}, text('a.b.c.d.e.f.g.h'), text('1.2.3.4.5.6.7.8'), text('x.y.z'), text('')),
+            box({}, text('A.b.C.d.E.f.G.h'), text('1.2.3.4.5.6.7.8'), text('x.Y.z'), text('tail')),
+            box({}, text('A.b.C.d.E.f.G.H'), text(''), text('X.Y.Z'), text('tail2')),
+        ]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
     });
 
     it('bordered box swapped for plain text', async () => {

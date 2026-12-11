@@ -72,11 +72,12 @@ struct Encoder {
     out: Vec<u8>,
     pen: Pen,
     cursor: Option<(usize, usize)>, // (col, row) where the next glyph would land
+    cols: usize,
 }
 
 impl Encoder {
-    fn new() -> Self {
-        Encoder { out: Vec::with_capacity(4096), pen: Pen { fg: 0, bg: 0, style: 0, known: false }, cursor: None }
+    fn new(cols: usize) -> Self {
+        Encoder { out: Vec::with_capacity(4096), pen: Pen { fg: 0, bg: 0, style: 0, known: false }, cursor: None, cols }
     }
 
     #[inline]
@@ -100,34 +101,88 @@ impl Encoder {
         if n < 10 { 1 } else if n < 100 { 2 } else if n < 1000 { 3 } else { 4 }
     }
 
-    /// Move the cursor to (col, row) with the fewest bytes we know how to emit.
-    fn move_to(&mut self, col: usize, row: usize) {
-        if self.cursor == Some((col, row)) {
-            return;
-        }
-        if let Some((cc, cr)) = self.cursor {
-            if cr == row && col > cc {
-                // CUF: ESC [ n C  vs  CUP: ESC [ r ; c H
-                let n = col - cc;
-                let cuf = 3 + Self::digits(n);
-                let cup = 4 + Self::digits(row + 1) + Self::digits(col + 1);
-                if cuf < cup {
-                    self.out.extend_from_slice(b"\x1b[");
-                    if n > 1 {
-                        self.num(n as u32);
-                    }
-                    self.out.push(b'C');
-                    self.cursor = Some((col, row));
-                    return;
-                }
-            }
-        }
+    fn cup(&mut self, col: usize, row: usize) {
         self.out.extend_from_slice(b"\x1b[");
         self.num((row + 1) as u32);
         self.out.push(b';');
         self.num((col + 1) as u32);
         self.out.push(b'H');
         self.cursor = Some((col, row));
+    }
+
+    /// Bytes for a relative CUF/CUB/CUD by n.
+    #[inline]
+    fn rel(n: usize) -> usize {
+        if n == 1 { 3 } else { 3 + Self::digits(n) }
+    }
+
+    fn cuf(&mut self, n: usize) {
+        self.out.extend_from_slice(b"\x1b[");
+        if n > 1 {
+            self.num(n as u32);
+        }
+        self.out.push(b'C');
+    }
+
+    /// Move the cursor to (col, row) with the fewest bytes we know how to emit.
+    fn move_to(&mut self, col: usize, row: usize) {
+        let Some((cc, cr)) = self.cursor else {
+            return self.cup(col, row);
+        };
+        if (cc, cr) == (col, row) {
+            return;
+        }
+        let cup = 4 + Self::digits(row + 1) + Self::digits(col + 1);
+        if cr == row {
+            if col > cc {
+                if Self::rel(col - cc) < cup {
+                    self.cuf(col - cc);
+                    self.cursor = Some((col, row));
+                    return;
+                }
+            } else {
+                // Backwards: CUB (not from the pending-wrap column, where terminals disagree)
+                // or CR + CUF from column 0.
+                let cub = if cc < self.cols { Self::rel(cc - col) } else { usize::MAX };
+                let cr_cuf = 1 + if col == 0 { 0 } else { Self::rel(col) };
+                if cub <= cr_cuf && cub < cup {
+                    self.out.extend_from_slice(b"\x1b[");
+                    if cc - col > 1 {
+                        self.num((cc - col) as u32);
+                    }
+                    self.out.push(b'D');
+                    self.cursor = Some((col, row));
+                    return;
+                }
+                if cr_cuf < cup {
+                    self.out.push(b'\r');
+                    if col > 0 {
+                        self.cuf(col);
+                    }
+                    self.cursor = Some((col, row));
+                    return;
+                }
+            }
+        } else if row > cr {
+            // Small step down: LF moves down without scrolling (target is above the last row);
+            // CR first so the column is 0 whether or not the tty maps LF to CRLF.
+            let dr = row - cr;
+            let cost = if col == 0 && cc == 0 { 0 } else { 1 } + dr + if col == 0 { 0 } else { Self::rel(col) };
+            if cost < cup {
+                if !(col == 0 && cc == 0) {
+                    self.out.push(b'\r');
+                }
+                for _ in 0..dr {
+                    self.out.push(b'\n');
+                }
+                if col > 0 {
+                    self.cuf(col);
+                }
+                self.cursor = Some((col, row));
+                return;
+            }
+        }
+        self.cup(col, row);
     }
 
     fn color(&mut self, c: u32, base: u32, first: &mut bool) {
@@ -218,6 +273,12 @@ impl Encoder {
 }
 
 #[inline]
+fn cells_same(buf: &[u32], i: usize, j: usize) -> bool {
+    let (a, b) = (i * STRIDE, j * STRIDE);
+    buf[a..a + STRIDE] == buf[b..b + STRIDE]
+}
+
+#[inline]
 fn cell_eq(a: &[u32], b: &[u32], i: usize) -> bool {
     let o = i * STRIDE;
     a[o] == b[o] && a[o + 1] == b[o + 1] && a[o + 2] == b[o + 2] && a[o + 3] == b[o + 3]
@@ -297,7 +358,7 @@ fn detect_scroll(front: &[u32], back: &[u32], cols: usize, rows: usize) -> Optio
 
 /// Core diff + encode over plain slices (shared by the napi binding and Rust tests).
 pub fn diff_encode_slices(front: &mut [u32], back: &[u32], cols: usize, rows: usize) -> Vec<u8> {
-    let mut enc = Encoder::new();
+    let mut enc = Encoder::new(cols);
     let mut any = false;
     // Hardware scroll: let the terminal shift a band of rows instead of repainting them.
     if let Some(Scroll { top, bottom, k, down }) = detect_scroll(front, back, cols, rows) {
@@ -344,13 +405,46 @@ pub fn diff_encode_slices(front: &mut [u32], back: &[u32], cols: usize, rows: us
                 enc.out.extend_from_slice(b"\x1b[?2026h");
                 any = true;
             }
+            let mut end = (start + width).min(cols);
             if cp != 0 {
                 enc.move_to(start, row);
                 enc.pen(fg, bg, attrs & STYLE_MASK);
-                enc.glyph(cp, width);
+                // Runs of one narrow ASCII cell: REP, or ECH for default-styled blanks.
+                let mut run = 1;
+                if width == 1 && (0x20..0x7f).contains(&cp) {
+                    while start + run < cols && cells_same(back, si, si + run) {
+                        run += 1;
+                    }
+                }
+                if run > 1 {
+                    let blank = cp == 0x20 && (bg >> 24) == KIND_DEFAULT && attrs & STYLE_MASK == 0;
+                    let plain = run;
+                    let rep = 4 + Encoder::digits(run - 1);
+                    let tail = if start + run == cols { 0 } else { 3 + Encoder::digits(run) }; // CUF to resume
+                    let ech = 3 + Encoder::digits(run) + tail;
+                    if blank && ech < rep && ech < plain {
+                        enc.out.extend_from_slice(b"\x1b[");
+                        enc.num(run as u32);
+                        enc.out.push(b'X'); // erase in place; cursor stays, move_to catches up later
+                    } else if rep < plain {
+                        enc.glyph(cp, 1);
+                        enc.out.extend_from_slice(b"\x1b[");
+                        enc.num((run - 1) as u32);
+                        enc.out.push(b'b');
+                        if let Some((c, r)) = enc.cursor {
+                            enc.cursor = Some((c + run - 1, r));
+                        }
+                    } else {
+                        for _ in 0..run {
+                            enc.glyph(cp, 1);
+                        }
+                    }
+                    end = start + run;
+                } else {
+                    enc.glyph(cp, width);
+                }
             }
             // Commit this cell (and its continuation) to the front buffer.
-            let end = (start + width).min(cols);
             for c in start..end {
                 let k = (row * cols + c) * STRIDE;
                 front[k..k + STRIDE].copy_from_slice(&back[k..k + STRIDE]);
@@ -492,5 +586,105 @@ mod tests {
         put(&mut back, 20, 5, 0, "b", 0);
         let out = String::from_utf8(diff_encode_slices(&mut front, &back, 20, 1)).unwrap();
         assert!(out.contains("a\x1b[4Cb"), "{out:?}");
+    }
+
+    fn enc(front: &mut [u32], back: &[u32], cols: usize, rows: usize) -> String {
+        String::from_utf8(diff_encode_slices(front, back, cols, rows)).unwrap()
+    }
+
+    #[test]
+    fn long_ascii_runs_use_rep() {
+        let mut front = grid(40, 1);
+        let mut back = front.clone();
+        put(&mut back, 40, 0, 0, &"=".repeat(30), 0);
+        let out = enc(&mut front, &back, 40, 1);
+        assert!(out.contains("=\x1b[29b"), "{out:?}");
+        assert_eq!(front, back);
+        // short runs stay literal
+        let mut front = grid(40, 1);
+        let mut back = front.clone();
+        put(&mut back, 40, 0, 0, "====", 0);
+        assert!(enc(&mut front, &back, 40, 1).contains("===="));
+    }
+
+    #[test]
+    fn rep_is_not_used_for_wide_or_non_ascii() {
+        let mut front = grid(40, 1);
+        let mut back = front.clone();
+        for c in 0..20 {
+            back[c * STRIDE] = 'é' as u32;
+        }
+        let out = enc(&mut front, &back, 40, 1);
+        assert!(!out.contains('b') || !out.contains("\x1b[19b"), "{out:?}");
+        assert_eq!(out.matches('é').count(), 20);
+        let mut front = grid(40, 1);
+        let mut back = front.clone();
+        for c in 0..10 {
+            back[c * 2 * STRIDE] = '日' as u32;
+            back[c * 2 * STRIDE + 3] = 2 << 8;
+            back[(c * 2 + 1) * STRIDE] = 0;
+        }
+        let out = enc(&mut front, &back, 40, 1);
+        assert_eq!(out.matches('日').count(), 10, "{out:?}");
+    }
+
+    #[test]
+    fn blank_runs_use_ech_at_row_end_and_rep_mid_row() {
+        let mut front = grid(40, 2);
+        put(&mut front, 40, 0, 0, &"x".repeat(40), 0);
+        put(&mut front, 40, 0, 1, &"y".repeat(40), 0);
+        let mut back = grid(40, 2);
+        put(&mut back, 40, 0, 0, "ab", 0); // blanks from col 2 to the row end
+        put(&mut back, 40, 0, 1, "c", 0);
+        put(&mut back, 40, 30, 1, "d", 0); // blanks in the middle of row 1
+        let out = enc(&mut front, &back, 40, 2);
+        assert!(out.contains("\x1b[38X"), "{out:?}");
+        assert!(out.contains("\x1b[28b") || out.contains("\x1b[28X"), "{out:?}");
+        assert_eq!(front, back);
+    }
+
+    #[test]
+    fn ech_is_not_used_for_styled_blanks() {
+        let mut front = grid(40, 1);
+        put(&mut front, 40, 0, 0, &"x".repeat(40), 0);
+        let mut back = grid(40, 1);
+        for c in 0..40 {
+            back[c * STRIDE + 2] = (KIND_INDEXED << 24) | 4; // blue background
+        }
+        let out = enc(&mut front, &back, 40, 1);
+        assert!(!out.contains('X'), "{out:?}");
+    }
+
+    #[test]
+    fn moves_back_with_cub_or_cr() {
+        let mut e = Encoder::new(20);
+        e.cursor = Some((9, 0));
+        e.move_to(3, 0);
+        assert_eq!(e.out, b"\x1b[6D");
+        let mut e = Encoder::new(20);
+        e.cursor = Some((9, 0));
+        e.move_to(0, 0);
+        assert_eq!(e.out, b"\r");
+        let mut e = Encoder::new(20);
+        e.cursor = Some((20, 0)); // pending wrap: CUB is ambiguous, so use CR
+        e.move_to(2, 0);
+        assert_eq!(e.out, b"\r\x1b[2C");
+    }
+
+    #[test]
+    fn small_steps_down_use_lf() {
+        let mut e = Encoder::new(20);
+        e.cursor = Some((0, 3));
+        e.move_to(0, 5);
+        assert_eq!(e.out, b"\n\n");
+        assert_eq!(e.cursor, Some((0, 5)));
+        let mut e = Encoder::new(20);
+        e.cursor = Some((7, 3));
+        e.move_to(0, 4);
+        assert_eq!(e.out, b"\r\n");
+        let mut e = Encoder::new(20);
+        e.cursor = Some((7, 3));
+        e.move_to(10, 30);
+        assert_eq!(e.out, b"\x1b[31;11H"); // far jumps still use CUP
     }
 }
