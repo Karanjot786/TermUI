@@ -21,9 +21,27 @@
 // ─────────────────────────────────────────────────────
 import { produce } from 'immer';
 import { useState, useEffect, useRef } from '@termuijs/jsx';
-import * as path from 'node:path';
-import * as fs from 'node:fs';
-import * as os from 'node:os';
+import type * as PathModule from 'node:path';
+import type * as FsModule from 'node:fs';
+import type * as OsModule from 'node:os';
+
+/**
+ * Load a Node built-in on first property access instead of at import time.
+ * Only persisted stores touch the filesystem; the rest shouldn't pay for loading
+ * fs/os/path (several MB of RSS in Bun).
+ */
+function lazyBuiltin<T extends object>(id: string): T {
+    let mod: T | undefined;
+    const load = (): T => (mod ??= process.getBuiltinModule(id) as T);
+    return new Proxy({} as T, {
+        get: (_t, key) => Reflect.get(load(), key),
+        has: (_t, key) => key in load(),
+    });
+}
+
+const path = lazyBuiltin<typeof PathModule>('node:path');
+const fs = lazyBuiltin<typeof FsModule>('node:fs');
+const os = lazyBuiltin<typeof OsModule>('node:os');
 import type { EqualityFn } from './shallow.js'
 
 

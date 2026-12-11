@@ -52,7 +52,6 @@ export type { AutoThemeProviderProps } from './AutoThemeProvider.js';
 export { ThemeProvider } from './themeProvider.js';
 export type { ThemeChangeListener } from './themeProvider.js';
 export * from './media.js';
-export * from './importer.js';
 export { lighten, darken, alpha, evalColorFunction } from './color-functions.js';
 
 // @keyframes support
