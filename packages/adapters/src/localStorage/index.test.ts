@@ -17,6 +17,12 @@ describe('useLocalStorage', () => {
 
   beforeEach(() => store.clear())
 
+  it('rejects service names that escape the config directory', () => {
+    expect(() => useLocalStorage('../../evil')).toThrow()
+    expect(() => useLocalStorage('a/b')).toThrow()
+    expect(() => useLocalStorage('..')).toThrow()
+  })
+
   afterAll(() => {
     process.env.HOME = previousHome
     process.env.USERPROFILE = previousUserProfile
