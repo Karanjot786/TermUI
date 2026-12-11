@@ -38,6 +38,9 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 }
 
 export function chunkText(text: string, size = 500, overlap = 50): string[] {
+    if (size <= 0 || overlap < 0 || overlap >= size) {
+        throw new RangeError('chunkText: size must be > 0 and overlap must satisfy 0 <= overlap < size');
+    }
     const chunks: string[] = [];
     if (text.length <= size) {
         return [text];
