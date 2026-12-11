@@ -97,14 +97,32 @@ export function batch<T>(fn: () => T): T {
     const isOutermost = _batchDepth === 0;
     _batchDepth++;
     if (isOutermost) _batchEpoch++;
-    let threw = false;
+    // Remember what was already pending (from earlier, already-completed batches
+    // awaiting their microtask commit) so a throw here only undoes THIS batch's work.
+    const snapshot = new Map<Set<any>, { nextState: any; changes: any; commit: () => any; rollback: () => void }>();
+    for (const [listeners, e] of _batchStores) {
+        snapshot.set(listeners, { nextState: e.nextState, changes: { ...e.changes }, commit: e.commit, rollback: e.rollback });
+    }
     let res: any;
     try {
         res = fn();
     } catch (err) {
-        threw = true;
         _batchDepth--;
-        flushBatch(threw);
+        for (const [listeners, entry] of Array.from(_batchStores)) {
+            const snap = snapshot.get(listeners);
+            if (!snap) {
+                // Created during this batch: state was never committed, just drop it.
+                _batchStores.delete(listeners);
+                continue;
+            }
+            for (const k of Object.keys(entry.changes)) delete (entry.changes as any)[k];
+            Object.assign(entry.changes, snap.changes);
+            entry.nextState = snap.nextState;
+            entry.commit = snap.commit;
+            entry.rollback = snap.rollback;
+        }
+        // The epoch bump above cancelled any earlier pending commit; reschedule it.
+        if (_batchDepth === 0) flushBatch(false);
         throw err;
     }
 
@@ -475,10 +493,10 @@ export function createStore<T extends object>(
     };
 
     const getState: GetState<T> = () => {
-        if (_batchDepth > 0) {
-            const entry = _batchStores.get(listeners);
-            if (entry) return entry.nextState;
-        }
+        // Pending batch state stays visible until its microtask commit, so
+        // getState() right after batch() returns the new value.
+        const entry = _batchStores.get(listeners);
+        if (entry) return entry.nextState;
         return state;
     };
 
