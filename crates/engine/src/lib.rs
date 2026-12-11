@@ -223,10 +223,20 @@ fn cell_eq(a: &[u32], b: &[u32], i: usize) -> bool {
     a[o] == b[o] && a[o + 1] == b[o + 1] && a[o + 2] == b[o + 2] && a[o + 3] == b[o + 3]
 }
 
-fn row_hash(buf: &[u32], cols: usize, r: usize) -> u64 {
+/// Cheap row signature: hashes a handful of evenly spaced cells instead of the whole row.
+/// Equal signatures only mean "maybe equal"; callers confirm with `rows_equal`.
+fn row_sig(buf: &[u32], cols: usize, r: usize) -> u64 {
+    const SAMPLES: usize = 6;
+    let base = r * cols * STRIDE;
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for &v in &buf[r * cols * STRIDE..(r + 1) * cols * STRIDE] {
-        h = (h ^ v as u64).wrapping_mul(0x0000_0100_0000_01b3);
+    let n = cols.min(SAMPLES);
+    for i in 0..n {
+        // always include the first and last cell
+        let c = if n == 1 { 0 } else { i * (cols - 1) / (n - 1) };
+        let o = base + c * STRIDE;
+        for &v in &buf[o..o + STRIDE] {
+            h = (h ^ v as u64).wrapping_mul(0x0000_0100_0000_01b3);
+        }
     }
     h
 }
@@ -249,23 +259,26 @@ struct Scroll {
 /// down (e.g. scrolling back up through a list).
 fn detect_scroll(front: &[u32], back: &[u32], cols: usize, rows: usize) -> Option<Scroll> {
     const MIN_RUN: usize = 3;
-    let changed = (0..rows).filter(|&r| !rows_equal(front, r, back, r, cols)).count();
-    if changed < MIN_RUN {
+    let dirty: Vec<bool> = (0..rows).map(|r| !rows_equal(front, r, back, r, cols)).collect();
+    if dirty.iter().filter(|&&d| d).count() < MIN_RUN {
         return None;
     }
-    let fh: Vec<u64> = (0..rows).map(|r| row_hash(front, cols, r)).collect();
-    let bh: Vec<u64> = (0..rows).map(|r| row_hash(back, cols, r)).collect();
+    // Signatures are sampled, so a match is confirmed with an exact row compare before it
+    // extends a run. A full repaint has no matching signatures and exits after O(rows) work.
+    let fs: Vec<u64> = (0..rows).map(|r| row_sig(front, cols, r)).collect();
+    let bs: Vec<u64> = (0..rows).map(|r| row_sig(back, cols, r)).collect();
     let mut best: Option<(usize, usize, usize, bool)> = None; // (start, len, k, down)
     for down in [false, true] {
         for k in 1..=rows.saturating_sub(1).min(32) {
             // d = first row of the pair; up: back[d] == front[d + k]; down: back[d + k] == front[d].
             let (src, dst) = if down { (0, k) } else { (k, 0) };
+            let moved = |d: usize| bs[d + dst] == fs[d + src] && rows_equal(back, d + dst, front, d + src, cols);
             let mut d = 0;
             while d + k < rows {
                 // skip rows whose destination didn't change at all
-                if bh[d + dst] == fh[d + src] && bh[d + dst] != fh[d + dst] {
+                if dirty[d + dst] && moved(d) {
                     let start = d;
-                    while d + k < rows && bh[d + dst] == fh[d + src] {
+                    while d + k < rows && moved(d) {
                         d += 1;
                     }
                     let len = d - start;
@@ -279,11 +292,6 @@ fn detect_scroll(front: &[u32], back: &[u32], cols: usize, rows: usize) -> Optio
         }
     }
     let (start, len, k, down) = best?;
-    // Exact check (hashes can collide).
-    let (src, dst) = if down { (0, k) } else { (k, 0) };
-    if !(start..start + len).all(|d| rows_equal(back, d + dst, front, d + src, cols)) {
-        return None;
-    }
     Some(Scroll { top: start, bottom: start + len + k - 1, k, down })
 }
 
