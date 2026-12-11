@@ -4,6 +4,18 @@ import { mergeBorders, ASCII_JUNCTIONS, SINGLE_JUNCTIONS, DOUBLE_JUNCTIONS, HEAV
 import { caps } from '../terminal/env-caps.js';
 
 describe('border merge', () => {
+    it('does not rewrite plain text next to - + | in unicode mode', () => {
+        vi.spyOn(caps, 'unicode', 'get').mockReturnValue(true);
+        const screen = new Screen(12, 3);
+        const text = 'a- b | c+';
+        for (let i = 0; i < text.length; i++) screen.setCell(i, 1, { char: text[i] });
+
+        mergeBorders(screen);
+
+        const out = screen.back[1].map((c) => c.char).join('').trimEnd();
+        expect(out).toBe(text);
+    });
+
     afterEach(() => {
         vi.restoreAllMocks();
     });
