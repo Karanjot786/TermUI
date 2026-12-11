@@ -35,6 +35,26 @@ export interface LayoutNode {
     /** Drag and drop support */
     _draggable?: boolean;
     _dragging?: boolean;
+    /**
+     * Optional intrinsic size of a leaf's content (excluding its padding and border),
+     * given the width available for that content. Text uses this to report its
+     * natural width and wrapped line count. Nodes without it measure as the sum/max
+     * of their children (containers) or zero (leaves).
+     */
+    measure?: (innerWidth: number) => ContentSize;
+    /** Content-size memo (see measureWidth/measureHeight). */
+    _mwEpoch?: number;
+    _mwKey?: number;
+    _mwVal?: number;
+    _mhEpoch?: number;
+    _mhKey?: number;
+    _mhVal?: number;
+}
+
+/** Natural content size reported by a measurable leaf. */
+export interface ContentSize {
+    width: number;
+    height: number;
 }
 
 /**
@@ -70,6 +90,7 @@ export function createLayoutNode(id: string, style: Style, children: LayoutNode[
  * - gap between children
  */
 export function computeLayout(root: LayoutNode, containerWidth: number, containerHeight: number): void {
+    _layoutEpoch++;
     const sizeChanged = root._lastContainerWidth !== containerWidth || root._lastContainerHeight !== containerHeight;
     if (!sizeChanged && !root._dirty && !hasDirtyChild(root)) {
         return;
@@ -458,16 +479,21 @@ function layoutNode(node: LayoutNode, availWidth: number, availHeight: number, p
         let mainSize: number;
         let crossSize: number;
 
+        // Base main size: explicit size, else 0 for growing children (they share the
+        // free space, like CSS `flex: 1`), else the child's content size (CSS
+        // `flex-basis: auto` with no explicit size).
         if (isRow) {
-            mainSize = resolveSize(child.style.width, innerWidth) ?? 0;
             crossSize = resolveSize(child.style.height, innerHeight) ?? innerHeight;
+            mainSize = resolveSize(child.style.width, innerWidth)
+                ?? (grow > 0 ? 0 : measureWidth(child, Math.max(0, innerWidth - childMargin.left - childMargin.right)));
             mainSize += childMargin.left + childMargin.right;
             crossSize = clampSize(crossSize, child.style.minHeight, child.style.maxHeight);
         } else {
-            mainSize = resolveSize(child.style.height, innerHeight) ?? 0;
             crossSize = resolveSize(child.style.width, innerWidth) ?? innerWidth;
-            mainSize += childMargin.top + childMargin.bottom;
             crossSize = clampSize(crossSize, child.style.minWidth, child.style.maxWidth);
+            mainSize = resolveSize(child.style.height, innerHeight)
+                ?? (grow > 0 ? 0 : measureHeight(child, Math.max(0, crossSize - childMargin.left - childMargin.right)));
+            mainSize += childMargin.top + childMargin.bottom;
         }
 
         totalFixed += mainSize;
@@ -582,6 +608,122 @@ function layoutNode(node: LayoutNode, availWidth: number, availHeight: number, p
     node._dirty = false;
     node._lastComputedWidth = node.computed.width;
     node._lastComputedHeight = node.computed.height;
+}
+
+// ── Intrinsic (content) sizing ──────────────────────────
+//
+// A flex child with no explicit main-axis size and no flexGrow gets its content
+// size as its base size. Content size of a flex container is the sum (main axis,
+// plus gaps) or max (cross axis) of its children's sizes, plus padding and border.
+// Leaves report their size through `node.measure` (zero when absent).
+//
+// Results are memoized on the node. A memo is reused within the same layout pass,
+// and across passes while the node is clean: any change in a subtree marks the
+// node dirty (Widget.markDirty walks up the tree), and the layout skip-cache above
+// relies on the same invariant.
+
+let _layoutEpoch = 0;
+
+function isFlowChild(child: LayoutNode): boolean {
+    const s = child.style;
+    if (s.visible === false) return false;
+    return !(s.x instanceof Pos || s.y instanceof Pos || s.width instanceof Dim || s.height instanceof Dim || s.groupId != null);
+}
+
+function boxExtras(style: Style): { h: number; v: number } {
+    const padding = normalizeEdges(style.padding);
+    const border = borderSize(style.border ?? 'none');
+    return {
+        h: padding.left + padding.right + border.horizontal,
+        v: padding.top + padding.bottom + border.vertical,
+    };
+}
+
+/** Is this node a container whose content size is the plain flex sum/max of its children? */
+function isFlexContainer(node: LayoutNode): boolean {
+    const s = node.style;
+    return node.children.length > 0 && s.display !== 'grid' && !(s.constraints && s.constraints.length > 0);
+}
+
+/**
+ * Border-box width this node wants from its content (ignores its own explicit width;
+ * callers check that first). `availWidth` is the width the parent offers, used for
+ * percentages and for wrapping measurement.
+ */
+function measureWidth(node: LayoutNode, availWidth: number): number {
+    if (node._mwKey === availWidth && (node._mwEpoch === _layoutEpoch || !node._dirty)) {
+        return node._mwVal ?? 0;
+    }
+    const style = node.style;
+    const extra = boxExtras(style);
+    const inner = Math.max(0, availWidth - extra.h);
+    let content = 0;
+    if (node.measure) {
+        content = node.measure(inner).width;
+    } else if (isFlexContainer(node)) {
+        const isRow = (style.flexDirection ?? 'column') === 'row';
+        let count = 0;
+        for (const child of node.children) {
+            if (!isFlowChild(child)) continue;
+            const m = normalizeEdges(child.style.margin);
+            const mh = m.left + m.right;
+            let w = resolveSize(child.style.width, inner) ?? measureWidth(child, Math.max(0, inner - mh));
+            w = clampSize(w, child.style.minWidth, child.style.maxWidth) + mh;
+            if (isRow) content += w; else content = Math.max(content, w);
+            count++;
+        }
+        if (isRow) content += Math.max(0, count - 1) * (style.gap ?? 0);
+    }
+    const result = Number.isFinite(content) ? content + extra.h : extra.h;
+    node._mwEpoch = _layoutEpoch;
+    node._mwKey = availWidth;
+    node._mwVal = result;
+    return result;
+}
+
+/**
+ * Border-box height this node wants from its content when laid out at border-box
+ * `width`. Percentage heights inside content are treated as auto (as in CSS, a
+ * percentage of an indefinite height), so the result depends on `width` alone.
+ */
+function measureHeight(node: LayoutNode, width: number): number {
+    if (node._mhKey === width && (node._mhEpoch === _layoutEpoch || !node._dirty)) {
+        return node._mhVal ?? 0;
+    }
+    const style = node.style;
+    const extra = boxExtras(style);
+    const inner = Math.max(0, width - extra.h);
+    let content = 0;
+    if (node.measure) {
+        content = node.measure(inner).height;
+    } else if (isFlexContainer(node)) {
+        const isRow = (style.flexDirection ?? 'column') === 'row';
+        let count = 0;
+        for (const child of node.children) {
+            if (!isFlowChild(child)) continue;
+            const m = normalizeEdges(child.style.margin);
+            const mh = m.left + m.right;
+            const mv = m.top + m.bottom;
+            // Width the child would get: explicit, else stretched (column) or its
+            // content width capped to the row (row).
+            let cw = resolveSize(child.style.width, inner);
+            if (cw === undefined) {
+                cw = isRow ? Math.min(Math.max(0, inner - mh), measureWidth(child, Math.max(0, inner - mh))) : Math.max(0, inner - mh);
+            }
+            cw = clampSize(cw, child.style.minWidth, child.style.maxWidth);
+            const ch = child.style.height;
+            let h = typeof ch === 'number' ? resolveSize(ch, 0) ?? 0 : measureHeight(child, cw);
+            h = clampSize(h, child.style.minHeight, child.style.maxHeight) + mv;
+            if (isRow) content = Math.max(content, h); else content += h;
+            count++;
+        }
+        if (!isRow) content += Math.max(0, count - 1) * (style.gap ?? 0);
+    }
+    const result = Number.isFinite(content) ? content + extra.v : extra.v;
+    node._mhEpoch = _layoutEpoch;
+    node._mhKey = width;
+    node._mhVal = result;
+    return result;
 }
 
 /**

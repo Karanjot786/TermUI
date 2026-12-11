@@ -9,9 +9,9 @@ describe("mouse target resolution", () => {
         // test has to be built through createElement() rather than by constructing
         // Widget instances directly (those never enter the reconciled tree).
         // An outer <box> with a single nested <box> child reconciles into two
-        // Box widgets; the test renderer's layout gives a single child the same
-        // rect as its parent, so the two widgets fully overlap.
-        const t = render(createElement("box", null, createElement("box", null)));
+        // Box widgets. Both grow to fill the screen (an empty box has no content
+        // height), so the two widgets fully overlap.
+        const t = render(createElement("box", { flexGrow: 1 }, createElement("box", { flexGrow: 1 })));
 
         const parent = (t.container as any)._children[0] as Box; // as any: Widget._children is protected; needed to reach the reconciled widget under test
         const child = (parent as any)._children[0] as Box; // as any: Widget._children is protected; needed to reach the reconciled child widget under test
@@ -29,7 +29,7 @@ describe("mouse target resolution", () => {
     });
 
     it("stops bubbling when a mouse handler stops propagation", () => {
-        const t = render(createElement("box", null, createElement("box", null)));
+        const t = render(createElement("box", { flexGrow: 1 }, createElement("box", { flexGrow: 1 })));
 
         const parent = (t.container as any)._children[0] as Box; // as any: Widget._children is protected; needed to reach the reconciled widget under test
         const child = (parent as any)._children[0] as Box; // as any: Widget._children is protected; needed to reach the reconciled child widget under test

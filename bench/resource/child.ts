@@ -49,6 +49,9 @@ const inp = process.stdin as any;
 inp.isTTY = true;
 inp.setRawMode = () => inp;
 process.env['TERM'] = 'xterm-256color';
+// Pin the TypeScript renderer so budgets measure one stable renderer whether or not
+// @termuijs/engine is installed. Compare renderers with `bun run bench:engine`.
+process.env['TERMUI_NATIVE'] = '0';
 delete process.env['CI'];
 delete process.env['NO_COLOR'];
 

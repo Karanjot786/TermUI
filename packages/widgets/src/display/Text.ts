@@ -2,7 +2,7 @@
 // @termuijs/widgets — Text widget
 // ─────────────────────────────────────────────────────
 
-import { type Screen, type Style, styleToCellAttrs, wordWrap, stringWidth } from '@termuijs/core';
+import { type Screen, type Style, type ContentSize, styleToCellAttrs, wordWrap, stringWidth } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
 
 export interface TextProps {
@@ -81,6 +81,19 @@ export class Text extends Widget {
         }
         this._scrollX = normalized;
         this.markDirty();
+    }
+
+    /** Natural size: widest line, and line count after wrapping at `innerWidth`. */
+    protected measureContent(innerWidth: number): ContentSize {
+        if (this._content === '') return { width: 0, height: 0 };
+        const content = this.sanitize(this._content);
+        const lines = content.split('\n');
+        let width = 0;
+        for (const line of lines) width = Math.max(width, stringWidth(line));
+        const height = this._wrap && innerWidth > 0 && width > innerWidth
+            ? wordWrap(content, innerWidth).split('\n').length
+            : lines.length;
+        return { width, height };
     }
 
     /** Get the total number of lines after wrapping. */

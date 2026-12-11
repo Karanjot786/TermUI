@@ -6,6 +6,7 @@ import {
     type Screen,
     type Style,
     type LayoutNode,
+    type ContentSize,
     type Rect,
     type KeyEvent,
     type MouseEvent as TermMouseEvent,
@@ -308,9 +309,22 @@ export abstract class Widget {
             this._layoutNode.children = childNodes;
         } else {
             this._layoutNode = createLayoutNode(this.id, this._style, childNodes);
+            const measure = this.measureContent;
+            if (measure) {
+                this._layoutNode.measure = (innerWidth: number) => measure.call(this, innerWidth);
+            }
         }
         return this._layoutNode;
     }
+
+    /**
+     * Natural size of this widget's own content (excluding padding and border),
+     * given `innerWidth` columns to lay it out in. The layout engine uses it as the
+     * base size of a widget with no explicit width/height (CSS `flex-basis: auto`).
+     * Leaf widgets that draw text override this; widgets without it measure as the
+     * sum/max of their children.
+     */
+    protected measureContent?(innerWidth: number): ContentSize;
 
     /**
      * After computeLayout() has been called, sync the computed rects
