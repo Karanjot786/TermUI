@@ -103,6 +103,7 @@ export function tokenize(source: string): Token[] {
             tokens.push({ type: TokenType.Colon, value: ':', line, col }); advance(); continue;
         }
         if (ch === ';') { tokens.push({ type: TokenType.Semicolon, value: ';', line, col }); advance(); continue; }
+        if (ch === '*') { tokens.push({ type: TokenType.Ident, value: '*', line, col }); advance(); continue; }
         if (ch === '.') { tokens.push({ type: TokenType.Dot, value: '.', line, col }); advance(); continue; }
         if (ch === ',') { tokens.push({ type: TokenType.Comma, value: ',', line, col }); advance(); continue; }
         if (ch === '%') { tokens.push({ type: TokenType.Percent, value: '%', line, col }); advance(); continue; }
