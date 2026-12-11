@@ -36,7 +36,7 @@ export function useBattery(intervalMs = 10000): UseBatteryResult {
                     const { stdout } = await execFileAsync('pmset', ['-g', 'batt'], { timeout: 2000 });
                     const levelMatch = stdout.match(/(\d+)%/);
                     if (!levelMatch) throw new Error('Could not parse battery level');
-                    charging = stdout.includes('charging') || stdout.includes('AC Power');
+                    charging = /\b(?:charging|charged|finishing charge)\b/.test(stdout) || stdout.includes('AC Power');
                     level = parseInt(levelMatch[1], 10);
                 } else if (platform === 'linux') {
                     try {
