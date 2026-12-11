@@ -73,6 +73,16 @@ export function createLayoutNode(id: string, style: Style, children: LayoutNode[
         _lastComputedHeight: 0,
         _draggable: false,
         _dragging: false,
+        // Initialise every optional field up front so all nodes share one hidden
+        // class; adding these later (memo writes, Widget setting `measure`) would
+        // give nodes different shapes and make layoutNode's property loads polymorphic.
+        measure: undefined,
+        _mwEpoch: -1,
+        _mwKey: -1,
+        _mwVal: 0,
+        _mhEpoch: -1,
+        _mhKey: -1,
+        _mhVal: 0,
     };
 }
 
@@ -127,11 +137,9 @@ function layoutNode(node: LayoutNode, availWidth: number, availHeight: number, p
     }
 
     const style = node.style;
-    const padding = normalizeEdges(style.padding);
-    const margin = normalizeEdges(style.margin);
-    const border = borderSize(style.border ?? 'none');
 
     if (!precomputed) {
+        const margin = normalizeEdges(style.margin);
         // Calculate this node's dimensions
         let nodeWidth = resolveSize(style.width, availWidth);
         let nodeHeight = resolveSize(style.height, availHeight);
@@ -160,6 +168,9 @@ function layoutNode(node: LayoutNode, availWidth: number, availHeight: number, p
 
     const nodeWidth = node.computed.width;
     const nodeHeight = node.computed.height;
+    // Leaves return above, so they never pay for these allocations.
+    const padding = normalizeEdges(style.padding);
+    const border = borderSize(style.border ?? 'none');
 
     // Inner content area (after padding + border)
     // border.horizontal/vertical equals 2 (both sides), but the offset into content
@@ -472,7 +483,6 @@ function layoutNode(node: LayoutNode, availWidth: number, availHeight: number, p
 
     for (const child of flexChildren) {
         const childMargin = normalizeEdges(child.style.margin);
-        const childBorder = borderSize(child.style.border ?? 'none');
         const grow = child.style.flexGrow ?? 0;
         const shrink = child.style.flexShrink ?? 1;
 
@@ -630,18 +640,35 @@ function isFlowChild(child: LayoutNode): boolean {
     return !(s.x instanceof Pos || s.y instanceof Pos || s.width instanceof Dim || s.height instanceof Dim || s.groupId != null);
 }
 
-const NO_EXTRAS = { h: 0, v: 0 } as const;
-const NO_MARGIN = { top: 0, right: 0, bottom: 0, left: 0 } as const;
+// Allocation-free box helpers: content sizing runs for many nodes per pass, so these
+// read the style directly instead of building Edges objects (normalizeEdges/borderSize).
+// Same values as normalizeEdges(style.padding) / borderSize(style.border ?? 'none').
 
-function boxExtras(style: Style): { readonly h: number; readonly v: number } {
-    // Fast path: most nodes have no padding and no border (avoids allocations).
-    if (!style.padding && (!style.border || style.border === 'none')) return NO_EXTRAS;
-    const padding = normalizeEdges(style.padding);
-    const border = borderSize(style.border ?? 'none');
-    return {
-        h: padding.left + padding.right + border.horizontal,
-        v: padding.top + padding.bottom + border.vertical,
-    };
+function edgesH(e: Style['padding']): number {
+    if (e === undefined) return 0;
+    if (typeof e === 'number') return e + e;
+    return (e.left ?? 0) + (e.right ?? 0);
+}
+
+function edgesV(e: Style['padding']): number {
+    if (e === undefined) return 0;
+    if (typeof e === 'number') return e + e;
+    return (e.top ?? 0) + (e.bottom ?? 0);
+}
+
+function borderH(style: Style): number {
+    const b = style.border;
+    return b == null || b === 'none' ? 0 : 2;
+}
+
+/** Horizontal padding + border of a node (border-box minus content-box width). */
+function extraH(style: Style): number {
+    return edgesH(style.padding) + borderH(style);
+}
+
+/** Vertical padding + border of a node. */
+function extraV(style: Style): number {
+    return edgesV(style.padding) + borderH(style);
 }
 
 /** Is this node a container whose content size is the plain flex sum/max of its children? */
@@ -657,13 +684,13 @@ function isFlexContainer(node: LayoutNode): boolean {
  */
 function measureWidth(node: LayoutNode, availWidth: number): number {
     // Plain leaf: just its padding + border, no memo needed.
-    if (!node.measure && node.children.length === 0) return boxExtras(node.style).h;
+    if (!node.measure && node.children.length === 0) return extraH(node.style);
     if (node._mwKey === availWidth && (node._mwEpoch === _layoutEpoch || !node._dirty)) {
         return node._mwVal ?? 0;
     }
     const style = node.style;
-    const extra = boxExtras(style);
-    const inner = Math.max(0, availWidth - extra.h);
+    const exH = extraH(style);
+    const inner = Math.max(0, availWidth - exH);
     let content = 0;
     if (node.measure) {
         content = node.measure(inner).width;
@@ -672,8 +699,7 @@ function measureWidth(node: LayoutNode, availWidth: number): number {
         let count = 0;
         for (const child of node.children) {
             if (!isFlowChild(child)) continue;
-            const m = child.style.margin ? normalizeEdges(child.style.margin) : NO_MARGIN;
-            const mh = m.left + m.right;
+            const mh = edgesH(child.style.margin);
             let w = resolveSize(child.style.width, inner) ?? measureWidth(child, Math.max(0, inner - mh));
             w = clampSize(w, child.style.minWidth, child.style.maxWidth) + mh;
             if (isRow) content += w; else content = Math.max(content, w);
@@ -681,7 +707,7 @@ function measureWidth(node: LayoutNode, availWidth: number): number {
         }
         if (isRow) content += Math.max(0, count - 1) * (style.gap ?? 0);
     }
-    const result = Number.isFinite(content) ? content + extra.h : extra.h;
+    const result = Number.isFinite(content) ? content + exH : exH;
     node._mwEpoch = _layoutEpoch;
     node._mwKey = availWidth;
     node._mwVal = result;
@@ -694,13 +720,12 @@ function measureWidth(node: LayoutNode, availWidth: number): number {
  * percentage of an indefinite height), so the result depends on `width` alone.
  */
 function measureHeight(node: LayoutNode, width: number): number {
-    if (!node.measure && node.children.length === 0) return boxExtras(node.style).v;
+    if (!node.measure && node.children.length === 0) return extraV(node.style);
     if (node._mhKey === width && (node._mhEpoch === _layoutEpoch || !node._dirty)) {
         return node._mhVal ?? 0;
     }
     const style = node.style;
-    const extra = boxExtras(style);
-    const inner = Math.max(0, width - extra.h);
+    const inner = Math.max(0, width - extraH(style));
     let content = 0;
     if (node.measure) {
         content = node.measure(inner).height;
@@ -709,9 +734,9 @@ function measureHeight(node: LayoutNode, width: number): number {
         let count = 0;
         for (const child of node.children) {
             if (!isFlowChild(child)) continue;
-            const m = child.style.margin ? normalizeEdges(child.style.margin) : NO_MARGIN;
-            const mh = m.left + m.right;
-            const mv = m.top + m.bottom;
+            const margin = child.style.margin;
+            const mh = edgesH(margin);
+            const mv = edgesV(margin);
             // Width the child would get: explicit, else stretched (column) or its
             // content width capped to the row (row).
             let cw = resolveSize(child.style.width, inner);
@@ -727,12 +752,17 @@ function measureHeight(node: LayoutNode, width: number): number {
         }
         if (!isRow) content += Math.max(0, count - 1) * (style.gap ?? 0);
     }
-    const result = Number.isFinite(content) ? content + extra.v : extra.v;
+    const exV = extraV(style);
+    const result = Number.isFinite(content) ? content + exV : exV;
     node._mhEpoch = _layoutEpoch;
     node._mhKey = width;
     node._mhVal = result;
     return result;
 }
+
+/** Parsed fraction of each percentage string seen (e.g. '50%' → 0.5). Bounded. */
+const _pctCache = new Map<string, number>();
+const PCT_CACHE_MAX = 1024;
 
 /**
  * Resolve a size value (fixed number or percentage string) to pixels.
@@ -744,8 +774,15 @@ function resolveSize(value: number | string | undefined | Dim, available: number
         if (!Number.isFinite(value) || value < 0) return 0;
         return value;
     }
-    if (typeof value === 'string' && value.endsWith('%')) {
-        const pct = parseFloat(value) / 100;
+    if (typeof value === 'string') {
+        // parseFloat is a large share of a layout pass; percentages come from a
+        // small set of style strings, so remember each one's parsed fraction.
+        let pct = _pctCache.get(value);
+        if (pct === undefined) {
+            if (!value.endsWith('%')) return undefined;
+            pct = parseFloat(value) / 100;
+            if (_pctCache.size < PCT_CACHE_MAX) _pctCache.set(value, pct);
+        }
         if (!Number.isFinite(pct) || pct < 0) return 0;
         return Math.floor(available * pct);
     }
