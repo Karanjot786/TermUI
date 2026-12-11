@@ -223,10 +223,78 @@ fn cell_eq(a: &[u32], b: &[u32], i: usize) -> bool {
     a[o] == b[o] && a[o + 1] == b[o + 1] && a[o + 2] == b[o + 2] && a[o + 3] == b[o + 3]
 }
 
+fn row_hash(buf: &[u32], cols: usize, r: usize) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &v in &buf[r * cols * STRIDE..(r + 1) * cols * STRIDE] {
+        h = (h ^ v as u64).wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+fn rows_equal(a: &[u32], ra: usize, b: &[u32], rb: usize, cols: usize) -> bool {
+    let w = cols * STRIDE;
+    a[ra * w..(ra + 1) * w] == b[rb * w..(rb + 1) * w]
+}
+
+/// Find a band of rows that moved up by `k` (content scrolled up, e.g. a log).
+/// Returns (top, bottom, k): terminal rows top..=bottom scroll up by k.
+fn detect_scroll_up(front: &[u32], back: &[u32], cols: usize, rows: usize) -> Option<(usize, usize, usize)> {
+    const MIN_RUN: usize = 3;
+    let changed = (0..rows).filter(|&r| !rows_equal(front, r, back, r, cols)).count();
+    if changed < MIN_RUN {
+        return None;
+    }
+    let fh: Vec<u64> = (0..rows).map(|r| row_hash(front, cols, r)).collect();
+    let bh: Vec<u64> = (0..rows).map(|r| row_hash(back, cols, r)).collect();
+    let mut best: Option<(usize, usize, usize)> = None; // (start, len, k)
+    for k in 1..=rows.saturating_sub(1).min(32) {
+        let mut r = 0;
+        while r + k < rows {
+            // back row r shows what front row r+k showed; skip rows that didn't change at all
+            if bh[r] == fh[r + k] && bh[r] != fh[r] {
+                let start = r;
+                while r + k < rows && bh[r] == fh[r + k] {
+                    r += 1;
+                }
+                let len = r - start;
+                if len >= MIN_RUN && best.map_or(true, |(_, l, _)| len > l) {
+                    best = Some((start, len, k));
+                }
+            } else {
+                r += 1;
+            }
+        }
+    }
+    let (start, len, k) = best?;
+    // Exact check (hashes can collide).
+    if !(start..start + len).all(|r| rows_equal(back, r, front, r + k, cols)) {
+        return None;
+    }
+    Some((start, start + len + k - 1, k))
+}
+
 /// Core diff + encode over plain slices (shared by the napi binding and Rust tests).
 pub fn diff_encode_slices(front: &mut [u32], back: &[u32], cols: usize, rows: usize) -> Vec<u8> {
     let mut enc = Encoder::new();
     let mut any = false;
+    // Hardware scroll: let the terminal shift a band of rows instead of repainting them.
+    if let Some((top, bottom, k)) = detect_scroll_up(front, back, cols, rows) {
+        enc.out.extend_from_slice(b"\x1b[?2026h");
+        any = true;
+        enc.pen(0, 0, 0); // new lines take the current background: use the default
+        enc.out.extend_from_slice(b"\x1b[");
+        enc.num((top + 1) as u32);
+        enc.out.push(b';');
+        enc.num((bottom + 1) as u32);
+        enc.out.extend_from_slice(b"r\x1b[");
+        enc.num(k as u32);
+        enc.out.extend_from_slice(b"S\x1b[r");
+        enc.cursor = None; // DECSTBM homes the cursor
+        // Mirror the scroll in our front buffer; exposed rows match nothing so they repaint.
+        let w = cols * STRIDE;
+        front.copy_within((top + k) * w..(bottom + 1) * w, top * w);
+        front[(bottom + 1 - k) * w..(bottom + 1) * w].fill(u32::MAX);
+    }
     for row in 0..rows {
         let mut col = 0;
         while col < cols {
@@ -346,6 +414,26 @@ mod tests {
         back[7] = 0;
         let out = String::from_utf8(diff_encode_slices(&mut front, &back, 4, 1)).unwrap();
         assert!(out.contains("👋🏽"), "{out:?}");
+    }
+
+    #[test]
+    fn scrolls_with_the_terminal_instead_of_repainting() {
+        let (cols, rows) = (8, 10);
+        let mut front = grid(cols, rows);
+        for r in 0..rows {
+            put(&mut front, cols, 0, r, &format!("line {r}"), 0);
+        }
+        // Content scrolled up by one: rows show line 1..9, plus a new line at the bottom.
+        let mut back = grid(cols, rows);
+        for r in 0..rows - 1 {
+            put(&mut back, cols, 0, r, &format!("line {}", r + 1), 0);
+        }
+        put(&mut back, cols, 0, rows - 1, "new", 0);
+        let out = String::from_utf8(diff_encode_slices(&mut front, &back, cols, rows)).unwrap();
+        assert!(out.contains("\x1b[1;10r\x1b[1S\x1b[r"), "{out:?}");
+        assert!(!out.contains("line 1"), "scrolled rows must not be repainted: {out:?}");
+        assert!(out.contains("new"));
+        assert_eq!(front, back);
     }
 
     #[test]

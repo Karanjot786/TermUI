@@ -21,6 +21,8 @@ class VirtualTerminal {
     grid: string[][] = Array.from({ length: ROWS }, () => Array(COLS).fill(' '));
     row = 0;
     col = 0;
+    top = 0;
+    bottom = ROWS - 1;
 
     feed(data: string): void {
         const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
@@ -65,6 +67,19 @@ class VirtualTerminal {
             else if (final === 'A') this.row = Math.max(0, this.row - (nums[0] || 1));
             else if (final === 'B') this.row = Math.min(ROWS - 1, this.row + (nums[0] || 1));
             else if (final === 'G') this.col = (nums[0] || 1) - 1;
+            else if (final === 'r') {
+                // DECSTBM: set scroll region (no params = full screen), cursor home
+                this.top = params ? (nums[0] || 1) - 1 : 0;
+                this.bottom = params ? (nums[1] || ROWS) - 1 : ROWS - 1;
+                this.row = 0; this.col = 0;
+            } else if (final === 'S') {
+                // SU: scroll the region up n lines, blank lines enter at the bottom
+                const n = nums[0] || 1;
+                for (let k = 0; k < n; k++) {
+                    this.grid.splice(this.top, 1);
+                    this.grid.splice(this.bottom, 0, Array(COLS).fill(' '));
+                }
+            }
             return j + 1;
         }
         if (next === ']') {
@@ -185,6 +200,13 @@ describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): diff r
         ]);
         for (const f of frames) expect(f.vt).toEqual(f.front);
         expect(frames[1].vt[0]).toBe('plain');
+    });
+
+    it('a scrolling list matches line for line', async () => {
+        const lines = (from: number) => box({}, ...Array.from({ length: ROWS }, (_, i) => text(`log line ${from + i}`)));
+        const frames = await run(engine, [lines(0), lines(1), lines(2), lines(5)]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
+        expect(frames[3].vt[0]).toBe('log line 5');
     });
 
     it('bordered box swapped for plain text', async () => {
