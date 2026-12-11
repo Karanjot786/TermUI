@@ -4,6 +4,10 @@ const mockExecFileSync = vi.fn();
 
 vi.mock('node:child_process', () => ({
     execFileSync: (...args: unknown[]) => mockExecFileSync(...args),
+    // execFile-style callback shim backed by mockExecFileSync's return/throw behaviour
+    execFile: (file: string, args: string[], opts: unknown, cb: (err: Error | null, stdout: string, stderr: string) => void) => {
+        try { cb(null, mockExecFileSync(file, args, opts), ''); } catch (e) { cb(e as Error, '', ''); }
+    },
 }));
 
 const { docker } = await import('./docker.js');
@@ -103,5 +107,23 @@ it('stops at ps when stats command fails', () => {
         const api = result.find(c => c.name === 'api-server')!;
         expect(api.cpu).toBe(0);
         expect(api.state).toBe('running');
+    });
+
+    it('listAsync returns the same enriched result without the sync exec', async () => {
+        mockExecFileSync
+            .mockImplementationOnce(() => MOCK_PS_JSON)
+            .mockImplementationOnce(() => MOCK_STATS_JSON);
+
+        const result = await docker.listAsync();
+
+        expect(result).toHaveLength(2);
+        const api = result.find(c => c.name === 'api-server')!;
+        expect(api.cpu).toBe(2.1);
+        expect(api.pids).toBe(12);
+    });
+
+    it('listAsync returns [] when docker CLI is unavailable', async () => {
+        mockExecFileSync.mockImplementation(() => { throw new Error('docker not found'); });
+        expect(await docker.listAsync()).toEqual([]);
     });
 });

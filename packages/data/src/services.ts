@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────────────
 
 import { execFileSync } from 'node:child_process';
+import { execFileAsync } from './hooks/_exec.js';
 import * as os from 'node:os';
 
 export interface ServiceInfo {
@@ -135,12 +136,7 @@ interface Pm2Process {
     };
 }
 
-function getPm2Services(serviceNames: string[]): ServiceInfo[] {
-    try {
-        const output = execFileSync('pm2', ['jlist'], {
-            encoding: 'utf-8',
-            timeout: 5000,
-        });
+function pm2ToServices(output: string, serviceNames: string[]): ServiceInfo[] {
         const allProcesses: Pm2Process[] = JSON.parse(output);
         const nameSet = new Set(serviceNames);
         return allProcesses
@@ -163,17 +159,21 @@ function getPm2Services(serviceNames: string[]): ServiceInfo[] {
                     description: p.name,
                 };
             });
+}
+
+function getPm2Services(serviceNames: string[]): ServiceInfo[] {
+    try {
+        const output = execFileSync('pm2', ['jlist'], {
+            encoding: 'utf-8',
+            timeout: 5000,
+        });
+        return pm2ToServices(output, serviceNames);
     } catch {
         return [];
     }
 }
 
-function getProcessFallback(serviceNames: string[]): ServiceInfo[] {
-    try {
-        const output = execFileSync('ps', ['aux'], {
-            encoding: 'utf-8',
-            timeout: 3000,
-        });
+function psToServices(output: string, serviceNames: string[]): ServiceInfo[] {
         const lines = output.trim().split('\n').slice(1);
         const results: ServiceInfo[] = [];
 
@@ -225,6 +225,86 @@ function getProcessFallback(serviceNames: string[]): ServiceInfo[] {
             });
         }
         return results;
+}
+
+function getProcessFallback(serviceNames: string[]): ServiceInfo[] {
+    try {
+        const output = execFileSync('ps', ['aux'], {
+            encoding: 'utf-8',
+            timeout: 3000,
+        });
+        return psToServices(output, serviceNames);
+    } catch {
+        return [];
+    }
+}
+
+// ── Async variants (non-blocking; used by polling hooks) ──
+
+async function getSystemdServicesAsync(serviceNames: string[]): Promise<ServiceInfo[]> {
+    const results: ServiceInfo[] = [];
+    for (const name of serviceNames) {
+        try {
+            const { stdout: output } = await execFileAsync('systemctl', ['show', name], {
+                encoding: 'utf-8',
+                timeout: 3000,
+            });
+            const parsed = parseSystemdShow(output, name);
+            if (!parsed) continue;
+
+            const active = parsed.activeState === 'active';
+            const uptimeSeconds = active && parsed.activeEnterTimestamp > 0
+                ? Math.floor((Date.now() - parsed.activeEnterTimestamp) / 1000)
+                : 0;
+
+            let cpu = 0;
+            let mem = 0;
+            if (parsed.pid > 0) {
+                try {
+                    const { stdout: psOut } = await execFileAsync('ps', ['-p', String(parsed.pid), '-o', '%cpu,%mem', '--no-headers'], {
+                        encoding: 'utf-8',
+                        timeout: 2000,
+                    });
+                    const parts = psOut.trim().split(/\s+/);
+                    cpu = parseFloat(parts[0] ?? '0') || 0;
+                    mem = parseFloat(parts[1] ?? '0') || 0;
+                } catch {
+                    // ps failed — cpu/mem stay 0
+                }
+            }
+
+            results.push({
+                name: parsed.name,
+                active,
+                status: parsed.subState,
+                uptime: formatUptime(uptimeSeconds),
+                uptimeSeconds,
+                restarts: parsed.nRestarts,
+                cpu,
+                mem,
+                pid: parsed.pid,
+                description: parsed.description,
+            });
+        } catch {
+            // systemctl not available or service not found
+        }
+    }
+    return results;
+}
+
+async function getPm2ServicesAsync(serviceNames: string[]): Promise<ServiceInfo[]> {
+    try {
+        const { stdout } = await execFileAsync('pm2', ['jlist'], { encoding: 'utf-8', timeout: 5000 });
+        return pm2ToServices(stdout, serviceNames);
+    } catch {
+        return [];
+    }
+}
+
+async function getProcessFallbackAsync(serviceNames: string[]): Promise<ServiceInfo[]> {
+    try {
+        const { stdout } = await execFileAsync('ps', ['aux'], { encoding: 'utf-8', timeout: 3000 });
+        return psToServices(stdout, serviceNames);
     } catch {
         return [];
     }
@@ -267,6 +347,43 @@ export const services = {
         // Fall back to process name matching for services PM2 didn't cover
         if (missing.length > 0) {
             results.push(...getProcessFallback(missing));
+        }
+
+        return results;
+    },
+
+    /**
+     * Same as {@link services.list} but does not block the event loop; use this
+     * from polling code (e.g. `useServiceHealth`).
+     */
+    async listAsync(serviceNames: string[]): Promise<ServiceInfo[]> {
+        if (serviceNames.length === 0) return [];
+
+        const results: ServiceInfo[] = [];
+        let remaining = serviceNames;
+
+        if (os.platform() === 'linux') {
+            try {
+                await execFileAsync('systemctl', ['--version'], { encoding: 'utf-8', timeout: 1000 });
+                const systemdSvcs = await getSystemdServicesAsync(serviceNames);
+                results.push(...systemdSvcs);
+                const resolved = new Set(systemdSvcs.map(s => s.name));
+                remaining = serviceNames.filter(n => !resolved.has(n));
+                if (remaining.length === 0) {
+                    return results;
+                }
+            } catch {
+                // systemctl not available — continue to PM2
+            }
+        }
+
+        const pm2Svcs = await getPm2ServicesAsync(remaining);
+        const pm2Names = new Set(pm2Svcs.map(s => s.name));
+        results.push(...pm2Svcs);
+        const missing = remaining.filter(n => !pm2Names.has(n));
+
+        if (missing.length > 0) {
+            results.push(...await getProcessFallbackAsync(missing));
         }
 
         return results;

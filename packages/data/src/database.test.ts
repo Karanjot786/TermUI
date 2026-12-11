@@ -8,7 +8,12 @@ vi.mock('node:net', () => ({
 }));
 
 vi.mock('node:child_process', () => ({
-    execFileSync: (...args: unknown[]) => mockExecFileSync(...args),
+    // database.ping() must never block the event loop with a sync exec
+    execFileSync: () => { throw new Error('execFileSync must not be used by database.ping'); },
+    // execFile-style callback shim backed by mockExecFileSync's return/throw behaviour
+    execFile: (file: string, args: string[], opts: unknown, cb: (err: Error | null, stdout: string, stderr: string) => void) => {
+        try { cb(null, mockExecFileSync(file, args, opts), ''); } catch (e) { cb(e as Error, '', ''); }
+    },
 }));
 
 function makeMockSocket() {
