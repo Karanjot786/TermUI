@@ -239,7 +239,8 @@ export class LayerManager {
             const maxCol = Math.min(dx + dw, this._cols);
 
             for (let r = dy; r < maxRow; r++) {
-                const backRow = screen.back[r];
+                // peekBack + syncCell keep the screen's packed mirror (native engines) current.
+                const backRow = screen.peekBack()[r] as Cell[] | undefined;
                 const layerRow = layer.cells[r];
                 if (!backRow || !layerRow) continue;
 
@@ -251,6 +252,7 @@ export class LayerManager {
                         continue;
                     }
                     Object.assign(backRow[c], cell);
+                    screen.syncCell(c, r);
 
                     // Handle wide characters atomically: write continuation
                     // cells and advance by the full width so continuation
@@ -261,6 +263,7 @@ export class LayerManager {
                     for (let i = 1; i < w; i++) {
                         if (c + i < maxCol) {
                             Object.assign(backRow[c + i], layerRow[c + i]);
+                            screen.syncCell(c + i, r);
                         }
                     }
                     c += w;

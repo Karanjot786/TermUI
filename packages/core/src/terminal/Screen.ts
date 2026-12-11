@@ -2,7 +2,7 @@
 // @termuijs/core — Screen buffer (double-buffered cell grid)
 // ─────────────────────────────────────────────────────
 
-import { type Color, colorToRgb } from '../style/Color.js';
+import { type Color, type ColorDepth, colorToRgb, packColor } from '../style/Color.js';
 import { stringWidth, segmenter, isPrintableAscii } from '../utils/unicode.js';
 import { stripAnsiControl } from '../utils/ansi.js';
 import { stripAnsiEscapes, sanitizeForDisplay } from './sanitize.js';
@@ -97,6 +97,7 @@ export function cellsEqual(a: Cell, b: Cell): boolean {
 }
 
 function colorsEqual(a: Color, b: Color): boolean {
+    if (a === b) return true; // colors are usually shared (theme) objects
     if (a.type !== b.type) return false;
     switch (a.type) {
         case 'none': return true;
@@ -153,8 +154,25 @@ export class Screen {
      this._lastRenderedHeight = value;
      }
     private _previousStyleLines: string[] = [];
-    front: Cell[][];
-    back: Cell[][];
+    private _front: Cell[][];
+    private _back: Cell[][];
+
+    // ── Packed mirror (native render engines) ─────────────────────────────
+    // When enabled, every write to the back buffer is also packed into a
+    // Uint32Array (4 x u32 per cell: glyph, fg, bg, attrs), so a native engine
+    // can diff it without re-packing every Cell object each frame. A buffer
+    // whose Cell objects may have been changed behind Screen's back (anything
+    // that read `back`/`front` directly) is marked stale and re-packed in full.
+    private _pack: PackOptions | null = null;
+    private _pBack: Uint32Array | null = null;
+    private _pFront: Uint32Array | null = null;
+    private _pBackStale = true;
+    private _pFrontStale = true;
+    private _graphemes = new Map<string, number>();
+    private _fgMemo: Color | null = null;
+    private _fgMemoVal = 0;
+    private _bgMemo: Color | null = null;
+    private _bgMemoVal = 0;
 
     /**
      * Render epoch counter. Incremented on every swap so downstream consumers
@@ -193,8 +211,132 @@ export class Screen {
     constructor(cols: number, rows: number) {
         this._cols = cols;
         this._rows = rows;
-        this.front = this._createGrid(cols, rows);
-        this.back = this._createGrid(cols, rows);
+        this._front = this._createGrid(cols, rows);
+        this._back = this._createGrid(cols, rows);
+    }
+
+    /**
+     * What's currently displayed. Mutating these cells directly is allowed but
+     * makes the next native frame re-pack the whole buffer; prefer setCell.
+     */
+    get front(): Cell[][] {
+        this._pFrontStale = true;
+        return this._front;
+    }
+    set front(grid: Cell[][]) {
+        this._pFrontStale = true;
+        this._front = grid;
+    }
+
+    /**
+     * The frame being built. Mutating these cells directly is allowed but makes
+     * the next native frame re-pack the whole buffer; prefer setCell/writeString,
+     * or call syncCell() after a direct change.
+     */
+    get back(): Cell[][] {
+        this._pBackStale = true;
+        return this._back;
+    }
+    set back(grid: Cell[][]) {
+        this._pBackStale = true;
+        this._back = grid;
+    }
+
+    /** Read-only view of the back buffer that keeps the packed mirror valid. Do not mutate. */
+    peekBack(): readonly (readonly Readonly<Cell>[])[] {
+        return this._back;
+    }
+
+    /** Read-only view of the front buffer that keeps the packed mirror valid. Do not mutate. */
+    peekFront(): readonly (readonly Readonly<Cell>[])[] {
+        return this._front;
+    }
+
+    /**
+     * Keep a packed Uint32Array mirror of the back buffer for a native engine.
+     * `intern` maps a multi-codepoint grapheme to a glyph id (0 = can't).
+     * Pass null to stop packing.
+     */
+    setPacking(options: PackOptions | null): void {
+        this._pack = options;
+        this._graphemes.clear();
+        this._fgMemo = this._bgMemo = null;
+        if (!options) {
+            this._pBack = this._pFront = null;
+            return;
+        }
+        const n = this._cols * this._rows * PACK_STRIDE;
+        this._pBack = new Uint32Array(n);
+        this._pFront = new Uint32Array(n);
+        this._pBackStale = this._pFrontStale = true;
+    }
+
+    /**
+     * The packed back buffer (4 x u32 per cell), re-packing it in full first if
+     * it may be out of date. Returns null when packing is off or a cell can't be
+     * represented (a multi-codepoint grapheme the engine couldn't intern).
+     */
+    packBack(): Uint32Array | null {
+        const out = this._pBack;
+        if (!out) return null;
+        if (this._pBackStale) {
+            const back = this._back;
+            for (let r = 0, o = 0; r < this._rows; r++) {
+                const row = back[r];
+                for (let c = 0; c < this._cols; c++, o += PACK_STRIDE) {
+                    if (!this._packCell(row[c], out, o)) return null;
+                }
+            }
+            this._pBackStale = false;
+        }
+        return out;
+    }
+
+    /** Re-pack one back-buffer cell after changing its Cell object directly. */
+    syncCell(col: number, row: number): void {
+        if (this._pBack && col >= 0 && col < this._cols && row >= 0 && row < this._rows) {
+            if (!this._packCell(this._back[row][col], this._pBack, (row * this._cols + col) * PACK_STRIDE)) {
+                this._pBackStale = true;
+            }
+        }
+    }
+
+    /** Pack a cell into out[o..o+4]. False when its grapheme can't be represented. */
+    private _packCell(cell: Cell, out: Uint32Array, o: number): boolean {
+        const width = cell.width ?? 1;
+        let cp = 0;
+        if (width !== 0) {
+            const ch = cell.char || ' ';
+            cp = ch.length === 1 ? ch.charCodeAt(0) : ch.codePointAt(0)!;
+            if (ch.length > (cp > 0xFFFF ? 2 : 1)) {
+                // Multi-codepoint grapheme: use the engine's interned glyph id.
+                let id = this._graphemes.get(ch);
+                if (id === undefined) {
+                    id = this._pack!.intern?.(ch) ?? 0;
+                    if (id === 0) return false;
+                    this._graphemes.set(ch, id);
+                }
+                cp = id >>> 0;
+            } else if (cp < 0x20 || (cp >= 0x7F && cp < 0xA0)) {
+                cp = 0x20; // control characters are never drawn
+            }
+        }
+        out[o] = cp;
+        const fg = cell.fg, bg = cell.bg;
+        if (fg !== this._fgMemo) {
+            this._fgMemo = fg;
+            this._fgMemoVal = !fg || fg.type === 'none' ? 0 : packColor(fg, this._pack!.depth);
+        }
+        if (bg !== this._bgMemo) {
+            this._bgMemo = bg;
+            this._bgMemoVal = !bg || bg.type === 'none' ? 0 : packColor(bg, this._pack!.depth);
+        }
+        out[o + 1] = this._fgMemoVal;
+        out[o + 2] = this._bgMemoVal;
+        out[o + 3] = (cell.bold ? 1 : 0) | (cell.dim ? 2 : 0) | (cell.italic ? 4 : 0)
+            | (cell.underline ? 8 : 0) | (cell.inverse ? 16 : 0) | (cell.strikethrough ? 32 : 0)
+            | ((width & 3) << 8);
+        return true;
     }
 
     /** Retrieve a read-only copy of the cell at (x, y) from the back buffer. */
@@ -202,13 +344,13 @@ export class Screen {
         x = Math.floor(x);
         y = Math.floor(y);
         if (!(x >= 0 && x < this._cols && y >= 0 && y < this._rows)) return undefined;
-        return this.back[y][x];
+        return this._back[y][x];
     }
 
     /** Serialize a back-buffer row to a plain string (skips continuation cells). */
     getLine(row: number): string {
         if (row < 0 || row >= this._rows) return '';
-        return this.back[row]
+        return this._back[row]
             .filter(cell => cell.width !== 0)
             .map(cell => cell.char || ' ')
             .join('');
@@ -223,7 +365,7 @@ export class Screen {
     getStyleLine(row: number): string {
         if (row < 0 || row >= this._rows) return '';
         let hash = 0;
-        for (const cell of this.back[row]) {
+        for (const cell of this._back[row]) {
             if (cell.width === 0) continue;
             
             hash = hashColor(cell.fg, hash);
@@ -351,16 +493,36 @@ export class Screen {
             }
         }
 
-        const existing = this.back[row][col];
+        const existing = this._back[row][col];
+        Object.assign(existing, cell);
         if (cell.char !== undefined) {
             const sanitizedChar = stripAnsiControl(cell.char);
-            if (sanitizedChar !== cell.char) {
-                Object.assign(existing, cell, { char: sanitizedChar });
-            } else {
-                Object.assign(existing, cell);
+            if (sanitizedChar !== cell.char) existing.char = sanitizedChar;
+        }
+        if (this._pBack && !this._packCell(existing, this._pBack, (row * this._cols + col) * PACK_STRIDE)) {
+            this._pBackStale = true;
+        }
+    }
+
+    /**
+     * Write one already-sanitized glyph at a column of an absolute (translated)
+     * row: same bounds/clip rules as setCell, without a per-call style object.
+     */
+    private _put(col: number, row: number, char: string, width: number, style: object): void {
+        if (!(col >= 0 && col < this._cols)) return;
+        if (this._clipStack.length > 0) {
+            const clip = this._clipStack[this._clipStack.length - 1];
+            if (col < clip.x || col >= clip.x + clip.width ||
+                row < clip.y || row >= clip.y + clip.height) {
+                return;
             }
-        } else {
-            Object.assign(existing, cell);
+        }
+        const existing = this._back[row][col];
+        existing.char = char;
+        existing.width = width;
+        Object.assign(existing, style);
+        if (this._pBack && !this._packCell(existing, this._pBack, (row * this._cols + col) * PACK_STRIDE)) {
+            this._pBackStale = true;
         }
     }
 
@@ -388,7 +550,7 @@ export class Screen {
             const start = Math.max(0, -x);
             const end = Math.min(safeStr.length, this._cols - x);
             for (let i = start; i < end; i++) {
-                this.setCell(x + i, row, { char: safeStr[i], width: 1, ...style });
+                this._put(x + i, absoluteRow, safeStr[i], 1, style);
             }
             return;
         }
@@ -413,20 +575,12 @@ export class Screen {
             // Skip zero-width characters (combining marks) so they do not overwrite
             if (width === 0) continue;
 
-            this.setCell(x, row, {
-                char: finalChar,
-                width,
-                ...style,
-            });
+            this._put(x, absoluteRow, stripAnsiControl(finalChar), width, style);
 
             // Mark continuation cells for wide characters
             for (let i = 1; i < width; i++) {
                 if (x + i < this._cols) {
-                    this.setCell(x + i, row, {
-                        char: '',
-                        width: 0,
-                        ...style,
-                    });
+                    this._put(x + i, absoluteRow, '', 0, style);
                 }
             }
 
@@ -462,10 +616,17 @@ export class Screen {
      */
     clear(): void {
         this._clipStack = [];
+        const back = this._back;
         for (let r = 0; r < this._rows; r++) {
+            const row = back[r];
             for (let c = 0; c < this._cols; c++) {
-                resetCell(this.back[r][c]);
+                resetCell(row[c]);
             }
+        }
+        if (this._pBack) {
+            fillBlank(this._pBack);
+            this._pBackStale = false;
+            this._fgMemo = this._bgMemo = null; // once a frame, in case a color object was mutated
         }
     }
 
@@ -492,9 +653,15 @@ export class Screen {
         if (this._swapping) return;
         this._swapping = true;
         try {
-            const temp = this.front;
-            this.front = this.back;
-            this.back = temp;
+            const temp = this._front;
+            this._front = this._back;
+            this._back = temp;
+            const p = this._pFront;
+            this._pFront = this._pBack;
+            this._pBack = p;
+            const stale = this._pFrontStale;
+            this._pFrontStale = this._pBackStale;
+            this._pBackStale = stale;
             this._epoch++;
         } finally {
             this._swapping = false;
@@ -508,8 +675,14 @@ export class Screen {
         this.invalidations++;
         this._cols = cols;
         this._rows = rows;
-        this.front = this._createGrid(cols, rows);
-        this.back = this._createGrid(cols, rows);
+        this._front = this._createGrid(cols, rows);
+        this._back = this._createGrid(cols, rows);
+        if (this._pack) {
+            const n = cols * rows * PACK_STRIDE;
+            this._pBack = fillBlank(new Uint32Array(n));
+            this._pFront = fillBlank(new Uint32Array(n));
+            this._pBackStale = this._pFrontStale = false;
+        }
         this._previousLines = [];
         this._previousStyleLines = [];
         this._clipStack = [];
@@ -528,10 +701,16 @@ export class Screen {
     invalidate(): void {
         this.invalidations++;
         for (let r = 0; r < this._rows; r++) {
+            const row = this._front[r];
             for (let c = 0; c < this._cols; c++) {
-                resetCell(this.front[r][c]);
-                this.front[r][c].char = '\0'; // force diff
+                resetCell(row[c]);
+                row[c].char = '\0'; // force diff
             }
+        }
+        // '\0' packs as a blank cell; the renderer tracks invalidations itself.
+        if (this._pFront) {
+            fillBlank(this._pFront);
+            this._pFrontStale = false;
         }
     }
 
@@ -557,7 +736,7 @@ export class Screen {
 
         for (let r = 0; r < this._rows; r++) {
             for (let c = 0; c < this._cols; c++) {
-                const cell = this.back[r][c];
+                const cell = this._back[r][c];
                 if (cell.width === 0) {
                     continue;
                 }
@@ -701,6 +880,28 @@ export class Screen {
         this._backdropFilters = [];
     }
 
+}
+
+/** u32 values per packed cell: glyph, fg, bg, attrs. */
+export const PACK_STRIDE = 4;
+
+/** Options for Screen's packed back-buffer mirror (see Screen.setPacking). */
+export interface PackOptions {
+    /** Color depth colors are packed at. */
+    depth: ColorDepth;
+    /** Glyph id for a multi-codepoint grapheme, or 0 when it can't be represented. */
+    intern?: (grapheme: string) => number;
+}
+
+/** Fill a packed buffer with blank cells (space, default colors, width 1). */
+function fillBlank(buf: Uint32Array): Uint32Array {
+    for (let i = 0; i < buf.length; i += PACK_STRIDE) {
+        buf[i] = 0x20;
+        buf[i + 1] = 0;
+        buf[i + 2] = 0;
+        buf[i + 3] = 1 << 8;
+    }
+    return buf;
 }
 
 function escapeXml(str: string): string {
