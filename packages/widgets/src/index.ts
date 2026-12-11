@@ -43,6 +43,7 @@ export { computeRange, computeVariableRange, createVariableHeightVirtualizer } f
 export type { ScrollRange, VariableRangeOptions } from './input/virtual-scroll.js';
 
 // ── Spring Scroll Helper ─────────────────────────────
+export { clipWidth, padEndWidth, padStartWidth, fitWidth } from './text.js';
 export { calculateSpringScroll, clamp, ensureVisible } from './scroll.js';
 export type { ScrollSpringState } from './scroll.js';
 

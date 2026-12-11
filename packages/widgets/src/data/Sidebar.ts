@@ -4,6 +4,7 @@
 
 import { type Screen, type Style, styleToCellAttrs, stringWidth } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { clipWidth } from '../text.js';
 
 export interface SidebarItem {
     label: string;
@@ -89,7 +90,7 @@ export class Sidebar extends Widget {
                 const badgeText = item.badge ? ` [${item.badge}]` : '';
                 const badgeWidth = stringWidth(badgeText);
                 const labelWidth = Math.max(0, width - prefixWidth - badgeWidth);
-                const label = item.label.slice(0, labelWidth);
+                const label = clipWidth(item.label, labelWidth);
 
                 screen.writeString(x + prefixWidth, y + i, label, {
                     ...attrs,
