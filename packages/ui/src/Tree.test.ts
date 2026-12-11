@@ -88,3 +88,18 @@ describe('Tree', () => {
         }
     });
 });
+
+describe('Tree — scrolling', () => {
+    it('scrolls so the cursor stays visible when it moves past the viewport', () => {
+        const tree = new Tree(Array.from({ length: 6 }, (_, i) => ({ label: `Node${i}` })));
+        tree.updateRect({ x: 0, y: 0, width: 20, height: 3 });
+        for (let i = 0; i < 5; i++) tree.selectNext();
+        const screen = new Screen(20, 3);
+        const writeSpy = vi.spyOn(screen, 'writeString');
+        tree.render(screen);
+        const rows = writeSpy.mock.calls.map(c => String(c[2]));
+        expect(rows).toHaveLength(3);
+        expect(rows[2]).toContain('Node5');
+        expect(rows[0]).toContain('Node3');
+    });
+});

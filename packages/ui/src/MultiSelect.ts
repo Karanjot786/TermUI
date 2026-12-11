@@ -1,5 +1,5 @@
 // MultiSelect — checkbox-style multi-item selector
-import { Widget } from '@termuijs/widgets';
+import { Widget, ensureVisible } from '@termuijs/widgets';
 import { type Style, type Screen, mergeStyles, defaultStyle, styleToCellAttrs, caps, truncate } from '@termuijs/core';
 
 export interface MultiSelectOption { label: string; value: string; disabled?: boolean; }
@@ -13,6 +13,7 @@ export interface MultiSelectOptions {
 export class MultiSelect extends Widget {
     private _options: MultiSelectOption[];
     private _cursorIndex = 0;
+    private _scrollOffset = 0;
     private _checked: Set<number> = new Set();
     private _activeColor: Style['fg'];
     private _checkChar: string;
@@ -44,10 +45,12 @@ export class MultiSelect extends Widget {
         const { x, y, width, height } = this._rect;
         if (width <= 0 || height <= 0) return;
         const attrs = styleToCellAttrs(this.style);
-        for (let i = 0; i < this._options.length && i < height; i++) {
-            const o = this._options[i];
-            const active = i === this._cursorIndex;
-            const checked = this._checked.has(i);
+        this._scrollOffset = ensureVisible(this._cursorIndex, this._scrollOffset, height);
+        for (let i = 0; i < height && this._scrollOffset + i < this._options.length; i++) {
+            const idx = this._scrollOffset + i;
+            const o = this._options[idx];
+            const active = idx === this._cursorIndex;
+            const checked = this._checked.has(idx);
             const label = `${active ? (caps.unicode ? '❯ ' : '> ') : '  '}${checked ? this._checkChar : this._uncheckChar} ${o.label}`;
             screen.writeString(x, y + i, truncate(label, width), {
                 ...attrs,
