@@ -35,6 +35,21 @@ describe('Renderer native engine path', () => {
         expect(calls[0].front[0]).toBe(0xFFFFFFFF);
     });
 
+    it('interns multi-codepoint graphemes when the engine supports it', () => {
+        const { screen, renderer, calls } = setup();
+        const interned: string[] = [];
+        (renderer as any)._native.internGrapheme = (g: string) => { interned.push(g); return 0x8000_0000 | (interned.length - 1); };
+        screen.setCell(0, 0, { char: '👋🏽', width: 2 });
+        screen.setCell(1, 0, { char: '', width: 0 });
+        renderer.renderNow();
+        screen.setCell(0, 0, { char: '👋🏽', width: 2 });
+        screen.setCell(2, 0, { char: 'z' });
+        renderer.renderNow();
+        expect(calls).toHaveLength(2);
+        expect(calls[1].back[0]).toBe(0x8000_0000);
+        expect(interned).toEqual(['👋🏽']); // interned once, then reused
+    });
+
     it('falls back to TypeScript for multi-codepoint graphemes, then resyncs', () => {
         const { screen, renderer, calls, out } = setup();
         screen.setCell(0, 0, { char: '👋🏽', width: 2 });

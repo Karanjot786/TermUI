@@ -94,8 +94,10 @@ async function settle(): Promise<void> {
 const enginePath = new URL('../../../crates/engine/target/release/termui_engine.node', import.meta.url).pathname;
 const loaded: NativeRenderEngine | null = existsSync(enginePath) ? createRequire(import.meta.url)(enginePath) : null;
 let nativeFrames = 0;
+let internCalls = 0;
 const native: NativeRenderEngine | null = loaded && {
     diffEncode: (front, back, cols, rows) => { nativeFrames++; return loaded.diffEncode(front, back, cols, rows); },
+    internGrapheme: (g) => { internCalls++; return loaded.internGrapheme!(g); },
 };
 
 async function run(engine: NativeRenderEngine | null, frames: ReturnType<typeof createElement>[]): Promise<{ vt: string[]; front: string[] }[]> {
@@ -175,6 +177,16 @@ describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): diff r
         expect(frames[4].vt.slice(2).every((r) => r === '')).toBe(true);
     });
 
+    it('multi-codepoint emoji render and clear cleanly', async () => {
+        const frames = await run(engine, [
+            box({}, text('hi 👋🏽 🇮🇳 👨‍👩‍👧 ok')),
+            box({}, text('plain')),
+            box({}, text('👋🏽👋🏽')),
+        ]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
+        expect(frames[1].vt[0]).toBe('plain');
+    });
+
     it('bordered box swapped for plain text', async () => {
         const frames = await run(engine, [
             box({ border: 'single', width: 20, height: 4 }, text('inside')),
@@ -189,5 +201,6 @@ describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): diff r
 describe.skipIf(!native)('terminal oracle (rust): engine actually rendered', () => {
     it('the native engine encoded frames instead of falling back to TypeScript', () => {
         expect(nativeFrames).toBeGreaterThan(10);
+        expect(internCalls).toBeGreaterThan(0); // emoji frames went through the engine, not TS
     });
 });

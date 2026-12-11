@@ -27,6 +27,12 @@ export interface FrameStats {
  */
 export interface NativeRenderEngine {
     diffEncode(front: Uint32Array, back: Uint32Array, cols: number, rows: number): Uint8Array;
+    /**
+     * Intern a multi-codepoint grapheme (emoji with modifiers, ZWJ sequences, flags)
+     * and return its glyph value, or 0 when the engine's table is full. Optional:
+     * without it, frames containing such graphemes render through TypeScript.
+     */
+    internGrapheme?(grapheme: string): number;
 }
 
 const STRIDE = 4;
@@ -52,6 +58,8 @@ export class Renderer {
     private _nFront: Uint32Array | null = null;
     private _nBack: Uint32Array | null = null;
     private _nInvalidations = -1;
+    /** Glyph values the engine assigned to multi-codepoint graphemes. */
+    private _nGraphemes = new Map<string, number>();
     private _errorCallbacks = new Set<(error: unknown) => void>();
     /** True while flushes keep failing; the streak is reported once. */
     private _failing = false;
@@ -75,6 +83,7 @@ export class Renderer {
      */
     setNativeEngine(engine: NativeRenderEngine | null): void {
         this._native = engine;
+        this._nGraphemes.clear();
         this._nFront = this._nBack = null;
         this._nInvalidations = -1;
     }
@@ -107,8 +116,18 @@ export class Renderer {
                 if (width !== 0) {
                     const ch = cell.char || ' ';
                     cp = ch.codePointAt(0)!;
-                    if (ch.length > (cp > 0xFFFF ? 2 : 1)) return false;
-                    if (cp < 0x20 || (cp >= 0x7F && cp < 0xA0)) cp = 0x20;
+                    if (ch.length > (cp > 0xFFFF ? 2 : 1)) {
+                        // Multi-codepoint grapheme: use the engine's interned glyph id.
+                        let id = this._nGraphemes.get(ch);
+                        if (id === undefined) {
+                            id = this._native?.internGrapheme?.(ch) ?? 0;
+                            if (id === 0) return false; // no interner or table full: TS renders this frame
+                            this._nGraphemes.set(ch, id);
+                        }
+                        cp = id >>> 0;
+                    } else if (cp < 0x20 || (cp >= 0x7F && cp < 0xA0)) {
+                        cp = 0x20; // control characters are never drawn
+                    }
                 }
                 out[o] = cp;
                 out[o + 1] = packColor(cell.fg, depth);

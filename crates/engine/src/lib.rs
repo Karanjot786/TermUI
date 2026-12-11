@@ -12,6 +12,40 @@
 
 use napi::bindgen_prelude::{Buffer, Uint32Array};
 use napi_derive::napi;
+use std::sync::Mutex;
+
+/// Glyph values with this bit set are ids into the grapheme table (multi-codepoint
+/// clusters such as emoji with modifiers or ZWJ sequences). Real scalars are < 0x110000.
+pub const GRAPHEME_FLAG: u32 = 0x8000_0000;
+/// Upper bound on interned graphemes, so a stream of unique emoji can't grow memory forever.
+pub const MAX_GRAPHEMES: usize = 4096;
+
+static GRAPHEMES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Intern a multi-codepoint grapheme and return its glyph value (id | GRAPHEME_FLAG),
+/// or 0 when the table is full (caller should render that frame another way).
+pub fn intern(s: &str) -> u32 {
+    let mut table = GRAPHEMES.lock().unwrap();
+    if let Some(i) = table.iter().position(|g| g == s) {
+        return i as u32 | GRAPHEME_FLAG;
+    }
+    if table.len() >= MAX_GRAPHEMES {
+        return 0;
+    }
+    table.push(s.to_owned());
+    (table.len() - 1) as u32 | GRAPHEME_FLAG
+}
+
+#[napi]
+pub fn intern_grapheme(s: String) -> u32 {
+    intern(&s)
+}
+
+/// Drop all interned graphemes (ids become invalid; the caller must repaint).
+#[napi]
+pub fn clear_graphemes() {
+    GRAPHEMES.lock().unwrap().clear();
+}
 
 pub const STRIDE: usize = 4;
 
@@ -168,9 +202,15 @@ impl Encoder {
     }
 
     fn glyph(&mut self, cp: u32, width: usize) {
-        let ch = char::from_u32(cp).unwrap_or(' ');
-        let mut buf = [0u8; 4];
-        self.out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
+        if cp & GRAPHEME_FLAG != 0 {
+            let table = GRAPHEMES.lock().unwrap();
+            let s = table.get((cp & !GRAPHEME_FLAG) as usize).map(String::as_str).unwrap_or(" ");
+            self.out.extend_from_slice(s.as_bytes());
+        } else {
+            let ch = char::from_u32(cp).unwrap_or(' ');
+            let mut buf = [0u8; 4];
+            self.out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
+        }
         if let Some((c, r)) = self.cursor {
             self.cursor = Some((c + width.max(1), r));
         }
@@ -292,6 +332,20 @@ mod tests {
         put(&mut back, 10, 0, 0, "abc", (KIND_INDEXED << 24) | 2);
         let out = String::from_utf8(diff_encode_slices(&mut front, &back, 10, 1)).unwrap();
         assert_eq!(out.matches("32").count(), 1, "{out:?}");
+    }
+
+    #[test]
+    fn writes_interned_graphemes() {
+        let id = intern("👋🏽");
+        assert_eq!(intern("👋🏽"), id, "same string, same id");
+        let mut front = grid(4, 1);
+        let mut back = front.clone();
+        back[0] = id;
+        back[3] = 2 << 8;
+        back[4] = 0; // continuation
+        back[7] = 0;
+        let out = String::from_utf8(diff_encode_slices(&mut front, &back, 4, 1)).unwrap();
+        assert!(out.contains("👋🏽"), "{out:?}");
     }
 
     #[test]
