@@ -1,4 +1,4 @@
-<!-- Thanks for contributing to TermUI. GSSoC 2026 contributors: fill every section. Your PR title must follow `type: short description` (example: `fix: handle empty list in VirtualList`). -->
+<!-- Thanks for contributing to TermUI. Your PR title must follow `type: short description` (example: `fix: handle empty list in VirtualList`). -->
 
 ## Description
 
@@ -6,7 +6,7 @@
 
 ## Related Issue
 
-<!-- Required. Link the issue you close. PRs without a linked issue get gssoc:invalid. -->
+<!-- Required. Link the issue you close. -->
 Closes #
 
 ## Which package(s)?
@@ -39,11 +39,6 @@ Closes #
 - [ ] Widget state mutators call `markDirty()` (if your change affects rendering).
 - [ ] No new `any` types without an inline comment explaining why.
 - [ ] No unrelated refactors bundled into this PR.
-
-## GSSoC 2026 Participation
-
-- [ ] You are a GSSoC 2026 contributor.
-- Your GSSoC profile: `https://gssoc.girlscript.org/profile/____`
 
 ## Screenshots / Recordings (UI changes)
 
