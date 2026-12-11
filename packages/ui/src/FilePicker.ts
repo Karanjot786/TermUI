@@ -83,6 +83,8 @@ export class FilePicker extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: FilePickerOptions = {}) {
         super(mergeStyles(defaultStyle(), { flexGrow: 1 }));
         this._cwd = nodePath.resolve(options.startPath ?? process.cwd());
@@ -95,6 +97,13 @@ export class FilePicker extends Widget {
         this._onCancel = options.onCancel;
 
         this._loadEntries();
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     // ── Public accessors ─────────────────────────────

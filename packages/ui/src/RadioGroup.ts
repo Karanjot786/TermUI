@@ -48,6 +48,8 @@ export class RadioGroup extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(config: RadioGroupOptions) {
         super(
             mergeStyles(defaultStyle(), {
@@ -73,6 +75,13 @@ export class RadioGroup extends Widget {
             this._focusedIndex = firstEnabled >= 0 ? firstEnabled : 0;
             this._selectedValue = config.options[this._focusedIndex]?.value ?? '';
         }
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     // ── Accessors ─────────────────────────────────────

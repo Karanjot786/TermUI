@@ -91,6 +91,8 @@ export class Drawer extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: DrawerOptions) {
         super(mergeStyles(defaultStyle(), {}));
         this._position = options.position;
@@ -100,6 +102,13 @@ export class Drawer extends Widget {
         this._onClose = options.onClose;
         this._backdropChar = options.backdropChar ?? (caps.unicode ? '░' : ' ');
         this._borderColor = options.borderColor ?? { type: 'named', name: 'cyan' };
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     // ── Public API ───────────────────────────────────

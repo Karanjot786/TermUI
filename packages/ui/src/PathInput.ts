@@ -45,6 +45,8 @@ export class PathInput extends Widget {
     private _onSubmit?: (value: string) => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(
         style: Partial<Style> = {},
         options: PathInputOptions = {},
@@ -56,6 +58,13 @@ export class PathInput extends Widget {
         this._maxCompletions = options.maxCompletions ?? 5;
         this._onChange = options.onChange;
         this._onSubmit = options.onSubmit;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get value(): string { return this._value; }

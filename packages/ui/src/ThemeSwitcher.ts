@@ -24,6 +24,8 @@ export class ThemeSwitcher extends Widget {
     private _activeColor: Style['fg'];
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: ThemeSwitcherOptions = {}) {
         const themes = options.themes ?? [
             'default',
@@ -48,6 +50,13 @@ export class ThemeSwitcher extends Widget {
         }
         this._onChange = options.onChange;
         this._activeColor = options.activeColor ?? { type: 'named', name: 'cyan' };
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get activeTheme(): string {

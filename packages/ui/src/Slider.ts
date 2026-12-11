@@ -44,6 +44,8 @@ export class Slider extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(
         style: Partial<Style> = {},
         opts: SliderOptions,
@@ -60,6 +62,13 @@ export class Slider extends Widget {
         this._step = resolveStep(opts.step);
         this._value = this._clamp(opts.value ?? opts.min);
         this.onChange = opts.onChange;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     private _clamp(value: number): number {
@@ -142,6 +151,8 @@ export class RangeInput extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(
         style: Partial<Style> = {},
         opts: RangeInputOptions,
@@ -165,6 +176,13 @@ export class RangeInput extends Widget {
         );
         this._low = low;
         this._high = high;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     handleKey(event: KeyEvent): void {

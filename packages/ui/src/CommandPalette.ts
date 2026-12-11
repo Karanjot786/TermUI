@@ -74,6 +74,8 @@ export class CommandPalette extends Widget {
     private _fuzzyMatch: boolean;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(
         commandsOrOptions: Command[] | CommandPaletteOptions = [],
         options: CommandPaletteOptions = {}
@@ -99,6 +101,13 @@ export class CommandPalette extends Widget {
 
         this._menuStack = [{ commands: this._rootCommands }];
         this._filter();
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get visible(): boolean {

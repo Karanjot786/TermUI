@@ -25,10 +25,19 @@ export class MenuBar extends Widget {
     private _activeColor: Color;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(menus: MenuBarItem[], style?: Partial<Style>, opts?: MenuBarOptions) {
         super(mergeStyles(defaultStyle(), { height: 1, ...style }));
         this._menus = menus;
         this._activeColor = opts?.activeColor ?? { type: 'named', name: 'cyan' };
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get activeMenu(): number {

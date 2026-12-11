@@ -19,6 +19,8 @@ export class AppShell extends Widget {
     private _sidebarVisible = true;
     private _mainScrollOffset = 0;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: AppShellOptions) {
         super(mergeStyles(defaultStyle(), { width: '100%', height: '100%', overflow: 'hidden' }));
         this._header = options.header;
@@ -26,6 +28,13 @@ export class AppShell extends Widget {
         this._sidebar = options.sidebar;
         this._main = options.main;
         this._sidebarWidth = Math.max(0, Math.floor(options.sidebarWidth ?? 20));
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get sidebarVisible(): boolean {

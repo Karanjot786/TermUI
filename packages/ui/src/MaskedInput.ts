@@ -32,6 +32,8 @@ export class MaskedInput extends Widget {
     private _color?: Color;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(
         style: Partial<Style> = {},
         options: MaskedInputOptions,
@@ -51,6 +53,13 @@ export class MaskedInput extends Widget {
             }
         }
         this._slots = slots;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     /** Get the complete masked string with current values filled in. */

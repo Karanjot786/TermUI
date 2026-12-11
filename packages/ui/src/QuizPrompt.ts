@@ -31,12 +31,21 @@ export class QuizPrompt extends Widget {
     private _onComplete?: (result: QuizResult) => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(questions: QuizQuestion[], style?: Partial<Style>, opts?: QuizPromptOptions) {
         super(mergeStyles(defaultStyle(), style ?? {}));
         this._questions = questions;
         this._correctColor = opts?.correctColor ?? { type: 'named', name: 'green' };
         this._wrongColor = opts?.wrongColor ?? { type: 'named', name: 'red' };
         this._onComplete = opts?.onComplete;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     getResult(): QuizResult {

@@ -40,12 +40,21 @@ export class Breadcrumb extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: BreadcrumbOptions) {
         super(mergeStyles(defaultStyle(), { height: 1 }));
         this._items = options.items;
         this._currentColor = options.currentColor ?? { type: 'named', name: 'cyan' };
         this._inactiveColor = options.inactiveColor ?? { type: 'named', name: 'brightBlack' };
         this._separatorColor = options.separatorColor ?? { type: 'named', name: 'brightBlack' };
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get items(): ReadonlyArray<BreadcrumbItem> { return this._items; }

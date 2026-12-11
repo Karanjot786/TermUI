@@ -29,10 +29,19 @@ export class Popover extends Widget {
     private content: Widget;
     private opts: PopoverOptions;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(content: Widget, style?: Partial<Style>, opts?: PopoverOptions) {
         super(style);
         this.content = content;
         this.opts = { placement: 'bottom', ...opts };
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get isOpen(): boolean {

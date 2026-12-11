@@ -14,11 +14,20 @@ export class SortPrompt extends Widget {
     private _onSubmit?: (items: string[]) => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(items: string[], options: SortPromptOptions = {}) {
         super(mergeStyles(defaultStyle(), { flexGrow: 1 }));
         this._items = [...items];
         this._activeColor = options.activeColor ?? { type: 'named', name: 'cyan' };
         this._onSubmit = options.onSubmit;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     selectNext(): void {

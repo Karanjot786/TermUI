@@ -29,6 +29,8 @@ export class SegmentedControl extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(config: SegmentedControlOptions) {
         super(mergeStyles(defaultStyle(), { height: 1 }));
 
@@ -45,6 +47,13 @@ export class SegmentedControl extends Widget {
             { type: 'named', name: 'cyan' };
 
         this._onChange = config.onChange;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get value(): string {

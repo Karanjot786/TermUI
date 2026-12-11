@@ -14,11 +14,20 @@ export class TimePicker extends Widget {
     private _onChange?: (date: Date) => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: TimePickerOptions = {}) {
         super(mergeStyles(defaultStyle(), { border: 'single', height: 3 }));
         this._date = options.value ? new Date(options.value) : new Date();
         this._use24Hour = options.use24Hour ?? false;
         this._onChange = options.onChange;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get value(): Date {

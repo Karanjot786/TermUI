@@ -32,6 +32,8 @@ export class ButtonGroup extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(
         items: ButtonGroupItem[],
         style: Partial<Style> = {},
@@ -44,6 +46,13 @@ export class ButtonGroup extends Widget {
         this._inactiveColor = opts.inactiveColor ?? { type: 'named', name: 'brightBlack' };
         this._onSelect = opts.onSelect;
         this._activeIndex = this._firstEnabledIndex();
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     setItems(items: ButtonGroupItem[]): void {

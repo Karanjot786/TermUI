@@ -75,6 +75,8 @@ export class Rating extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(style: Partial<Style> = {}, opts: RatingOptions = {}) {
         const rawMax = opts.max ?? 5;
         const max = Number.isFinite(rawMax) ? Math.max(Math.floor(rawMax), 1) : 5;
@@ -97,6 +99,13 @@ export class Rating extends Widget {
         this._readonly = opts.readonly ?? false;
         this.onChange = opts.onChange;
         this.onSelect = opts.onSelect;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     // ── Accessors ─────────────────────────────────────

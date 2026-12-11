@@ -23,6 +23,8 @@ export class Listbar extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(items: ListbarItem[], style?: Partial<Style>, opts?: ListbarOptions) {
         super(mergeStyles(defaultStyle(), { height: 1, ...style }));
         this._items = items;
@@ -30,6 +32,13 @@ export class Listbar extends Widget {
         this._keyColor = opts?.keyColor ?? { type: 'named', name: 'yellow' };
         this._separator = opts?.separator ?? ' | ';
         this._initActiveIndex();
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get activeItem(): number {

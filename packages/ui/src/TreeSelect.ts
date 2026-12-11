@@ -24,12 +24,21 @@ export class TreeSelect extends Widget {
     private _onChange?: (values: string[]) => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(roots: TreeSelectNode[], options: TreeSelectOptions = {}) {
         super(mergeStyles(defaultStyle(), { flexGrow: 1 }));
         this._roots = roots;
         this._multiple = options.multiple ?? false;
         this._activeColor = options.activeColor ?? { type: 'named', name: 'cyan' };
         this._onChange = options.onChange;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get selectedValues(): string[] {

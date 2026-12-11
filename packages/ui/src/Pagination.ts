@@ -16,6 +16,8 @@ export class Pagination extends Widget {
     private _nextLabel: string;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(page: number, totalPages: number, options: PaginationOptions = {}) {
         super(mergeStyles(defaultStyle(), { height: 1 }));
         this._totalPages = this._normalizeTotalPages(totalPages);
@@ -23,6 +25,13 @@ export class Pagination extends Widget {
         this._onChange = options.onChange;
         this._previousLabel = options.previousLabel ?? '<';
         this._nextLabel = options.nextLabel ?? '>';
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get page(): number { return this._page; }

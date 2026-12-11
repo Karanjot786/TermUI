@@ -58,6 +58,8 @@ export class Autocomplete extends Widget {
     private _placeholder: string;
     private _highlightColor: Color;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(style: Partial<Style> = {}, options: AutocompleteOptions = { items: [] }) {
         super(mergeStyles(defaultStyle(), { height: 6, focusRingStyle: 'none', ...style }));
         this._items = options.items ?? [];
@@ -68,6 +70,13 @@ export class Autocomplete extends Widget {
         this._placeholder = options.placeholder ?? '';
         this._highlightColor = options.highlightColor ?? { type: 'named', name: 'cyan' };
         this.focusable = true;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get query(): string {

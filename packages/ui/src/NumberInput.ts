@@ -36,6 +36,8 @@ export class NumberInput extends Widget {
     focusable = true;
     public signal?: AbortSignal;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(
         style: Partial<Style> = {},
         options: NumberInputOptions = {},
@@ -62,6 +64,13 @@ export class NumberInput extends Widget {
         this._onChange = options.onChange;
         this._onSubmit = options.onSubmit;
         this.signal = options.signal;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     /** The numeric value, or null if the field is empty / invalid. */
