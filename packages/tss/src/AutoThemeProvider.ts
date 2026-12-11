@@ -27,18 +27,18 @@ function rgbComponentFrom4Hex(value: string): number {
 }
 
 function parseOscColorResponse(data: string, code: 10 | 11): string | undefined {
-    const regex = new RegExp(`\x1b\]${code};(?:#([0-9A-Fa-f]{6})|rgb:([0-9A-Fa-f]{4})\/([0-9A-Fa-f]{4})\/([0-9A-Fa-f]{4}))(?:\x07|\x1b\\)`);
+    const regex = /\x1b\](10|11);(?:#([0-9A-Fa-f]{6})|rgb:([0-9A-Fa-f]{4})\/([0-9A-Fa-f]{4})\/([0-9A-Fa-f]{4}))(?:\x07|\x1b\\)/;
     const match = regex.exec(data);
-    if (!match) return undefined;
+    if (!match || match[1] !== String(code)) return undefined;
 
-    if (match[1]) {
-        return `#${match[1].toLowerCase()}`;
+    if (match[2]) {
+        return `#${match[2].toLowerCase()}`;
     }
 
-    if (match[2] && match[3] && match[4]) {
-        const r = rgbComponentFrom4Hex(match[2]);
-        const g = rgbComponentFrom4Hex(match[3]);
-        const b = rgbComponentFrom4Hex(match[4]);
+    if (match[3] && match[4] && match[5]) {
+        const r = rgbComponentFrom4Hex(match[3]);
+        const g = rgbComponentFrom4Hex(match[4]);
+        const b = rgbComponentFrom4Hex(match[5]);
         return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
     }
 

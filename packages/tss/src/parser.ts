@@ -266,7 +266,9 @@ export function parse(tokens: Token[]): TSSStylesheet {
     function parseRawValue(): string {
         let val = '';
         while (peek().type !== TokenType.Semicolon && peek().type !== TokenType.RBrace && peek().type !== TokenType.EOF) {
-            val += advance().value;
+            const t = advance();
+            // Keep the var() wrapper so the engine can resolve chained variables
+            val += t.type === TokenType.Var ? `var(${t.value})` : t.value;
         }
         return val.trim();
     }

@@ -138,4 +138,33 @@ describe('AutoThemeProvider', () => {
         expect(theme).toBeDefined();
         destroyFiber(fiber);
     });
+
+    it('parses an OSC 11 reply from stdin without throwing (regression: invalid RegExp)', () => {
+        vi.spyOn(caps, 'color', 'get').mockReturnValue(true);
+        const defs: Array<[any, string, PropertyDescriptor | undefined]> = [
+            [process.stdin, 'isTTY', Object.getOwnPropertyDescriptor(process.stdin, 'isTTY')],
+            [process.stdout, 'isTTY', Object.getOwnPropertyDescriptor(process.stdout, 'isTTY')],
+            [process.stdin, 'setRawMode', Object.getOwnPropertyDescriptor(process.stdin, 'setRawMode')],
+        ];
+        Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true });
+        Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true });
+        Object.defineProperty(process.stdin, 'setRawMode', { value: () => process.stdin, configurable: true, writable: true });
+        const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+        const before = process.stdin.listenerCount('data');
+        const fiber = createFiber();
+        try {
+            setCurrentFiber(fiber);
+            AutoThemeProvider({});
+            clearCurrentFiber();
+            runEffects(fiber);
+            expect(process.stdin.listenerCount('data')).toBe(before + 1);
+            expect(() => process.stdin.emit('data', Buffer.from('\x1b]11;#ffffff\x07'))).not.toThrow();
+        } finally {
+            destroyFiber(fiber);
+            write.mockRestore();
+            for (const [o, k, d] of defs) {
+                if (d) Object.defineProperty(o, k, d); else delete (o as any)[k];
+            }
+        }
+    });
 });
