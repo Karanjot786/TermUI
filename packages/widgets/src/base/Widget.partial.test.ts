@@ -152,7 +152,7 @@ describe('Widget.renderDirty (partial repaint)', () => {
         }
         // The partial path must actually run, not just fall back.
         expect(partial).toBeGreaterThan(full);
-    });
+    }, 30_000); // 2400 frames; ~2.5s under coverage, slower on a loaded CI box
 
     it('repaints only the changed widget when nothing moved', () => {
         const { root, texts } = buildTree(<T,>(xs: readonly T[]) => xs[1]!);
