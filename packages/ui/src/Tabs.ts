@@ -21,6 +21,8 @@ export class Tabs extends Widget {
     constructor(tabs: Tab[], options: TabsOptions = {}) {
         super(mergeStyles(defaultStyle(), { flexGrow: 1, border: options.border ?? 'single' }));
         this._tabs = tabs;
+        // Tab content is painted by hand, not a child; the parent link lets its markDirty() reach Tabs.
+        for (const tab of tabs) tab.content.parent = this;
         this._activeColor = options.activeColor ?? { type: 'named', name: 'cyan' };
         this._inactiveColor = options.inactiveColor ?? { type: 'named', name: 'brightBlack' };
         this.events.on('key', this._keyHandler);

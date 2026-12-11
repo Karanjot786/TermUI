@@ -76,6 +76,7 @@ export class PathInput extends Widget {
         this._value = splitGraphemes(v).slice(0, this._maxLength).join('');
         this._cursorPos = Math.min(this._cursorPos, this._graphemes().length);
         this._dismissCompletions();
+        this.markDirty();
     }
 
     get completions(): string[] { return this._completions; }
@@ -187,7 +188,7 @@ export class PathInput extends Widget {
     moveCursorRight(): void { this._cursorPos = Math.min(this._graphemes().length, this._cursorPos + 1); this.markDirty(); }
     moveCursorHome(): void { this._cursorPos = 0; this.markDirty(); }
     moveCursorEnd(): void { this._cursorPos = this._graphemes().length; this.markDirty(); }
-    submit(): void { this._dismissCompletions(); this._onSubmit?.(this._value); }
+    submit(): void { this._dismissCompletions(); this.markDirty(); this._onSubmit?.(this._value); }
     clear(): void { this._value = ''; this._cursorPos = 0; this._dismissCompletions(); this._onChange?.(''); this.markDirty(); }
 
     private _graphemes(): string[] {

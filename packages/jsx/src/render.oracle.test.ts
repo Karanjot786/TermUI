@@ -371,6 +371,25 @@ describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): partia
         expect(screens[8][0]).toBe('row 0 back');
     });
 
+    it('overlay layer changes alone (no widget dirty) repaint the screen', async () => {
+        const root = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
+        const lines = Array.from({ length: ROWS }, (_, i) => new Text(`row ${i} ${'.'.repeat(20)}`, { height: 1 }));
+        for (const l of lines) root.addChild(l);
+        const { screens } = await runSteps(engine, root, [
+            ({ app }) => { app.addOverlay('toast', 10); app.layers.writeString('toast', 2, 1, 'TOAST_MESSAGE'); },
+            ({ app }) => { app.layers.clearLayer('toast'); app.layers.writeString('toast', 4, 3, 'MOVED'); },
+            ({ app }) => { app.removeOverlay('toast'); },
+            () => lines[0].setContent('row 0 changed'),
+            // A screen invalidation with a clean tree (as useSubprocess does) repaints everything.
+            ({ app }) => { app.screen.invalidate(); app.requestRender(); },
+        ]);
+        expect(screens[1][1]).toContain('TOAST_MESSAGE');
+        expect(screens[2][1]).not.toContain('TOAST');
+        expect(screens[2][3]).toContain('MOVED');
+        expect(screens[3].join('\n')).not.toContain('MOVED');
+        expect(screens[5][0]).toBe('row 0 changed');
+    });
+
     it('updates after a resize', async () => {
         const root = new Box({ flexDirection: 'column', width: '100%', height: '100%', border: 'single' });
         const a = new Text('alpha', { height: 1 });

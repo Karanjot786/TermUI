@@ -114,8 +114,15 @@ export abstract class Widget {
     /** Event emitter for this widget */
     readonly events = new EventEmitter<WidgetEvents>();
 
-    /** Whether the widget is currently focused */
-    isFocused = false;
+    private _isFocused = false;
+
+    /** Whether the widget is currently focused. Changing it repaints the widget (focus styles, cursor). */
+    get isFocused(): boolean { return this._isFocused; }
+    set isFocused(value: boolean) {
+        if (this._isFocused === value) return;
+        this._isFocused = value;
+        this.markDirty();
+    }
 
     /** Optional callback for mouse click events */
     onClick?: (event: TermMouseEvent) => void;
@@ -203,7 +210,7 @@ export abstract class Widget {
 
     public setA11y(props: A11yProps): this {
         this._a11y = props;
-        this._dirty = true;
+        this.markDirty();
         return this;
     }
 

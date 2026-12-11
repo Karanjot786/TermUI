@@ -47,6 +47,7 @@ export class Stopwatch extends Widget {
         this._running = true;
         this._startTime = Date.now();
         this._intervalId = setInterval(() => this._tick(), this._interval);
+        this.markDirty();
     }
 
     /** Pause the stopwatch. No-op if already stopped. */

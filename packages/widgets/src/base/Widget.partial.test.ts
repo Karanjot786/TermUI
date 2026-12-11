@@ -177,6 +177,23 @@ describe('Widget.renderDirty (partial repaint)', () => {
         expect(calls.get(texts[0]!)).toBeUndefined();
     });
 
+    it('focus changes and setA11y reach the root and repaint the widget', () => {
+        const { root, texts } = buildTree(<T,>(xs: readonly T[]) => xs[1]!);
+        const screen = new Screen(COLS, ROWS);
+        computeLayout(root.getLayoutNode(), COLS, ROWS);
+        root.syncLayout();
+        root.render(screen);
+        root.clearDirty();
+
+        texts[2]!.isFocused = true;
+        expect(root.isDirty).toBe(true);
+        root.clearDirty();
+        texts[2]!.isFocused = true; // unchanged: no repaint
+        expect(root.isDirty).toBe(false);
+        texts[3]!.setA11y({ role: 'status' });
+        expect(root.isDirty).toBe(true);
+    });
+
     it('falls back when the layout changed', () => {
         const { root, texts } = buildTree(<T,>(xs: readonly T[]) => xs[0]!);
         const screen = new Screen(COLS, ROWS);
