@@ -244,3 +244,16 @@ describe('adjustForContrast', () => {
         }
     });
 });
+
+describe('colorToRgb tolerates loose input', () => {
+    it('parses color strings passed where a Color object is expected', () => {
+        expect(colorToRgb('cyan' as any)).toEqual(colorToRgb({ type: 'named', name: 'cyan' }));
+        expect(colorToRgb('#ff0000' as any)).toEqual([255, 0, 0]);
+    });
+    it('does not throw on malformed colors (packColor / colorToAnsiFg)', () => {
+        expect(() => packColor('cyan' as any, ColorDepth.TrueColor)).not.toThrow();
+        expect(packColor('cyan' as any, ColorDepth.TrueColor)).toBe(packColor({ type: 'named', name: 'cyan' }, ColorDepth.TrueColor));
+        expect(() => colorToAnsiFg({ type: 'named', name: 'nope' } as any, ColorDepth.TrueColor)).not.toThrow();
+        expect(() => colorToRgb({} as any)).not.toThrow();
+    });
+});
