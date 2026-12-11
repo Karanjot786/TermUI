@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────
 
 import { type Color, colorToRgb } from '../style/Color.js';
-import { stringWidth, segmenter } from '../utils/unicode.js';
+import { stringWidth, segmenter, isPrintableAscii } from '../utils/unicode.js';
 import { stripAnsiControl } from '../utils/ansi.js';
 import { stripAnsiEscapes, sanitizeForDisplay } from './sanitize.js';
 import { caps } from './env-caps.js';
@@ -380,6 +380,16 @@ export class Screen {
         // Strip ANSI control sequences from user-supplied content to prevent escape injection
         const safeStr = stripAnsiEscapes(str);
         let x = col;
+
+        // Fast path: printable ASCII is one cell per character, no segmentation.
+        if (isPrintableAscii(safeStr)) {
+            const start = Math.max(0, -x);
+            const end = Math.min(safeStr.length, this._cols - x);
+            for (let i = start; i < end; i++) {
+                this.setCell(x + i, row, { char: safeStr[i], width: 1, ...style });
+            }
+            return;
+        }
         
         const segments = segmenter.segment(safeStr);
         for (const { segment } of segments) {
