@@ -22,7 +22,7 @@ import {
 import type { ProgressItem } from '@termuijs/widgets';
 import type { LayoutChild } from './layout.js';
 import { toWidget } from './layout.js';
-import { resolve, type Reactive } from './reactive.js';
+import { resolve, getReactive, type Reactive } from './reactive.js';
 
 // ── Error display helper ──────────────────────────────
 
@@ -435,63 +435,61 @@ export class AppBuilder {
      */
     private _refreshReactiveWidgets(widget: Widget): void {
         try {
-            const w = widget as any; // as any: reactive metadata is monkey-patched onto Widget instances in widgets.ts
-
             // Text — reactive content
-            if (widget instanceof Text && w.__reactiveContent) {
-                widget.setContent(resolve(w.__reactiveContent));
+            if (widget instanceof Text && getReactive<any>(widget, 'content')) {
+                widget.setContent(resolve(getReactive<any>(widget, 'content')));
             }
 
             // Gauge — reactive value
-            if (widget instanceof Gauge && w.__reactiveValue) {
-                widget.setValue(resolve(w.__reactiveValue));
+            if (widget instanceof Gauge && getReactive<any>(widget, 'value')) {
+                widget.setValue(resolve(getReactive<any>(widget, 'value')));
             }
 
             // Table — reactive data
-            if (widget instanceof Table && w.__reactiveData) {
-                const data: Record<string, string | number>[] = resolve(w.__reactiveData);
+            if (widget instanceof Table && getReactive<any>(widget, 'data')) {
+                const data: Record<string, string | number>[] = resolve(getReactive<any>(widget, 'data'));
                 widget.setRows(data);
             }
 
             // Sparkline — reactive data
-            if (widget instanceof Sparkline && w.__reactiveData) {
-                widget.setData(resolve(w.__reactiveData));
+            if (widget instanceof Sparkline && getReactive<any>(widget, 'data')) {
+                widget.setData(resolve(getReactive<any>(widget, 'data')));
             }
 
             // StatusIndicator — reactive status
-            if (widget instanceof StatusIndicator && w.__reactiveStatus) {
-                widget.setStatus(resolve(w.__reactiveStatus));
+            if (widget instanceof StatusIndicator && getReactive<any>(widget, 'status')) {
+                widget.setStatus(resolve(getReactive<any>(widget, 'status')));
             }
 
             // LogView — reactive lines
-            if (widget instanceof LogView && w.__reactiveLines) {
-                widget.setLines(resolve(w.__reactiveLines));
+            if (widget instanceof LogView && getReactive<any>(widget, 'lines')) {
+                widget.setLines(resolve(getReactive<any>(widget, 'lines')));
             }
 
             // List — reactive items
-            if (widget instanceof List && w.__reactiveItems) {
-                const items: string[] = resolve(w.__reactiveItems);
+            if (widget instanceof List && getReactive<any>(widget, 'items')) {
+                const items: string[] = resolve(getReactive<any>(widget, 'items'));
                 widget.setItems(items.map(label => ({ label, value: label })));
             }
 
             // BarChart — reactive data
-            if (widget instanceof BarChart && w.__reactiveBarData) {
-                widget.setData(resolve(w.__reactiveBarData));
+            if (widget instanceof BarChart && getReactive<any>(widget, 'barData')) {
+                widget.setData(resolve(getReactive<any>(widget, 'barData')));
             }
 
             // ProgressBar — reactive value
-            if (widget instanceof ProgressBar && w.__reactiveValue) {
-                widget.setValue(resolve(w.__reactiveValue));
+            if (widget instanceof ProgressBar && getReactive<any>(widget, 'value')) {
+                widget.setValue(resolve(getReactive<any>(widget, 'value')));
             }
 
             // Tree — reactive nodes (if data changes)
-            if (widget instanceof Tree && w.__reactiveTreeNodes) {
-                widget.setNodes(resolve(w.__reactiveTreeNodes));
+            if (widget instanceof Tree && getReactive<any>(widget, 'treeNodes')) {
+                widget.setNodes(resolve(getReactive<any>(widget, 'treeNodes')));
             }
 
             // MultiProgress — reactive items
-            if (widget instanceof MultiProgress && w.__reactiveMultiItems) {
-                const items: ProgressItem[] = resolve(w.__reactiveMultiItems);
+            if (widget instanceof MultiProgress && getReactive<any>(widget, 'multiItems')) {
+                const items: ProgressItem[] = resolve(getReactive<any>(widget, 'multiItems'));
                 widget.setItems(items);
             }
 
@@ -501,7 +499,8 @@ export class AppBuilder {
             }
         } catch (err) {
             // Reactive widget error — don't crash the process
-            console.error('[quick] reactive widget error:', err);
+            if (this._onError) this._onError(err);
+            else console.error('[quick] reactive widget error:', err);
         }
     }
 }
