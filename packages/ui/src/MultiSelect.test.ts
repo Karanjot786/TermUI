@@ -113,6 +113,13 @@ describe('MultiSelect — Multiple Selections', () => {
         expect(ms.selectedOptions).toEqual([OPTIONS[0], OPTIONS[1], OPTIONS[2]]);
     });
 
+    it('orders selectedOptions numerically past 10 items', () => {
+        const many = Array.from({ length: 12 }, (_, i) => ({ label: `o${i}`, value: String(i) }));
+        const ms = new MultiSelect(many);
+        for (let i = 0; i < 12; i++) { if (i === 2 || i === 10) ms.toggleCurrent(); ms.selectNext(); }
+        expect(ms.selectedOptions).toEqual([many[2], many[10]]);
+    });
+
     it('selection survives cursor movement', () => {
         const ms = new MultiSelect(OPTIONS);
         ms.toggleCurrent(); // check Red at 0
