@@ -53,7 +53,7 @@ export { EventEmitter } from './events/EventEmitter.js';
 export { FocusManager } from './events/FocusManager.js';
 export type { Focusable } from './events/FocusManager.js';
 export type { KeyEvent, MouseEvent, ResizeEvent, FocusEvent, EventMap } from './events/types.js';
-export { createKeyEvent } from './events/types.js';
+export { createKeyEvent, printableChar } from './events/types.js';
 
 // ── Style ─────────────────────────────────────────────
 export { defaultStyle, mergeStyles, normalizeEdges, styleToCellAttrs, hasLayoutChanges } from './style/Style.js';

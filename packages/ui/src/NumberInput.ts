@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────────────
 
 import { Widget } from '@termuijs/widgets';
-import { type Style, type Screen, type KeyEvent, styleToCellAttrs, truncate } from '@termuijs/core';
+import { type Style, type Screen, type KeyEvent, styleToCellAttrs, truncate, printableChar } from '@termuijs/core';
 
 export interface NumberInputOptions {
     placeholder?: string;
@@ -186,8 +186,9 @@ export class NumberInput extends Widget {
             case 'return':
             case 'enter': this.submit(); break;
             default:
-                if (event.key && event.key.length === 1 && !event.ctrl && !event.alt) {
-                    this.insertChar(event.key);
+                const ch = printableChar(event);
+                if (ch !== null) {
+                    this.insertChar(ch);
                 }
         }
     }

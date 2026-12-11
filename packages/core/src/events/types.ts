@@ -50,6 +50,24 @@ export function createKeyEvent(base: {
 }
 
 /**
+ * The text a key event inserts into a text field, or null when it is not text.
+ * A real terminal reports 0x20 as key 'space', so that maps to ' '. Single
+ * graphemes pass through. Ctrl/alt chords and named keys ('enter', 'left') give null.
+ */
+export function printableChar(event: Pick<KeyEvent, 'key' | 'ctrl' | 'alt'>): string | null {
+    if (event.ctrl || event.alt) return null;
+    const key = event.key;
+    if (!key) return null;
+    if (key === 'space') return ' ';
+    if (key.length === 1) return key;
+    // Multi-code-unit single grapheme (emoji, combining marks)
+    const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    let n = 0;
+    for (const _ of seg.segment(key)) { if (++n > 1) return null; }
+    return n === 1 ? key : null;
+}
+
+/**
  * Mouse event types.
  */
 export type MouseEventType =

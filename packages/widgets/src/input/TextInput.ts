@@ -11,6 +11,7 @@ import {
     type KeyEvent,
     splitGraphemes,
     stripAnsiEscapes,
+    printableChar,
 } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
 import { type VimMode } from './vim.js';
@@ -441,8 +442,9 @@ export class TextInput extends Widget {
                 event.stopPropagation();
                 break;
             default:
-                if (event.key && splitGraphemes(event.key).length === 1 && !event.ctrl && !event.alt) {
-                    this.insertChar(event.key);
+                const ch = printableChar(event);
+                if (ch !== null) {
+                    this.insertChar(ch);
                     event.preventDefault();
                     event.stopPropagation();
                 }

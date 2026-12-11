@@ -19,6 +19,7 @@ import {
     caps,
     stringWidth,
     truncate,
+    printableChar,
 } from '@termuijs/core';
 
 export interface MultilineTextInputOptions {
@@ -211,13 +212,9 @@ export class MultilineTextInput extends Widget {
             case 'return':
             case 'enter': this.insertNewline();   return true;
             default:
-                if (
-                    event.key &&
-                    event.key.length === 1 &&
-                    !event.ctrl &&
-                    !event.alt
-                ) {
-                    this.insertChar(event.key);
+                const ch = printableChar(event);
+                if (ch !== null) {
+                    this.insertChar(ch);
                     return true;
                 }
                 return false;
