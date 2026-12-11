@@ -20,7 +20,20 @@
 //   }
 // ─────────────────────────────────────────────────────
 import { produce } from 'immer';
-import { useState, useEffect, useRef } from '@termuijs/jsx';
+import type { useState as UseStateFn, useEffect as UseEffectFn, useRef as UseRefFn } from '@termuijs/jsx';
+
+/**
+ * The JSX hooks, looked up at render time instead of imported at load time:
+ * @termuijs/jsx publishes them on load, and useStore only runs inside a JSX
+ * component, so non-JSX apps using createStore never load the JSX layer.
+ */
+function jsxHooks(): { useState: typeof UseStateFn; useEffect: typeof UseEffectFn; useRef: typeof UseRefFn } {
+    const hooks = (globalThis as any).__termuijs_hooks; // any: globalThis has no __termuijs types
+    if (!hooks) {
+        throw new Error('useStore() must be called inside a @termuijs/jsx component (import @termuijs/jsx before rendering).');
+    }
+    return hooks;
+}
 import type * as PathModule from 'node:path';
 import type * as FsModule from 'node:fs';
 import type * as OsModule from 'node:os';
@@ -620,6 +633,7 @@ export function createStore<T extends object>(
     function useStore<U>(selector: Selector<T, U>, equalityFn?: EqualityFn<U>): U;
     function useStore<U>(selector?: Selector<T, U>, equalityFn?: EqualityFn<U>): T | U {
         const select = selector ?? ((s: T) => s as unknown as U);
+        const { useState, useEffect, useRef } = jsxHooks();
 
         // Use useState to trigger re-renders
         const [selectedState, setSelectedState] = useState(() => select(store.getState()));

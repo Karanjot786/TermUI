@@ -815,3 +815,10 @@ export function useAsync<T>(
 
     return { data, loading, error, refetch };
 }
+
+/**
+ * Publish the core hooks on a global slot so packages that only need them at
+ * render time (e.g. @termuijs/store's useStore) can avoid importing @termuijs/jsx
+ * at load time. Apps that never render JSX then don't pay for loading it.
+ */
+(globalThis as any).__termuijs_hooks = { useState, useEffect, useRef }; // any: globalThis has no __termuijs types

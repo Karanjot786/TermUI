@@ -6,11 +6,12 @@ const { mockUseState, mockUseEffect, mockUseRef } = vi.hoisted(() => ({
     mockUseRef: vi.fn()
 }));
 
-vi.mock('@termuijs/jsx', () => ({
+// useStore looks the JSX hooks up on this global slot at render time.
+(globalThis as any).__termuijs_hooks = {
     useState: mockUseState,
     useEffect: mockUseEffect,
     useRef: mockUseRef,
-}));
+};
 
 import { createStore } from './store.js';
 
