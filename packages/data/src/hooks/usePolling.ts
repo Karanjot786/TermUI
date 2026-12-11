@@ -95,9 +95,11 @@ export function usePolling<T>(
 
     useEffect(() => {
         mountedRef.current = true;
-        setLoading(true);
         adaptiveRef.current = options.adaptive ? new AdaptivePollingController(options.adaptive) : null;
-        execute();
+        if (!pausedRef.current) {
+            setLoading(true);
+            execute();
+        }
 
         if (adaptiveRef.current) {
             let timeout: ReturnType<typeof setTimeout> | undefined;
