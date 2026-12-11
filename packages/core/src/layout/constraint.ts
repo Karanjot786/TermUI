@@ -103,6 +103,17 @@ export function resolveConstraints(
 
     // Gaps
     const totalGaps = gap * (n - 1);
+
+    // Max(n) takes up to n cells, clamped to the space left after fixed sizes and gaps.
+    // Fill constraints share whatever is left afterwards.
+    for (let i = 0; i < n; i++) {
+        if (constraints[i] instanceof MaxConstraint) {
+            const room = Math.max(0, available - totalFixed - totalGaps);
+            sizes[i] = Math.min(maxSizes[i], room);
+            totalFixed += sizes[i];
+        }
+    }
+
     let remaining = Math.max(0, available - totalFixed - totalGaps);
 
     // 3. Resolve Fill
