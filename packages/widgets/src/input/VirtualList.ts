@@ -277,6 +277,14 @@ export class VirtualList extends Widget {
         super.markDirty();
     }
 
+    override unmount(): void {
+        if (this._animationTimeoutId !== null) {
+            clearTimeout(this._animationTimeoutId);
+            this._animationTimeoutId = null;
+        }
+        super.unmount();
+    }
+
     override destroy(): void {
         if (this._animationTimeoutId !== null) {
             clearTimeout(this._animationTimeoutId);

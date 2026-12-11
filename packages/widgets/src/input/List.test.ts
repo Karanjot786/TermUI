@@ -237,4 +237,17 @@ describe('List', () => {
             expect(screen.back[0][9].inverse).toBeFalsy();
         });
     });
+
+    it('unmount() clears the pending type-ahead timer', () => {
+        vi.useFakeTimers();
+        try {
+            const list = new List(items);
+            list.handleKey({ key: 'b' } as any);
+            expect(vi.getTimerCount()).toBe(1);
+            list.unmount();
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });

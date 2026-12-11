@@ -222,6 +222,11 @@ export class List extends Widget {
 
 
 
+    override unmount(): void {
+        if (this._searchTimeout) { clearTimeout(this._searchTimeout); this._searchTimeout = null; }
+        super.unmount();
+    }
+
     // ── Rendering ─────────────────────────────────────
 
     protected _renderSelf(screen: Screen): void {
