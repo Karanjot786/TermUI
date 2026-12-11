@@ -30,6 +30,8 @@ containing the synchronized-output end marker `ESC[?2026l`.
 | jsx-typing | 200 `setState` calls on a JSX text line, awaiting each frame | ms/step p50/p95, bytes/step, CPU |
 | counter-tick | 60 counter updates in JSX, 19 static rows around it | bytes/step (a tiny counter should cost tiny bytes) |
 | big-list | `VirtualList` with 10k items, 500 `selectNext()` | ms/step p95, bytes/step |
+| big-tree | ~155 widgets (22 rows x 6 `Text`), 300 single-`Text` updates | CPU per update should track the change, not the tree (partial repaint) |
+| jsx-big-tree | same shape in JSX, one row component's state changes per step | same, through the dirty-fiber + `replaceChild` path |
 | startup | process start -> first flushed frame (median of 5); import time of core, widgets, ui, jsx (median of 5 each) | ms |
 | soak | counter at 10 updates/s for N seconds, RSS sampled (every 5s, 1s in quick mode) | least-squares RSS slope in MB/min after the first sample; ~0 means no leak |
 | dist | size of each `packages/*/dist` | bytes, with and without `.map` |

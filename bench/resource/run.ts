@@ -53,7 +53,7 @@ function distSizes() {
 }
 
 const results: Record<string, any> = {};
-for (const s of ['idle', 'jsx-typing', 'counter-tick', 'big-list']) {
+for (const s of ['idle', 'jsx-typing', 'counter-tick', 'big-list', 'big-tree', 'jsx-big-tree']) {
     if (!want(s)) continue;
     process.stderr.write(`running ${s}...\n`);
     results[s] = run(s);
@@ -91,7 +91,7 @@ if (R['idle']) {
     add('idle', 'cpu ms (5s) / %', `${i.cpuMs} / ${i.cpuPct}%`);
     add('idle', 'rss / heap MB', `${i.rssMB} / ${i.heapUsedMB}`);
 }
-for (const s of ['jsx-typing', 'counter-tick', 'big-list']) {
+for (const s of ['jsx-typing', 'counter-tick', 'big-list', 'big-tree', 'jsx-big-tree']) {
     const r = R[s]; if (!r) continue;
     add(s, 'bytes/step p50 / p95 / mean', `${r.bytesPerStepP50} / ${r.bytesPerStepP95} / ${r.bytesPerStepMean}`);
     add(s, 'ms/step p50 / p95', `${r.msP50} / ${r.msP95}`);

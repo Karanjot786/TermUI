@@ -282,8 +282,10 @@ export class AppBuilder {
             _unsubFocus = appInstance.focus.on('focus', (evt) => {
                 const idx = parseInt(evt.targetId.replace('quick-', ''), 10);
                 if (!isNaN(idx) && idx < focusableWidgets.length) {
-                    focusableWidgets.forEach(w => (w.isFocused = false));
+                    // Partial repaints redraw only dirty widgets, so focus changes must mark them.
+                    focusableWidgets.forEach(w => { if (w.isFocused) { w.isFocused = false; w.markDirty(); } });
                     focusableWidgets[idx].isFocused = true;
+                    focusableWidgets[idx].markDirty();
                     _focusedIdx = idx;
                 }
             });
@@ -291,6 +293,7 @@ export class AppBuilder {
                 const idx = parseInt(evt.targetId.replace('quick-', ''), 10);
                 if (!isNaN(idx) && idx < focusableWidgets.length) {
                     focusableWidgets[idx].isFocused = false;
+                    focusableWidgets[idx].markDirty();
                 }
             });
         }
