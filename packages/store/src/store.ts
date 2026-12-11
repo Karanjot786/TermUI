@@ -271,7 +271,7 @@ function getAppConfigDir(): string {
         return process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
     }
     if (process.platform === 'darwin') {
-        return path.join(home, 'Library', 'Application Support');
+        return process.env.XDG_CONFIG_HOME || path.join(home, 'Library', 'Application Support');
     }
     return process.env.XDG_CONFIG_HOME || path.join(home, '.config');
 }

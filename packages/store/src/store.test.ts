@@ -938,8 +938,8 @@ describe('persist – symlink resolution', () => {
     });
 
     afterEach(() => {
-        process.env.APPDATA = origAppData;
-        process.env.XDG_CONFIG_HOME = origXdgConfig;
+        if (origAppData === undefined) delete process.env.APPDATA; else process.env.APPDATA = origAppData;
+        if (origXdgConfig === undefined) delete process.env.XDG_CONFIG_HOME; else process.env.XDG_CONFIG_HOME = origXdgConfig;
         vi.useRealTimers();
         try { fs.rmSync(storeDir, { recursive: true }); } catch { /* ok */ }
     });
