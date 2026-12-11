@@ -189,6 +189,18 @@ describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): diff r
         expect(frames[1].vt[1]).toBe('');
     });
 
+    it('auto-height (non-growing) box shows its content', async () => {
+        // Regression: a Box with no height and flexGrow 0 used to lay out at height 0
+        // under the root, so the screen stayed blank.
+        const frames = await run(engine, [
+            createElement('box', { flexDirection: 'column' }, text('hello'), text('world')),
+            createElement('box', { flexDirection: 'column' }, text('bye')),
+        ]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
+        expect(frames[0].vt.slice(0, 2)).toEqual(['hello', 'world']);
+        expect(frames[1].vt.slice(0, 2)).toEqual(['bye', '']);
+    });
+
     it('wide characters replaced by ASCII', async () => {
         const frames = await run(engine, [
             box({}, text('日本語テキスト')),
