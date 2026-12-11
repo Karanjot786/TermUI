@@ -131,6 +131,7 @@ describe('memo', () => {
 
         setCurrentFiber(fiber);
         const result1 = MemoLabel({ text: 'same' });
+        fiber.isDirty = false;
         const result2 = MemoLabel({ text: 'same' });
         clearCurrentFiber();
 
@@ -150,6 +151,7 @@ describe('memo', () => {
 
         setCurrentFiber(fiberB);
         const resultB1 = MemoLabel({ text: 'second' });
+        fiberB.isDirty = false;
         clearCurrentFiber();
 
         setCurrentFiber(fiberA);
