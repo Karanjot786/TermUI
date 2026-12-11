@@ -420,3 +420,21 @@ export function validateThemeContrast(theme: Record<string, string>): ContrastFa
 
     return failures;
 }
+
+/**
+ * Pack a color into the native engine's u32 cell format (kind << 24 | value),
+ * reduced to the terminal's color depth exactly as colorToAnsiFg/Bg do:
+ * kind 0 = default, 1 = indexed (0-255), 2 = rgb.
+ */
+export function packColor(color: Color, depth: ColorDepth): number {
+    if (color.type === 'none' || depth === ColorDepth.None) return 0;
+    const [r, g, b] = colorToRgb(color);
+    switch (depth) {
+        case ColorDepth.TrueColor:
+            return ((2 << 24) | (r << 16) | (g << 8) | b) >>> 0;
+        case ColorDepth.Ansi256:
+            return ((1 << 24) | rgbToAnsi256(r, g, b)) >>> 0;
+        default:
+            return ((1 << 24) | rgbToBasic(r, g, b)) >>> 0;
+    }
+}

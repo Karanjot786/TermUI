@@ -4,7 +4,7 @@
 
 import type { Terminal } from './Terminal.js';
 import { type Cell, cellsEqual, type Screen } from './Screen.js';
-import { type Color, type ColorDepth, colorToAnsiFg, colorToAnsiBg } from '../style/Color.js';
+import { type Color, type ColorDepth, colorToAnsiFg, colorToAnsiBg, packColor } from '../style/Color.js';
 import { moveTo, beginSyncUpdate, endSyncUpdate, reset as ansiReset, stripAnsiControl } from '../utils/ansi.js';
 import { RenderHook } from '../renderer/render-hook.js';
 
@@ -19,6 +19,17 @@ export interface FrameStats {
     /** Wall-clock duration of the flush in milliseconds. */
     durationMs: number;
 }
+
+/**
+ * A native diff/encode engine (e.g. the Rust `termui-engine` addon). Cells are
+ * 4 x u32 per cell (glyph, fg, bg, attrs); `diffEncode` diffs `back` against
+ * `front`, updates `front`, and returns the frame bytes (empty when unchanged).
+ */
+export interface NativeRenderEngine {
+    diffEncode(front: Uint32Array, back: Uint32Array, cols: number, rows: number): Uint8Array;
+}
+
+const STRIDE = 4;
 
 /**
  * Differential renderer — compares front/back screen buffers and
@@ -37,6 +48,10 @@ export class Renderer {
     private _colorDepth: ColorDepth;
     private _diffRenderer: boolean;
     private _callbacks = new Set<(stats: FrameStats) => void>();
+    private _native: NativeRenderEngine | null = null;
+    private _nFront: Uint32Array | null = null;
+    private _nBack: Uint32Array | null = null;
+    private _nInvalidations = -1;
     private _errorCallbacks = new Set<(error: unknown) => void>();
     /** True while flushes keep failing; the streak is reported once. */
     private _failing = false;
@@ -51,6 +66,59 @@ export class Renderer {
         this._colorDepth = terminal.colorDepth;
         this._diffRenderer = diffRenderer;
         this.hook = new RenderHook();
+    }
+
+    /**
+     * Use a native engine for diff + encode (experimental). Pass null to go back to
+     * the TypeScript path. Frames the engine can't represent (multi-codepoint
+     * graphemes) still render through TypeScript.
+     */
+    setNativeEngine(engine: NativeRenderEngine | null): void {
+        this._native = engine;
+        this._nFront = this._nBack = null;
+        this._nInvalidations = -1;
+    }
+
+    /**
+     * Pack the back buffer into the native cell format. Returns false when a cell
+     * can't be represented (multi-codepoint grapheme), so the frame falls back to TS.
+     */
+    private _packBack(): boolean {
+        const { back, cols, rows } = this._screen;
+        const n = cols * rows * STRIDE;
+        if (!this._nBack || this._nBack.length !== n) {
+            this._nBack = new Uint32Array(n);
+            this._nFront = new Uint32Array(n);
+            this._nInvalidations = -1;
+        }
+        if (this._nInvalidations !== this._screen.invalidations) {
+            this._nFront!.fill(0xFFFFFFFF); // matches nothing: next frame repaints fully
+            this._nInvalidations = this._screen.invalidations;
+        }
+        const out = this._nBack;
+        const depth = this._colorDepth;
+        let o = 0;
+        for (let r = 0; r < rows; r++) {
+            const row = back[r];
+            for (let c = 0; c < cols; c++, o += STRIDE) {
+                const cell = row[c];
+                const width = cell.width ?? 1;
+                let cp = 0;
+                if (width !== 0) {
+                    const ch = cell.char || ' ';
+                    cp = ch.codePointAt(0)!;
+                    if (ch.length > (cp > 0xFFFF ? 2 : 1)) return false;
+                    if (cp < 0x20 || (cp >= 0x7F && cp < 0xA0)) cp = 0x20;
+                }
+                out[o] = cp;
+                out[o + 1] = packColor(cell.fg, depth);
+                out[o + 2] = packColor(cell.bg, depth);
+                out[o + 3] = (cell.bold ? 1 : 0) | (cell.dim ? 2 : 0) | (cell.italic ? 4 : 0)
+                    | (cell.underline ? 8 : 0) | (cell.inverse ? 16 : 0) | (cell.strikethrough ? 32 : 0)
+                    | ((width & 3) << 8);
+            }
+        }
+        return true;
     }
 
     /** Change the rendering frame rate cap */
@@ -156,6 +224,27 @@ export class Renderer {
         }
 
         try {
+            // Native engine path: pack cells, let the engine diff + encode the frame.
+            if (this._native && this._diffRenderer) {
+                if (this._packBack()) {
+                    const { cols, rows } = this._screen;
+                    const bytes = this._native.diffEncode(this._nFront!, this._nBack!, cols, rows);
+                    const output = bytes.length ? Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('utf8') : '';
+                    if (output) this._terminal.writeSync(output);
+                    if (bufferedLogs) {
+                        this._terminal.writeSync(Renderer._CURSOR_SAVE + bufferedLogs + Renderer._CURSOR_RESTORE);
+                    }
+                    const ansiQueue = this._screen.drainAnsiQueue();
+                    if (ansiQueue) this._terminal.writeSync(ansiQueue);
+                    this._emitStats(start, bufferedLogs, output);
+                    this._screen.swap();
+                    this._failing = false;
+                    return;
+                }
+                // Not representable natively: render this frame in TS and resync next time.
+                this._nInvalidations = -1;
+            }
+
             const { front, back, cols, rows } = this._screen;
             let output = beginSyncUpdate;
 

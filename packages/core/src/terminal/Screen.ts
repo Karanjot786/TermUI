@@ -168,6 +168,8 @@ export class Screen {
 
     /** The epoch captured at the start of the current flush cycle. */
     private _flushEpoch = -1;
+    /** Bumped whenever the front buffer stops matching the terminal (invalidate, resize). */
+    invalidations = 0;
 
     /**
      * Stack of clipping regions. When non-empty, setCell/writeString
@@ -503,6 +505,7 @@ export class Screen {
      * Resize the screen. Clears both buffers.
      */
     resize(cols: number, rows: number): void {
+        this.invalidations++;
         this._cols = cols;
         this._rows = rows;
         this.front = this._createGrid(cols, rows);
@@ -523,6 +526,7 @@ export class Screen {
      * Mutates cells in-place to avoid GC pressure from object allocation.
      */
     invalidate(): void {
+        this.invalidations++;
         for (let r = 0; r < this._rows; r++) {
             for (let c = 0; c < this._cols; c++) {
                 resetCell(this.front[r][c]);

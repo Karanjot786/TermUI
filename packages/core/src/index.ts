@@ -8,7 +8,7 @@ export type { TerminalOptions } from './terminal/Terminal.js';
 export { Screen, emptyCell, cellsEqual, resetCell } from './terminal/Screen.js';
 export type { Cell } from './terminal/Screen.js';
 export { Renderer } from './terminal/Renderer.js';
-export type { FrameStats } from './terminal/Renderer.js';
+export type { FrameStats, NativeRenderEngine } from './terminal/Renderer.js';
 export { LayerManager } from './terminal/LayerManager.js';
 export type { Layer } from './terminal/LayerManager.js';
 export { caps, prefersReducedMotion, shouldUseColor, prefersHighContrast } from './terminal/env-caps.js';
@@ -60,7 +60,7 @@ export type { Style, Edges } from './style/Style.js';
 export { getBorderChars, borderSize, BORDER_CHARS } from './style/Border.js';
 export type { BorderStyle, BorderChars } from './style/Border.js';
 export {
-    parseColor, colorToRgb, colorToAnsiFg, colorToAnsiBg,
+    parseColor, colorToRgb, colorToAnsiFg, colorToAnsiBg, packColor,
     detectColorDepth, ColorDepth,
     relativeLuminance, contrastRatio, wcagLevel, validateThemeContrast,
 } from './style/Color.js';

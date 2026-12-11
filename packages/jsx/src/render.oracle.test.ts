@@ -6,7 +6,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { EventEmitter } from 'node:events';
-import { App, stringWidth } from '@termuijs/core';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { App, stringWidth, type NativeRenderEngine } from '@termuijs/core';
 import { Box } from '@termuijs/widgets';
 import { createElement } from './createElement.js';
 import { reconcile } from './reconciler.js';
@@ -87,7 +89,16 @@ async function settle(): Promise<void> {
     await new Promise((r) => setTimeout(r, 60));
 }
 
-async function run(frames: ReturnType<typeof createElement>[]): Promise<{ vt: string[]; front: string[] }[]> {
+// The Rust engine prototype, when built locally (cargo build --release in crates/engine
+// and run its bench once, which creates the .node file). Skipped otherwise (e.g. CI).
+const enginePath = new URL('../../../crates/engine/target/release/termui_engine.node', import.meta.url).pathname;
+const loaded: NativeRenderEngine | null = existsSync(enginePath) ? createRequire(import.meta.url)(enginePath) : null;
+let nativeFrames = 0;
+const native: NativeRenderEngine | null = loaded && {
+    diffEncode: (front, back, cols, rows) => { nativeFrames++; return loaded.diffEncode(front, back, cols, rows); },
+};
+
+async function run(engine: NativeRenderEngine | null, frames: ReturnType<typeof createElement>[]): Promise<{ vt: string[]; front: string[] }[]> {
     const vt = new VirtualTerminal();
     const stdin: any = Object.assign(new EventEmitter(), {
         isTTY: true, isRaw: false, setRawMode() {}, resume() {}, pause() {},
@@ -100,6 +111,7 @@ async function run(frames: ReturnType<typeof createElement>[]): Promise<{ vt: st
     const rootBox = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
     rootBox.addChild(reconcile(frames[0]));
     const app = new App(rootBox, { screenMode: 'alternate', skipFallback: true, forceFallback: false, stdout, stdin } as any);
+    if (engine) app.renderer.setNativeEngine(engine);
     // Terminal.writeSync goes through stdout.write in this harness
     (app.terminal as any).writeSync = (d: string) => stdout.write(d);
     const mounted = app.mount();
@@ -124,9 +136,10 @@ const text = (s: string) => createElement('text', null, s);
 const box = (props: Record<string, unknown>, ...children: any[]) =>
     createElement('box', { flexGrow: 1, flexDirection: 'column', ...props }, ...children);
 
-describe('terminal oracle: diff renderer leaves no stale cells', () => {
+for (const [label, engine] of [['typescript', null], ['rust', native]] as const) {
+describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): diff renderer leaves no stale cells`, () => {
     it('long text replaced by short text', async () => {
-        const frames = await run([
+        const frames = await run(engine, [
             box({ flexDirection: 'column' }, text('AAAAAAAAAAAAAAAAAAAA'), text('BBBBBBBBBBBBBBB')),
             box({ flexDirection: 'column' }, text('x')),
         ]);
@@ -136,7 +149,7 @@ describe('terminal oracle: diff renderer leaves no stale cells', () => {
     });
 
     it('wide characters replaced by ASCII', async () => {
-        const frames = await run([
+        const frames = await run(engine, [
             box({}, text('日本語テキスト')),
             box({}, text('ab')),
             box({}, text('漢字')),
@@ -150,7 +163,7 @@ describe('terminal oracle: diff renderer leaves no stale cells', () => {
             box({ flexDirection: 'row', height: 1, flexGrow: 0 }, text(active === 'a' ? '[A] B  C' : active === 'b' ? ' A [B] C' : ' A  B [C]')),
             body,
         );
-        const frames = await run([
+        const frames = await run(engine, [
             tab('a', box({ border: 'single', padding: 1 }, text('Alpha content line'), text('second'))),
             tab('b', box({}, text('日本語 beta'))),
             tab('c', box({ border: 'double', width: 12 }, text('c'))),
@@ -163,11 +176,18 @@ describe('terminal oracle: diff renderer leaves no stale cells', () => {
     });
 
     it('bordered box swapped for plain text', async () => {
-        const frames = await run([
+        const frames = await run(engine, [
             box({ border: 'single', width: 20, height: 4 }, text('inside')),
             box({}, text('plain')),
         ]);
         for (const f of frames) expect(f.vt).toEqual(f.front);
         expect(frames[1].vt.slice(1).every((r) => r === '')).toBe(true);
+    });
+});
+}
+
+describe.skipIf(!native)('terminal oracle (rust): engine actually rendered', () => {
+    it('the native engine encoded frames instead of falling back to TypeScript', () => {
+        expect(nativeFrames).toBeGreaterThan(10);
     });
 });
