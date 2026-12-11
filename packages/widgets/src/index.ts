@@ -29,12 +29,10 @@ export { TypingIndicator } from './display/TypingIndicator.js';
 export type { TypingIndicatorOptions } from './display/TypingIndicator.js';
 export { ToolCall, ToolApproval } from './display/ToolCall.js';
 export type { ToolCallOptions, ToolApprovalOptions, ToolCallStatus } from './display/ToolCall.js';
-export { Canvas } from './display/Canvas.js';
 export { FPSCounter } from './display/FPSCounter.js';
 export type { FPSCounterOptions } from './display/FPSCounter.js';
 export { Pty } from './display/Pty.js';
 export type { PtyOptions } from './display/Pty.js';
-export { PerformanceOverlay } from './display/PerformanceOverlay.js';
 export { Image } from './display/Image.js';
 export type { ImageOptions } from './display/Image.js';
 
@@ -48,8 +46,6 @@ export { calculateSpringScroll, clamp, ensureVisible } from './scroll.js';
 export type { ScrollSpringState } from './scroll.js';
 
 // ─────────────────────────────────────────────────────
-
-
 
 // ── Input Widgets ─────────────────────────────────────
 export { List } from './input/List.js';
@@ -71,8 +67,6 @@ export { RangeInput } from "./input/RangeInput.js";
 export type { RangeInputOptions } from "./input/RangeInput.js";
 export { TextInput } from './input/TextInput.js';
 export type { VimMode } from './input/vim.js';
-export { Knob } from "./input/Knob.js";
-export type { KnobOptions } from "./input/Knob.js";
 export { PinInput } from "./input/PinInput.js";
 export type { PinInputOptions } from "./input/PinInput.js";
 export { ContextMenu } from './input/ContextMenu.js';
@@ -112,9 +106,6 @@ export type { HistogramOptions } from './data/Histogram.js';
 export { StackedBarChart } from './data/StackedBarChart.js';
 export type { StackedBarChartOptions, StackedSeries } from './data/StackedBarChart.js';
 
-export { GanttChart } from './data/GanttChart.js';
-export type { GanttChartOptions, GanttTask } from './data/GanttChart.js';
-
 // ── Layout Widgets ────────────────────────────────────
 export { Grid, GridItem } from './layout/Grid.js';
 export type { GridOptions, GridItemOptions } from './layout/Grid.js';
@@ -124,29 +115,18 @@ export { Center } from './layout/Center.js';
 export type { CenterOptions } from './layout/Center.js';
 export { Card } from './layout/Card.js';
 export type { CardOptions } from './layout/Card.js';
-export { Masonry } from './layout/Masonry.js';
-export type { MasonryOptions } from './layout/Masonry.js';
 export { Columns } from './layout/Columns.js';
 export type { ColumnsOptions } from './layout/Columns.js';
 export { Dock } from './layout/Dock.js';
 export type { DockOptions, DockItem, DockEdge } from './layout/Dock.js';
 export { Divider } from './layout/Divider.js';
 export type { DividerOptions, DividerOrientation } from './layout/Divider.js';
-export { AspectRatio } from './layout/AspectRatio.js';
-export type { AspectRatioOptions } from './layout/AspectRatio.js';
 export { DraggableWidget, DroppableWidget, DragState } from './layout/DragAndDrop.js';
 export type { DraggableOptions, DroppableOptions } from './layout/DragAndDrop.js';
 export { Fill } from './layout/Fill.js';
 export type { FillOptions } from './layout/Fill.js';
 export { SplitPane } from './layout/SplitPane.js';
 export type { SplitPaneOptions } from './layout/SplitPane.js';
-export { Workspace } from './layout/Workspace.js';
-
-export type {
-    WorkspaceLayout,
-    WorkspaceOptions,
-    WorkspaceStorage,
-} from './layout/Workspace.js';
 
 // ── Feedback Widgets ──────────────────────────────────
 export { ProgressBar } from './feedback/ProgressBar.js';
@@ -190,20 +170,12 @@ export { AreaChart } from './data/AreaChart.js';
 export type { AreaChartOptions } from './data/AreaChart.js';
 export { HeatMap } from './data/HeatMap.js';
 export type { HeatMapOptions } from './data/HeatMap.js';
-export { Definition } from './data/Definition.js';
-export type { DefinitionPair, DefinitionOptions } from './data/Definition.js';
-export { Hexdump } from './data/Hexdump.js';
-export type { HexdumpOptions } from './data/Hexdump.js';
-export { BulletChart } from './data/BulletChart.js';
-export type { BulletChartOptions, BulletRange } from './data/BulletChart.js';
 
 // ── New Display Widgets ───────────────────────────────
 export { Breadcrumbs } from './display/Breadcrumbs.js';
 export type { BreadcrumbsOptions } from './display/Breadcrumbs.js';
 export { StatusBar, createApiStatusBar, formatApiStatusBar } from './display/StatusBar.js';
 export type { ApiStatusBarOptions, StatusBarOptions } from './display/StatusBar.js';
-export { LoggerPanel } from './display/LoggerPanel.js';
-export type { LoggerPanelOptions, LogEntry, LogLevel } from './display/LoggerPanel.js';
 export { Avatar } from './display/Avatar.js';
 export type { AvatarOptions } from './display/Avatar.js';
 
@@ -224,17 +196,12 @@ export { Tag } from './display/Tag.js';
 export type { TagOptions, TagVariant } from './display/Tag.js';
 export { Placeholder } from './display/Placeholder.js';
 export type { PlaceholderOptions } from './display/Placeholder.js';
-export { Watermark } from './display/Watermark.js';
-export type { WatermarkOptions } from './display/Watermark.js';
-export { NotificationBadge } from './display/NotificationBadge.js';
-export type { NotificationBadgeOptions, BadgePosition } from './display/NotificationBadge.js';
 
 export { Carousel } from './display/Carousel.js';
 export type { CarouselOptions } from './display/Carousel.js';
 
 export { Tooltip } from './display/Tooltip.js';
 export type { TooltipOptions } from './display/Tooltip.js';
-
 
 export { Panel } from './layout/Panel.js';
 export type { PanelOptions } from './layout/Panel.js';
@@ -253,21 +220,14 @@ export type { AccordionSection, AccordionOptions } from './display/Accordion.js'
 export { Stepper } from './display/Stepper.js';
 export type { StepperStep, StepperOptions, StepStatus, StepperOrientation } from './display/Stepper.js';
 
-
 // ── Missing layout elements restored ──
-export { QRCodePattern, QRCode } from './display/QRCode.js';
-export type { QRCodePatternOptions, QRCodeOptions } from './display/QRCode.js';
 export { Stack } from './layout/Stack.js';
 export type { StackOptions } from './layout/Stack.js';
 export { ScatterPlot } from './data/ScatterPlot.js';
 export type { ScatterPlotOptions, ScatterPoint } from './data/ScatterPlot.js';
-export { RadarChart } from './data/RadarChart.js';
-export type { RadarChartOptions, RadarSeries } from './data/RadarChart.js';
 export { Stat } from './data/Stat.js';
 export type { StatOptions } from './data/Stat.js';
 
-export { CandlestickChart } from './data/CandlestickChart.js';
-export type { CandlestickChartOptions, Candle } from './data/CandlestickChart.js';
 export { Timer } from './display/Timer.js';
 export type { TimerOptions } from './display/Timer.js';
 export { Stopwatch } from './display/Stopwatch.js';
@@ -280,8 +240,6 @@ export type { TypewriterOptions } from './display/Typewriter.js';
 export { Timeline } from './display/Timeline.js';
 export type { TimelineItem, TimelineStatus } from './display/Timeline.js';
 
-export { Marquee } from './display/Marquee.js';
-export type { MarqueeDirection, MarqueeOptions } from './display/Marquee.js';
 export { DataGrid } from './data/DataGrid.js';
 export type { DataGridColumn, DataGridRow, DataGridOptions, SortDirection } from './data/DataGrid.js';
 export { ScrollAcceleration } from './layout/scroll-acceleration.js';
@@ -302,7 +260,6 @@ export type {
 } from './feedback/ProgressColumn.js';
 export { Progress } from './feedback/Progress.js';
 
-
 export type {
     ProgressProps,
     ProgressTask,
@@ -322,5 +279,3 @@ export { UnorderedList } from './display/UnorderedList.js';
 export type { UnorderedListOptions } from './display/UnorderedList.js';
 export { Rule } from './display/Rule.js';
 export type { RuleOrientation, RuleOptions } from './display/Rule.js';
-export { WorldMap } from './data/WorldMap.js';
-export type { WorldMapOptions, MapMarker } from './data/WorldMap.js';

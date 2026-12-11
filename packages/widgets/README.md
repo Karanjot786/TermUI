@@ -37,7 +37,6 @@ Requires `@termuijs/core` as a peer dependency.
 | `Columns` | Evenly-split column layout from an array of widgets |
 | `Sidebar` | Navigable sidebar with items, badges, and active highlight |
 | `KeyValue` | Aligned key: value pairs with configurable separator |
-| `Definition` | Term (bold) and definition (normal) stacked pairs |
 | `Banner` | Full-width alert with title, body, and variant color |
 | `StatusMessage` | Compact icon and message with variant color |
 | `Grid` | CSS-grid-style layout; items flow left-to-right and wrap every N columns |

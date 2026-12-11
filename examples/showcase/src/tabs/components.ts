@@ -7,9 +7,9 @@
 // layout positions (height:1), we supplement them with explicit
 // Text indicators that make state changes clearly visible.
 
-import { Widget, Box, Text, CommandPalette } from '@termuijs/widgets';
+import { Widget, Box, Text, CommandPalette, Tree, Divider } from '@termuijs/widgets';
 import type { Command } from '@termuijs/widgets';
-import { Select, MultiSelect, Tree, Divider } from '@termuijs/ui';
+import { Select, MultiSelect } from '@termuijs/ui';
 import { caps } from '@termuijs/core';
 import type { Screen } from '@termuijs/core';
 
@@ -136,7 +136,7 @@ export class ComponentsTab extends Widget {
         leftPanel.addChild(this._selectIndicator);
 
         // Divider
-        leftPanel.addChild(new Divider({ title: 'Multi-Select', color: { type: 'named', name: 'brightBlack' } }));
+        leftPanel.addChild(new Divider({ height: 1 }, { label: 'Multi-Select', color: { type: 'named', name: 'brightBlack' } }));
 
         // Multi-select section
         this._multiSelect = new MultiSelect(MULTISELECT_OPTIONS, {
@@ -168,9 +168,7 @@ export class ComponentsTab extends Widget {
             height: 1, bold: true, fg: { type: 'named', name: 'cyan' },
         }));
 
-        this._tree = new Tree(TREE_DATA, {
-            activeColor: { type: 'named', name: 'cyan' },
-        });
+        this._tree = new Tree({ nodes: TREE_DATA }, { flexGrow: 1 });
         rightPanel.addChild(this._tree);
 
         this._treeIndicator = new Text('  → Navigate with ↑↓, toggle with Space', {
@@ -193,7 +191,7 @@ export class ComponentsTab extends Widget {
         palettePanel.addChild(new Text('🎛  CommandPalette', {
             height: 1, bold: true, fg: { type: 'named', name: 'yellow' },
         }));
-        palettePanel.addChild(new Divider({ color: { type: 'named', name: 'brightBlack' } }));
+        palettePanel.addChild(new Divider({ height: 1 }, { color: { type: 'named', name: 'brightBlack' } }));
 
         this._commandPalette = new CommandPalette(
             { commands: PALETTE_COMMANDS, placeholder: 'Search commands...' },
@@ -277,10 +275,10 @@ export class ComponentsTab extends Widget {
                 }
                 break;
             case 'tree':
-                if (key === 'up') this._tree.selectPrev();
-                else if (key === 'down') this._tree.selectNext();
-                else if (key === 'left' || key === 'right' || key === 'space') this._tree.toggleExpand();
-                else if (key === 'enter') this._tree.confirm();
+                if (key === 'up') this._tree.movePrev();
+                else if (key === 'down') this._tree.moveNext();
+                else if (key === 'left' || key === 'right' || key === 'space') this._tree.toggle();
+                else if (key === 'enter') this._tree.handleKey('enter');
                 break;
             case 'commandpalette':
                 if (key === 'up' && this._paletteIndex > 0) {

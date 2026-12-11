@@ -2,8 +2,7 @@
 // DevTools Tab — Perf metrics, widget tree inspector
 // ─────────────────────────────────────────────────────
 
-import { Widget, Box, Text, ProgressBar } from '@termuijs/widgets';
-import { Divider } from '@termuijs/ui';
+import { Widget, Box, Text, ProgressBar, Divider } from '@termuijs/widgets';
 import { DevTools } from '@termuijs/dev-server';
 import type { Screen } from '@termuijs/core';
 
@@ -31,7 +30,7 @@ export class DevToolsTab extends Widget {
         // ── Left: Performance metrics ──
         const perfPanel = new Box({ border: 'round', borderColor: { type: 'named', name: 'red' }, flexGrow: 1, padding: 1, flexDirection: 'column', gap: 0 });
         perfPanel.addChild(new Text('⚡ Performance', { height: 1, bold: true, fg: { type: 'named', name: 'red' } }));
-        perfPanel.addChild(new Divider({ color: { type: 'named', name: 'brightBlack' } }));
+        perfPanel.addChild(new Divider({ height: 1 }, { color: { type: 'named', name: 'brightBlack' } }));
 
         this._renderTimeText = new Text('  Render:  0.0ms', { height: 1, fg: { type: 'named', name: 'green' } });
         this._fpsText = new Text('  FPS:     0', { height: 1, fg: { type: 'named', name: 'cyan' } });
@@ -55,7 +54,7 @@ export class DevToolsTab extends Widget {
         // ── Right: Event log ──
         const eventPanel = new Box({ border: 'single', borderColor: { type: 'named', name: 'blue' }, flexGrow: 1, padding: 1, flexDirection: 'column' });
         eventPanel.addChild(new Text('📋 Event Log', { height: 1, bold: true, fg: { type: 'named', name: 'blue' } }));
-        eventPanel.addChild(new Divider({ color: { type: 'named', name: 'brightBlack' } }));
+        eventPanel.addChild(new Divider({ height: 1 }, { color: { type: 'named', name: 'brightBlack' } }));
 
         for (let i = 0; i < 12; i++) {
             const t = new Text('', { height: 1, fg: { type: 'named', name: 'brightBlack' }, dim: true });
