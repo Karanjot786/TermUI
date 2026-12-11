@@ -35,6 +35,8 @@ describe('Select through the App key dispatch path', () => {
         expect(select.isOpen).toBe(true);
         stdin.emit('data', Buffer.from('\x1b[B')); // down: moves to B
         stdin.emit('data', Buffer.from('\r')); // enter: confirms
+        // The input parser may briefly buffer keys before emitting them.
+        await new Promise(r => setTimeout(r, 30));
         expect(onSelect).toHaveBeenCalledWith({ label: 'B', value: 'b' }, 1);
         expect(select.isOpen).toBe(false);
 
