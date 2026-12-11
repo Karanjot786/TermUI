@@ -4,9 +4,9 @@ All notable changes to TermUI are documented here. The format is based on [Keep 
 
 ---
 
-## [Unreleased]
+## [0.3.0] - 2026-12-11
 
-Planned for 0.3.0. See the [migration guide](./docs/migration-0.3.md) for every removal and its replacement.
+Partial repaints, the native engine on by default, a layout fix for apps that rendered blank, and a cleanup of unused components. See the [migration guide](./docs/migration-0.3.md) for every removal and its replacement.
 
 ### Breaking
 
@@ -21,6 +21,9 @@ Planned for 0.3.0. See the [migration guide](./docs/migration-0.3.md) for every 
 
 ### Performance
 
+- core: partial repaints. A frame repaints only the regions of widgets that changed, not the whole tree. It falls back to a full repaint whenever it can't prove the result is identical (layout moved, resize, overlays, backdrop dimming, `overflow: visible`, more than 16 dirty regions). A 155-widget tree: 1137 to 666 ms CPU over 300 updates; layout plus paint per update 0.8-14 ms to 35-160 µs.
+- core: layout is faster. Percentage sizes are parsed once and cached, and the layout pass no longer allocates edge objects it doesn't use. Layout benchmark vs 0.2.0: 10 nodes +10%, 50 to 500 nodes 3-4x.
+- create-termui-app: new apps list `@termuijs/engine` in `optionalDependencies`, so they get the native renderer.
 - core: `App` uses the native render engine by default when `@termuijs/engine` is installed. Core does not depend on it (optional peer dependency). Without it, with no binary for the platform, or with `TERMUI_NATIVE=0`, rendering stays on TypeScript. On real apps (120x40) it is as fast or faster per frame and writes fewer bytes: scrolling a log view 2955 to 131 bytes/frame and 1.11 to 0.68 ms CPU, list scrolling 363 to 151 bytes, a dashboard 1713 to 1393 bytes. Loading it adds about 2 ms to `new App()`. See [docs/performance.md](./docs/performance.md#native-engine).
 - core: `loadNativeEngine()` returns the engine `App` would use, or null.
 - New benchmark: `bun run bench:engine` drives real `App` + widget scenarios (list and log scrolling, dashboard, typing through stdin, resize) on both renderers.
@@ -31,6 +34,15 @@ Planned for 0.3.0. See the [migration guide](./docs/migration-0.3.md) for every 
 - core: flex layout sizes children to their content. A child with no explicit width (in a row) or height (in a column) and no `flexGrow` now gets its content size: the sum or max of its children plus padding, border and gaps, and `Text` reports its widest line and wrapped line count. It used to get size 0, so `render(<Box flexDirection="column"><Text>hello</Text></Box>)` from `@termuijs/jsx` showed a blank screen. Children with `flexGrow` still share the free space from 0 (like CSS `flex: 1`), and the cross axis still stretches. Widgets can report their own size by overriding `Widget.measureContent()`.
 - testing: `render()` uses the real layout engine and `Widget.render()` under the same root as `@termuijs/jsx` `render()`. Its old test-only layout split the screen equally between children and hid the blank-screen bug above. It also never drew borders. Tests that relied on an empty element getting screen space now need an explicit size or `flexGrow`.
 - widgets: `Card` draws its title after its border. The border used to overwrite the title, so it never showed.
+- Stale screens: widgets that changed without `markDirty()` now repaint (Spinner, Stopwatch, focus changes, Tabs/Modal/Popover/AppShell content, PathInput, Wizard, StreamingText). Overlay layers repaint when added, removed or hidden (`layer.visible` is observed). `useElementSize` follows the widget's size (new `'resize'` widget event). Calendar's "today" rolls over at midnight. `ListState`/`TableState` notify their List/Table. `NotificationStore.reset()` notifies subscribers.
+- Input: typing a space reaches every text input (`TextInput`, `PasswordInput`, `SearchInput`, `TagInput`, `MaskedInput`, `Combobox`, `Form`, ...). New `printableChar(event)` helper in core. `@termuijs/testing` sends space as key `'space'`, like a real terminal.
+- core: color strings (`{ fg: 'cyan' }`) no longer crash rendering, and malformed colors render instead of throwing. Truncated `38;5` / `48;5` SGR no longer turns on blink.
+- tss: OSC color reply regex no longer throws; 2-digit OSC 11 replies are scaled (light backgrounds were detected as dark); `detectTerminalBackground()` resolves `'unknown'` when raw mode fails; `*` selector parses; chained `var()` variables resolve.
+- ui: `Form` no longer draws a focus ring over its labels. `SortPrompt` consumes the keys it handles (#3048). `MaskedInput` cursor stays in place when editing mid-mask (#2736).
+- jsx: nested `<Text>` inside `<Text>` renders its text instead of `[object Object]`.
+- data: `usePolling` doesn't fetch while paused (#3761); `useMutation` ignores stale concurrent responses (#3756); `useSSE` uses the latest `parse` and resets on URL change (#3757, #3758); `useWebSocket`, `useFetch`, `useInfiniteQuery`, `useHttpHealth` and `useFileWatch` clear stale state when their input changes (#3759, #3762); `http.ping` records failed requests (#3760); `ps` errors no longer print over the UI on macOS.
+- cli: Windows backslashes are normalized in registry paths (#3086). adapters: `PullRequest` has the missing GitHub fields (#3168); execa is a type-only import (#3764). dev-server: `ErrorOverlay` clamps writes on narrow terminals (#2839).
+- Examples: json-explorer is a workspace package and uses the real APIs; showcase has its tsconfig; cli-wrapper-live shows its status.
 
 ### Correction to 0.2.0
 

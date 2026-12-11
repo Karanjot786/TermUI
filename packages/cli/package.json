@@ -1,6 +1,6 @@
 {
   "name": "termuijs",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Add TermUI components to your project — npx termuijs add <name>",
   "homepage": "https://www.termui.io",
   "repository": { "type": "git", "url": "https://github.com/Karanjot786/TermUI" },
