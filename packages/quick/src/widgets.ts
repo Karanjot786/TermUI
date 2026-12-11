@@ -41,7 +41,7 @@ import type { ToolCallOptions, ToolCallStatus } from '@termuijs/widgets';
 import type { Command, CommandPaletteOptions } from '@termuijs/widgets';
 import type { ProgressItem, MultiProgressOptions } from '@termuijs/widgets';
 import type { Reactive } from './reactive.js';
-import { resolve } from './reactive.js';
+import { resolve, setReactive } from './reactive.js';
 
 // ── Text ──
 
@@ -64,7 +64,7 @@ export function text(content: string | Reactive<string>, opts: QuickTextOptions 
     const resolved = typeof content === 'function' ? resolve(content) : content;
     const t = new Text(resolved, style, { align: opts.align });
     if (typeof content === 'function') {
-        (t as any).__reactiveContent = content; // as any: Widget base has no reactive slot; patched at runtime
+        setReactive(t, 'content', content);
     }
     return t;
 }
@@ -81,7 +81,7 @@ export function gauge(label: string, value: Reactive<number>, opts: QuickGaugeOp
         showLabel: true,
     });
     g.setValue(resolve(value));
-    (g as any).__reactiveValue = value; // as any: Widget base has no reactive slot; patched at runtime
+    setReactive(g, 'value', value);
     return g;
 }
 
@@ -106,7 +106,7 @@ export function table(
         padding: 1,
     }, { stripe: true });
 
-    (t as any).__reactiveData = data; // as any: Widget base has no reactive slot; patched at runtime
+    setReactive(t, 'data', data);
     (t as any).__tableTitle = title; // as any: Widget base has no reactive slot; patched at runtime
     return t;
 }
@@ -133,7 +133,7 @@ export function list(items: Reactive<string[]>, opts: QuickListOptions = {}): Wi
         onSelectCb,
     );
 
-    (l as any).__reactiveItems = items; // as any: Widget base has no reactive slot; patched at runtime
+    setReactive(l, 'items', items);
     return l;
 }
 
@@ -163,7 +163,7 @@ export function sparkline(label: string, data: Reactive<number[]>, opts: QuickSp
         color: opts.color ?? { type: 'named', name: 'cyan' },
     });
     s.setData(resolve(data));
-    (s as any).__reactiveData = data; // as any: Widget base has no reactive slot; patched at runtime
+    setReactive(s, 'data', data);
     return s;
 }
 
@@ -179,7 +179,7 @@ export function status(label: string, isUp: Reactive<boolean>, opts: QuickStatus
         upColor: opts.upColor ?? { type: 'named', name: 'green' },
         downColor: opts.downColor ?? { type: 'named', name: 'red' },
     });
-    (s as any).__reactiveStatus = isUp; // as any: Widget base has no reactive slot; patched at runtime
+    setReactive(s, 'status', isUp);
     return s;
 }
 
@@ -195,7 +195,7 @@ export function logView(lines: Reactive<string[]>, opts: QuickLogViewOptions = {
         { highlight: opts.highlight, autoScroll: true },
     );
     lv.setLines(resolve(lines));
-    (lv as any).__reactiveLines = lines; // as any: Widget base has no reactive slot; patched at runtime
+    setReactive(lv, 'lines', lines);
     return lv;
 }
 
@@ -218,7 +218,7 @@ export function tree(data: TreeNode[], opts: QuickTreeOptions = {}): Widget {
         borderColor: { type: 'named', name: 'brightBlack' },
         padding: 1,
     });
-    (t as any).__reactiveTreeNodes = null; // as any: Widget base has no reactive slot; patched at runtime
+    setReactive(t, 'treeNodes', null);
     return t;
 }
 
@@ -264,7 +264,7 @@ export interface QuickBarChartOptions extends BarChartOptions {}
 export function barChart(data: Reactive<BarGroup[]>, opts: QuickBarChartOptions = {}): Widget {
     const resolved = resolve(data);
     const bc = new BarChartWidget(resolved, { flexGrow: 1 }, opts);
-    (bc as any).__reactiveBarData = data; // as any: Widget base has no reactive slot; patched at runtime
+    setReactive(bc, 'barData', data);
     return bc;
 }
 
@@ -285,7 +285,7 @@ export function progressBar(value: Reactive<number>, opts: QuickProgressBarOptio
             showLabel: opts.showLabel ?? true,
         },
     );
-    (pb as any).__reactiveValue = value; // as any: Widget base has no reactive slot; patched at runtime
+    setReactive(pb, 'value', value);
     return pb;
 }
 
@@ -383,7 +383,7 @@ export function multiProgress(
     const initialItems = resolve(items);
     const mp = new MultiProgressWidget({ items: initialItems, ...opts }, { flexGrow: 1 });
     if (typeof items === 'function') {
-        (mp as any).__reactiveMultiItems = items; // as any: Widget base has no reactive slot; patched at runtime
+        setReactive(mp, 'multiItems', items);
     }
     return mp;
 }
@@ -400,17 +400,21 @@ export interface QuickTabsOptions {
 /** Tabbed container. `tabs` is a list of [label, content] pairs. */
 export function tabs(items: Array<[string, Widget]>, opts?: QuickTabsOptions): Widget {
     const formattedTabs = items.map(([label, content]) => ({ label, content }));
-    const t = new Tabs(formattedTabs, {
-        activeIndex: opts?.active ?? 0,
-        active: opts?.active ?? 0
-    } as any); // as any: Tabs constructor options not exported from @termuijs/ui
+    const t = new Tabs(formattedTabs);
+
+    // Apply the initial tab before wiring onChange so setup does not fire it.
+    if (opts?.active) t.selectTab(opts.active);
 
     if (opts?.onChange) {
-        if (typeof (t as any).on === 'function') { // as any: Tabs constructor options not exported from @termuijs/ui
-            (t as any).on('change', opts.onChange); // as any: Tabs constructor options not exported from @termuijs/ui
-        } else {
-            (t as any).onChange = opts.onChange; // as any: Tabs constructor options not exported from @termuijs/ui
-        }
+        const onChange = opts.onChange;
+        const select = t.selectTab.bind(t);
+        // Tabs has no change event: wrap selectTab (used by key handling,
+        // nextTab and prevTab) to report real index changes.
+        t.selectTab = (i: number): void => {
+            const before = t.activeIndex;
+            select(i);
+            if (t.activeIndex !== before) onChange(t.activeIndex);
+        };
     }
 
     return t;

@@ -5,7 +5,7 @@
 import { Box, Text, Widget } from '@termuijs/widgets';
 import type { Style } from '@termuijs/core';
 import type { Reactive } from './reactive.js';
-import { resolve, isReactive } from './reactive.js';
+import { resolve, isReactive, setReactive } from './reactive.js';
 
 /** Anything that can go into a layout slot */
 export type LayoutChild = Widget | string | Reactive<string>;
@@ -23,7 +23,7 @@ export function toWidget(child: LayoutChild, style: Partial<Style> = {}): Widget
     }
     // Reactive function — create text, will be updated by refresh
     const text = new Text(resolve(child as Reactive<string>), { height: 1, ...style });
-    (text as any).__reactiveContent = child;
+    setReactive(text, 'content', child);
     return text;
 }
 

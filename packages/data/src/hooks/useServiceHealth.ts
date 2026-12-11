@@ -11,7 +11,7 @@ export interface UseServiceHealthResult {
 /**
  * useServiceHealth — reactive service/supervisor health hook.
  *
- * Polls `services.list(names)` on the given interval and exposes
+ * Polls `services.listAsync(names)` (non-blocking; only the initial value is read synchronously) on the given interval and exposes
  * the result reactively. Cleans up timers on unmount.
  *
  * @param names - Array of service names to monitor.
@@ -28,7 +28,7 @@ export function useServiceHealth(names: string[], intervalMs = 5000): UseService
 
         const update = async () => {
             try {
-                const result = services.list(names);
+                const result = await services.listAsync(names);
                 if (isMounted) {
                     setData(result);
                     setError(null);

@@ -41,6 +41,23 @@ describe('shallowEqual', () => {
 });
 
 describe('memo', () => {
+    it('re-renders when the fiber is dirty even if props are equal', () => {
+        const component = vi.fn((props: { label: string }) => `text:${props.label}` as unknown as VNode);
+        const Memoized = memo(component);
+        const fiber = createFiber();
+
+        setCurrentFiber(fiber);
+        Memoized({ label: 'a' });
+        fiber.isDirty = false;
+        Memoized({ label: 'a' });
+        expect(component).toHaveBeenCalledTimes(1);
+        fiber.isDirty = true; // own useState / useContext update
+        Memoized({ label: 'a' });
+        clearCurrentFiber();
+
+        expect(component).toHaveBeenCalledTimes(2);
+    });
+
     it('calls the component on first render', () => {
         const component = vi.fn((props: { label: string }) => `text:${props.label}` as unknown as VNode);
         const Memoized = memo(component);
@@ -56,6 +73,7 @@ describe('memo', () => {
 
         setCurrentFiber(fiber);
         const result1 = Memoized({ label: 'hello' });
+        fiber.isDirty = false; // reconciler clears this after a render
         const result2 = Memoized({ label: 'hello' });
         clearCurrentFiber();
 
@@ -80,6 +98,7 @@ describe('memo', () => {
 
         setCurrentFiber(fiber);
         Memoized({ id: 1, label: 'hello' });
+        fiber.isDirty = false;
         Memoized({ id: 1, label: 'changed' }); // same id, different label
         clearCurrentFiber();
 
@@ -112,6 +131,7 @@ describe('memo', () => {
 
         setCurrentFiber(fiber);
         const result1 = MemoLabel({ text: 'same' });
+        fiber.isDirty = false;
         const result2 = MemoLabel({ text: 'same' });
         clearCurrentFiber();
 
@@ -131,6 +151,7 @@ describe('memo', () => {
 
         setCurrentFiber(fiberB);
         const resultB1 = MemoLabel({ text: 'second' });
+        fiberB.isDirty = false;
         clearCurrentFiber();
 
         setCurrentFiber(fiberA);

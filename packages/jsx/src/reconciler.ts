@@ -479,10 +479,11 @@ function renderComponent(
             destroyFiber(fiber);
             const savedParent = _parentFiber;
             _parentFiber = boundary;
-            const fallbackVNode = boundary.errorFallback(error);
-            const widget = reconcile(fallbackVNode);
-            _parentFiber = savedParent;
-            return widget;
+            try {
+                return reconcile(boundary.errorFallback(error));
+            } finally {
+                _parentFiber = savedParent;
+            }
         }
         // No boundary found — destroy fiber and show default error widget
         destroyFiber(fiber);
@@ -512,8 +513,16 @@ function renderComponent(
         return vnode;
     }
 
-    // Reconcile the returned VNode into a real widget
-    const widget = reconcile(vnode);
+    // Reconcile the returned VNode into a real widget. If a nested reconcile throws
+    // (a Suspense promise or an error), restore the parent so the catcher renders its
+    // fallback under the right fiber.
+    let widget: Widget;
+    try {
+        widget = reconcile(vnode);
+    } catch (err) {
+        _parentFiber = prevParent;
+        throw err;
+    }
 
     // Handle ref from component props — set ref.current to the rendered widget
     const refFromProps = (props as Record<string, any>)?.ref;
@@ -612,9 +621,11 @@ export function reRenderComponent(instance: ComponentInstance): Widget {
             invalidateLayout(instance.widget.getLayoutNode());
             const savedParent = _parentFiber;
             _parentFiber = boundary;
-            const widget = reconcile(boundary.errorFallback(err));
-            _parentFiber = savedParent;
-            return widget;
+            try {
+                return reconcile(boundary.errorFallback(err));
+            } finally {
+                _parentFiber = savedParent;
+            }
         }
         // No error boundary found — destroy fiber and prune old widget
         destroyFiber(fiber);
@@ -658,8 +669,12 @@ export function reRenderComponent(instance: ComponentInstance): Widget {
     // Push fiber as parent so child components maintain their parent reference
     // for context lookups and error boundary traversal during re-renders.
     _parentFiber = fiber;
-    const newWidget = reconcile(vnode);
-    _parentFiber = prevParent;
+    let newWidget: Widget;
+    try {
+        newWidget = reconcile(vnode);
+    } finally {
+        _parentFiber = prevParent;
+    }
 
     // Destroy child fibers not visited during this render
     cleanupStaleChildFibers(fiber);

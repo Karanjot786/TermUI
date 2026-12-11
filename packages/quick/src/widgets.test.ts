@@ -89,18 +89,24 @@ describe('quick – tabs builder', () => {
         expect(w).toBeInstanceOf(Widget);
     });
 
-    it('forwards active and onChange', async () => {
+    it('honors the initial active tab', async () => {
         const { tabs } = await import('./widgets.js');
-        const w1 = new Widget();
-        const onChangeMock = vi.fn();
-        
-        const w = tabs([['One', w1], ['Two', w1]], { active: 1, onChange: onChangeMock }) as any;
-        
-        try { if (typeof w.emit === 'function') w.emit('change', 1); } catch(e) {}
-        try { if (typeof w.onChange === 'function') w.onChange(1); } catch(e) {}
-        try { if (typeof w._onChange === 'function') w._onChange(1); } catch(e) {}
-        
-        expect(onChangeMock).toHaveBeenCalled();
+        const w = tabs([['One', new Widget()], ['Two', new Widget()]], { active: 1 }) as any;
+        expect(w.activeIndex).toBe(1);
+    });
+
+    it('fires onChange when the active tab changes (not on setup)', async () => {
+        const { tabs } = await import('./widgets.js');
+        const onChange = vi.fn();
+        const w = tabs([['One', new Widget()], ['Two', new Widget()], ['Three', new Widget()]], { active: 1, onChange }) as any;
+        expect(onChange).not.toHaveBeenCalled();
+
+        w.nextTab();
+        expect(onChange).toHaveBeenLastCalledWith(2);
+        w.selectTab(0);
+        expect(onChange).toHaveBeenLastCalledWith(0);
+        w.selectTab(0); // no change
+        expect(onChange).toHaveBeenCalledTimes(2);
     });
 });
 

@@ -966,3 +966,26 @@ describe('persist – symlink resolution', () => {
     });
 })
 
+
+describe('batch: pending-state visibility and isolated rollback', () => {
+    it('getState() right after batch() returns the new value', () => {
+        const store = createStore({ n: 0 });
+        batch(() => { store.setState({ n: 1 }); });
+        expect(store.getState().n).toBe(1);
+    });
+
+    it('a later throwing batch does not roll back an earlier completed batch', async () => {
+        const a = createStore({ n: 0 });
+        const b = createStore({ m: 0 });
+        batch(() => { a.setState({ n: 1 }); });
+        expect(() => batch(() => {
+            b.setState({ m: 9 });
+            a.setState({ n: 2 });
+            throw new Error('boom');
+        })).toThrow('boom');
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(a.getState().n).toBe(1);
+        expect(b.getState().m).toBe(0);
+    });
+});

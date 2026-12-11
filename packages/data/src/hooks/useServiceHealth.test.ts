@@ -22,10 +22,12 @@ vi.mock('@termuijs/jsx', () => ({
 }));
 
 const mockServicesList = vi.fn();
+const mockServicesListAsync = vi.fn();
 
 vi.mock('../services.js', () => ({
     services: {
         list: (...args: any[]) => mockServicesList(...args),
+        listAsync: (...args: any[]) => mockServicesListAsync(...args),
     },
 }));
 
@@ -37,6 +39,9 @@ describe('useServiceHealth', () => {
         stateCallCount = 0;
         effectCb = null;
         vi.useFakeTimers();
+        mockServicesListAsync.mockResolvedValue([
+            { name: 'nginx', active: true, status: 'running', uptime: '3d', uptimeSeconds: 259200, restarts: 0, cpu: 2.5, mem: 3.1, pid: 1234, description: 'nginx web server' },
+        ]);
         mockServicesList.mockReturnValue([
             { name: 'nginx', active: true, status: 'running', uptime: '3d', uptimeSeconds: 259200, restarts: 0, cpu: 2.5, mem: 3.1, pid: 1234, description: 'nginx web server' },
         ]);
@@ -57,7 +62,7 @@ describe('useServiceHealth', () => {
         expect(loading).toBe(false);
     });
 
-    it('polls and updates data via setInterval', () => {
+    it('polls via the non-blocking listAsync, not the blocking list', async () => {
         useServiceHealth(['nginx'], 5000);
 
         // Execute the effect to start the interval
@@ -70,12 +75,15 @@ describe('useServiceHealth', () => {
             { name: 'nginx', active: false, status: 'stopped', uptime: '0s', uptimeSeconds: 0, restarts: 1, cpu: 0, mem: 0, pid: 0, description: 'nginx web server' },
         ];
         mockServicesList.mockReturnValue(updatedData);
+        mockServicesListAsync.mockResolvedValue(updatedData);
+        mockServicesList.mockClear();
 
         // Advance time to trigger the interval
-        vi.advanceTimersByTime(5000);
+        await vi.advanceTimersByTimeAsync(5000);
 
-        // The data should have been updated from the polling
-        expect(mockServicesList).toHaveBeenCalledWith(['nginx']);
+        // Polling goes through listAsync; the blocking list() is only used for the initial value
+        expect(mockServicesListAsync).toHaveBeenCalledWith(['nginx']);
+        expect(mockServicesList).not.toHaveBeenCalled();
     });
 
     it('cleans up interval on unmount', () => {

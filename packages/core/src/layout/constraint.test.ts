@@ -49,6 +49,19 @@ describe('Constraint Layout', () => {
     });
 });
 
+describe('Constraint.Max', () => {
+    it('takes up to its limit and leaves the rest to Fill', () => {
+        const result = resolveConstraints(100, [Constraint.Max(30), Constraint.Fill()]);
+        expect(result[0].size).toBe(30);
+        expect(result[1].size).toBe(70);
+    });
+
+    it('is clamped to the available space', () => {
+        const result = resolveConstraints(20, [Constraint.Max(30)]);
+        expect(result[0].size).toBe(20);
+    });
+});
+
 describe('Topological Layout Solver', () => {
     it('resolves Dim before Pos when there is a dependency', () => {
         const node: ResolvableNode = {
