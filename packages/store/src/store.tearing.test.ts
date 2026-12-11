@@ -31,7 +31,7 @@ describe('useStore tearing protection', () => {
 
         // Mock useRef to act like a real ref (returning a new object each time isn't quite right for multiple renders, but fine for a single render test)
         let refCalls = 0;
-        let refs = [{}, {}];
+        let refs = [{}, {}, {}];
         mockUseRef.mockImplementation((initial) => {
             const ref = refs[refCalls++];
             (ref as any).current = initial;
@@ -55,5 +55,34 @@ describe('useStore tearing protection', () => {
 
         // 4. Assert: the effect MUST have detected the mismatch and called setSelectedState(99)
         expect(setSelectedState).toHaveBeenCalledWith(99);
+    });
+});
+
+describe('useStore selector identity', () => {
+    it('recomputes when the selector function changes between renders', () => {
+        const useStore = createStore({ a: 1, b: 2 });
+        // Minimal per-component hook runtime: slots persist across renders.
+        const slots: any[] = [];
+        let i = 0;
+        const rerenders = vi.fn();
+        (globalThis as any).__termuijs_hooks = {
+            useState: (init: any) => {
+                const idx = i++;
+                if (!(idx in slots)) slots[idx] = typeof init === 'function' ? init() : init;
+                return [slots[idx], (v: any) => { slots[idx] = v; rerenders(); }];
+            },
+            useRef: (init: any) => {
+                const idx = i++;
+                if (!(idx in slots)) slots[idx] = { current: init };
+                return slots[idx];
+            },
+            useEffect: () => {},
+        };
+        const render = (sel: (s: any) => number) => { i = 0; return useStore(sel); };
+
+        expect(render((s) => s.a)).toBe(1);
+        // Same store state, different selector: must not return the stale value.
+        expect(render((s) => s.b)).toBe(2);
+        (globalThis as any).__termuijs_hooks = { useState: mockUseState, useEffect: mockUseEffect, useRef: mockUseRef };
     });
 });
