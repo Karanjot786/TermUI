@@ -1,5 +1,6 @@
 // Resource benchmark runner. Each scenario runs in a fresh child process (child.ts).
-// Usage: bun bench/resource/run.ts [--quick] [--soak=<sec>] [--only=idle,soak] [--out=<file>]
+// Usage: bun bench/resource/run.ts [--quick] [--check] [--soak=<sec>] [--only=idle,soak] [--out=<file>]
+// --check: run idle, jsx-typing, counter-tick, startup only and exit 1 if a budget is exceeded.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const root = join(here, '../..');
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1];
-const quick = process.argv.includes('--quick');
+const check = process.argv.includes('--check');
+const quick = process.argv.includes('--quick') || check;
 const soakSec = Number(arg('soak') ?? (quick ? 10 : 60));
-const only = arg('only')?.split(',');
+const only = arg('only')?.split(',') ?? (check ? ['idle', 'jsx-typing', 'counter-tick', 'startup'] : undefined);
 const want = (s: string) => !only || only.some((o) => s.startsWith(o));
 
 function run(scenario: string): Record<string, any> {
@@ -112,3 +114,21 @@ for (const [p, d] of Object.entries<any>(R['dist'])) add('dist', p, `${kb(d.byte
 const w = [0, 1, 2].map((c) => Math.max(...rows.map((r) => r[c]!.length)));
 for (const r of rows) console.log(r.map((x, c) => x.padEnd(w[c]!)).join('  '));
 console.log(`\nwrote ${outFile}`);
+
+// ── budget gate (--check). Limits have headroom for noisy shared CI runners; see README. ──
+if (check) {
+    const budgets: Array<[string, number, number, string]> = [
+        ['idle total wakeups/s', R['idle'].totalWakeupsPerSec, 2, 'idle.totalWakeupsPerSec'],
+        ['jsx-typing bytes/update p50', R['jsx-typing'].bytesPerStepP50, 200, 'jsx-typing.bytesPerStepP50'],
+        ['counter-tick bytes/update p50', R['counter-tick'].bytesPerStepP50, 200, 'counter-tick.bytesPerStepP50'],
+        ['startup first frame ms', R['startup'].processStartToFirstFrameMs, 150, 'startup.processStartToFirstFrameMs'],
+    ];
+    let failed = false;
+    console.log('\nresource budgets:');
+    for (const [name, value, max] of budgets) {
+        const ok = typeof value === 'number' && value <= max;
+        if (!ok) failed = true;
+        console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}: ${value} (max ${max})`);
+    }
+    if (failed) { console.error('resource budget exceeded'); process.exit(1); }
+}
