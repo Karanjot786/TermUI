@@ -46,6 +46,14 @@ describe('writeComponentFiles', () => {
         expect(written).toEqual([target]);
     });
 
+    it('strips registry prefixes written with Windows backslashes', () => {
+        const root = mkdtempSync(join(tmpdir(), 'tcli-'));
+        const plan = planComponentFiles(root, 'spinner',
+            [{ path: 'registry\\components\\spinner\\lib\\util.ts', content: 'x' }]);
+
+        expect(plan).toEqual([{ path: join(root, 'spinner', 'lib', 'util.ts'), action: 'create' }]);
+    });
+
     it('rejects a file path that escapes the destination root', () => {
         const root = mkdtempSync(join(tmpdir(), 'tcli-'));
         expect(() => writeComponentFiles(root, 'spinner',
