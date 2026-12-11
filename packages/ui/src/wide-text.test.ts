@@ -1,8 +1,6 @@
 // Wide / combining text must be measured in terminal columns, not code units.
 import { describe, it, expect, vi } from 'vitest';
 import { Screen, stringWidth } from '@termuijs/core';
-import { CommandPalette } from './CommandPalette.js';
-import { Divider } from './Divider.js';
 import { EditablePrompt } from './EditablePrompt.js';
 import { Form } from './Form.js';
 import { KeyboardShortcuts } from './KeyboardShortcuts.js';
@@ -20,11 +18,6 @@ function draw(widget: { updateRect(r: any): void; render(s: Screen): void }, w: 
 }
 
 describe('ui wide text stays within column budget', () => {
-    it('Divider title line is exactly the width', () => {
-        const writes = draw(new Divider({ title: WIDE }), 20, 1);
-        expect(stringWidth(writes[0].text)).toBe(20);
-    });
-
     it('Form label and value are clipped to the width', () => {
         const form = new Form([{ name: 'n', label: WIDE, placeholder: WIDE } as any]);
         for (const w of draw(form, 6, 4).filter(w => w.y < 2)) expect(w.x + stringWidth(w.text)).toBeLessThanOrEqual(6);
@@ -54,14 +47,5 @@ describe('ui wide text stays within column budget', () => {
         expect(second.x).toBe(stringWidth(`  ${WIDE}  `));
         const narrow = draw(new MenuBar([{ label: WIDE, items: [] }]), 6, 2);
         for (const w of narrow) expect(w.x + stringWidth(w.text)).toBeLessThanOrEqual(6);
-    });
-
-    it('CommandPalette rows stay inside the box', () => {
-        const cp = new CommandPalette([{ id: '1', label: WIDE + WIDE, shortcut: 'ctrl+k' }]);
-        cp.show();
-        for (const ch of WIDE) cp.insertChar(ch);
-        const writes = draw(cp, 30, 12);
-        expect(writes.length).toBeGreaterThan(0);
-        for (const w of writes) expect(w.x + stringWidth(w.text)).toBeLessThanOrEqual(30);
     });
 });

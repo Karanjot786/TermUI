@@ -23,12 +23,22 @@ export {
     ContextMenu,
 } from '@termuijs/widgets';
 
-// ── New components ──
-export { Slider, RangeInput } from './Slider.js';
-export type { SliderOptions, RangeInputOptions } from './Slider.js';
-export { Divider } from './Divider.js';
-export type { DividerOptions } from './Divider.js';
+// The ui package used to ship its own Slider, RangeInput, Divider, Tree and
+// CommandPalette. 0.3.0 removed those duplicates; the names now re-export the
+// canonical widgets so existing imports keep resolving. Constructors follow the
+// widgets API (see docs/migration-0.3.md).
+export { Slider, RangeInput, Divider, Tree, CommandPalette } from '@termuijs/widgets';
+export type {
+    SliderOptions,
+    RangeInputOptions,
+    DividerOptions,
+    TreeNode,
+    TreeOptions,
+    Command,
+    CommandPaletteOptions,
+} from '@termuijs/widgets';
 
+// ── Components ──
 
 export { Spacer } from './Spacer.js';
 
@@ -62,19 +72,11 @@ export type { LinearPromptOption, LinearPromptOptions } from './LinearPrompt.js'
 export { Pages } from './Pages.js';
 export type { Page, PagesOptions } from './Pages.js';
 
-export { ContentSwitcher } from './ContentSwitcher.js';
-
-export { SnippetPrompt } from './SnippetPrompt.js';
-export type { SnippetPromptOptions } from './SnippetPrompt.js';
-
 export { MultiSelect } from './MultiSelect.js';
 export type { MultiSelectOption, MultiSelectOptions } from './MultiSelect.js';
 
 export { Transfer } from './Transfer.js';
 export type { TransferItem, TransferOptions } from './Transfer.js';
-
-export { Tree } from './Tree.js';
-export type { TreeNode, TreeOptions } from './Tree.js';
 
 export { SortPrompt } from './SortPrompt.js';
 export type { SortPromptOptions } from './SortPrompt.js';
@@ -87,10 +89,6 @@ export type { ConfirmDialogOptions } from './ConfirmDialog.js';
 
 export { Form } from './Form.js';
 export type { FormField, FormOptions } from './Form.js';
-
-export { CommandPalette } from './CommandPalette.js';
-export type { Command, CommandPaletteOptions } from './CommandPalette.js';
-
 
 export { prompt, NonInteractiveError, select, textInput, numberInput, form } from './prompts.js';
 export type { TextPromptOptions, ConfirmPromptOptions, SelectPromptOptions } from './prompts.js';
@@ -148,8 +146,6 @@ export type { ScalePromptOptions } from './ScalePrompt.js';
 export { SegmentedControl } from './SegmentedControl.js';
 export type { SegmentedControlOptions } from './SegmentedControl.js';
 
-export { SearchableSelect } from './SearchableSelect.js';
-export type { SearchableSelectOption, SearchableSelectOptions } from './SearchableSelect.js';
 export { Autocomplete, type AutocompleteOptions } from './Autocomplete.js';
 export { Switch } from './Switch.js';
 export type { SwitchOptions } from './Switch.js';
@@ -162,18 +158,12 @@ export type {
     CheckboxGroupOptions,
 } from './CheckboxGroup.js';
 
-
 export { ButtonGroup } from './ButtonGroup.js';
 export type { ButtonGroupOptions, ButtonGroupItem } from './ButtonGroup.js';
 export { Wizard } from './Wizard.js';
 export type { WizardStep, WizardOptions } from './Wizard.js';
 export { MultilineTextInput } from './MultilineTextInput.js';
 export type { MultilineTextInputOptions } from './MultilineTextInput.js';
-export { BasicAuthPrompt } from './BasicAuthPrompt.js';
-export type { BasicAuthCredentials, BasicAuthPromptOptions } from './BasicAuthPrompt.js';
-
-export { TextArea } from './TextArea.js';
-export type { TextAreaOptions } from './TextArea.js';
 
 export { Stepper } from '@termuijs/widgets';
 export type { StepperOptions, StepperStep, StepStatus, StepperOrientation } from '@termuijs/widgets';
@@ -186,18 +176,11 @@ export type { Shortcut, ShortcutHelpOverlayProps } from './components/ShortcutHe
 export { RadioGroup } from './RadioGroup.js';
 export type { RadioGroupOption, RadioGroupOptions } from './RadioGroup.js';
 
-export { Rating } from './Rating.js';
-export type { RatingOptions } from './Rating.js';
 export { ThemeSwitcher } from './ThemeSwitcher.js';
 export type { ThemeSwitcherOptions } from './ThemeSwitcher.js';
 
 export { TreeSelect } from './TreeSelect.js';
 export type { TreeSelectNode, TreeSelectOptions } from './TreeSelect.js';
-export { EmailInput } from './EmailInput.js';
-export type { EmailInputOptions } from './EmailInput.js';
-
-export { QuizPrompt } from './QuizPrompt.js';
-export type { QuizPromptOptions, QuizQuestion, QuizResult } from './QuizPrompt.js';
 
 export { EditablePrompt } from './EditablePrompt.js';
 export type {
@@ -206,30 +189,14 @@ export type {
     EditablePromptOptions,
 } from './EditablePrompt.js';
 
-
-export { SurveyPrompt } from './SurveyPrompt.js';
-export type { SurveyPromptOptions, SurveyQuestion } from './SurveyPrompt.js';
-
-export { Breadcrumb } from './Breadcrumb.js';
-export type { BreadcrumbItem, BreadcrumbOptions } from './Breadcrumb.js';
-
-
-export { Disclosure } from './Disclosure.js';
-export type { DisclosureOptions } from './Disclosure.js';
-
 export { Listbar } from './Listbar.js';
 export type { ListbarOptions, ListbarItem } from './Listbar.js';
 
 export { validateInput } from './validation.js';
 export type { InputValidator } from './validation.js';
-export { Draggable, Droppable } from './components/DragAndDrop.js';
-export type { DraggableProps, DroppableProps } from './components/DragAndDrop.js';
 
 export { Popover } from './Popover.js';
 export type { PopoverOptions, PopoverPlacement } from './Popover.js';
-
-export { FormBuilder, useForm, FormContext } from './components/FormBuilder.js';
-export type { FormBuilderProps, FormContextValue } from './components/FormBuilder.js';
 
 export { SearchInput } from './SearchInput.js';
 export type { SearchInputOptions } from './SearchInput.js';
@@ -244,7 +211,4 @@ export type { TokenUsageOptions } from './TokenUsage.js';
 
 export { WelcomeScreen } from './WelcomeScreen.js';
 export type { WelcomeScreenOptions, KeymapHint } from './WelcomeScreen.js';
-
-export { SetupFlow } from './SetupFlow.js';
-export type { SetupFlowOptions, SetupStep } from './SetupFlow.js';
 

@@ -11,10 +11,21 @@ describe('extractDescription recovery', () => {
     expect(d).not.toBe('Markdown component');
     expect(d.length).toBeGreaterThan(10);
   });
-  it('binds a JSDoc to its real symbol, not a later export (QRCodePattern)', () => {
-    const src = readFileSync(join(PKG, 'widgets/src/display/QRCode.ts'), 'utf-8');
-    const d = extractDescription(src, 'QRCodePattern');
-    expect(d).not.toBe('QRCodePattern component');
+  it('binds a JSDoc to its real symbol, not a later export', () => {
+    // Shape of the old QRCode.ts: a documented class followed by an
+    // undocumented sibling export in the same file.
+    const src = [
+      'export interface PatternOptions { size?: number }',
+      '/**',
+      ' * Decorative pattern generator.',
+      ' */',
+      'export class Pattern {',
+      '    constructor(data: string) {}',
+      '}',
+      'export class Other extends Pattern {}',
+    ].join('\n');
+    expect(extractDescription(src, 'Pattern')).toBe('Decorative pattern generator');
+    expect(extractDescription(src, 'Other')).toBe('Other component');
   });
   it('recovers a top-of-file line comment (Carousel)', () => {
     const src = readFileSync(join(PKG, 'widgets/src/display/Carousel.ts'), 'utf-8');

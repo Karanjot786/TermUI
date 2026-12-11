@@ -4,6 +4,21 @@ All notable changes to TermUI are documented here. The format is based on [Keep 
 
 ---
 
+## [Unreleased]
+
+Planned for 0.3.0. See the [migration guide](./docs/migration-0.3.md) for every removal and its replacement.
+
+### Breaking
+
+- ui: removed the deprecated duplicates `Slider`, `RangeInput`, `Divider`, `Tree`, `CommandPalette` and `Breadcrumb`. The first five names now re-export the `@termuijs/widgets` classes; use `Breadcrumbs` from widgets for the last.
+- ui: removed unused components `TextArea`, `SearchableSelect`, `ContentSwitcher`, `SetupFlow`, `Disclosure`, `FormBuilder` (with `useForm`, `FormContext`), `Draggable`, `Droppable`, `QuizPrompt`, `SurveyPrompt`, `SnippetPrompt`, `BasicAuthPrompt`, `EmailInput` and `Rating`.
+- widgets: removed unused widgets `Canvas`, `Definition`, `LoggerPanel`, `NotificationBadge`, `PerformanceOverlay`, `Masonry`, `Workspace`, `QRCode`, `QRCodePattern`, `AspectRatio`, `BulletChart`, `CandlestickChart`, `GanttChart`, `Hexdump`, `Knob`, `Marquee`, `RadarChart`, `Watermark` and `WorldMap`.
+
+### Changed
+
+- Published size: `@termuijs/widgets` unpacked 3.38 MB to 3.0 MB (ESM bundle 464 KB to 418 KB). `@termuijs/ui` unpacked 2.1 MB to 1.6 MB (ESM bundle 301 KB to 234 KB).
+- The showcase example uses `Tree` and `Divider` from `@termuijs/widgets`.
+
 ## [0.2.0] - 2026-12-11
 
 Event-driven rendering, much lower idle and per-update cost, and a cleanup of unused API. See the [migration guide](./docs/migration-0.2.md) for the breaking changes.
