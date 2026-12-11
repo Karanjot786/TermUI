@@ -19,7 +19,7 @@ export interface Layer {
     zIndex: number;
     /** Cell grid (same dimensions as Screen) */
     cells: Cell[][];
-    /** Whether this layer is visible */
+    /** Whether this layer is visible. Changing it asks the owner for a frame (LayerManager.onDirty). */
     visible: boolean;
     /** Bounding box of cells written since last clear (null = nothing dirty) */
     dirtyRegion: Rect | null;
@@ -90,11 +90,20 @@ export class LayerManager {
             return this._layers.get(id)!;
         }
 
+        // Showing or hiding a layer needs a frame, so `visible` is an accessor
+        // that notifies onDirty when it changes.
+        let visible = true;
+        const notify = (): void => this.onDirty?.();
         const layer: Layer = {
             id,
             zIndex,
             cells: this._createGrid(),
-            visible: true,
+            get visible() { return visible; },
+            set visible(value: boolean) {
+                if (value === visible) return;
+                visible = value;
+                notify();
+            },
             dirtyRegion: null,
         };
 

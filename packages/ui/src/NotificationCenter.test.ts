@@ -90,7 +90,7 @@ describe('NotificationStore', () => {
     it('isolates notification snapshots between subscribers', () => {
         const observed: string[][] = [];
         store.subscribe((snapshot) => {
-            snapshot[0].message = 'Changed by first subscriber';
+            if (snapshot[0]) snapshot[0].message = 'Changed by first subscriber';
         });
         store.subscribe((snapshot) => {
             observed.push(snapshot.map((notification) => notification.message));
@@ -180,6 +180,14 @@ describe('NotificationStore', () => {
         expect(vi.getTimerCount()).toBe(0);
     });
 
+    it('reset() tells subscribers the list is now empty', () => {
+        store.push('Before reset');
+        const seen: number[] = [];
+        store.subscribe((ns) => seen.push(ns.length));
+        store.reset();
+        expect(seen).toEqual([0]);
+    });
+
     it('reset() clears pending auto-dismiss timers', () => {
         store.push('Before reset', 'warning', 1000);
 
@@ -258,10 +266,13 @@ describe('NotificationStore', () => {
 
         store.reset();
         expect(store.notifications).toEqual([]);
+        // Told once that the list is empty, then dropped.
+        expect(subscriber).toHaveBeenCalledTimes(2);
+        expect(subscriber).toHaveBeenLastCalledWith([]);
 
         store.push('After');
         expect(store.notifications.map((n) => n.message)).toEqual(['After']);
-        expect(subscriber).toHaveBeenCalledTimes(1);
+        expect(subscriber).toHaveBeenCalledTimes(2);
     });
 
     it('handles push, dismiss, and push sequences', () => {

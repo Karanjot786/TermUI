@@ -36,6 +36,8 @@ export class Calendar extends Widget {
     private _onSelect?: (date: Date) => void;
     private _onMonthChange?: (year: number, month: number) => void;
     focusable = true;
+    /** Fires at the next local midnight so the "today" highlight moves on. */
+    private _midnightTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(style: Partial<Style> = {}, opts: CalendarOptions = {}) {
         super(style);
@@ -59,6 +61,30 @@ export class Calendar extends Widget {
 
         this._onSelect = opts.onSelect;
         this._onMonthChange = opts.onMonthChange;
+    }
+
+    override mount(): void {
+        super.mount();
+        this._scheduleMidnight();
+    }
+
+    override unmount(): void {
+        if (this._midnightTimer) clearTimeout(this._midnightTimer);
+        this._midnightTimer = null;
+        super.unmount();
+    }
+
+    /** One timeout to the next local midnight (no polling); it repaints and re-arms itself. */
+    private _scheduleMidnight(): void {
+        if (this._midnightTimer) clearTimeout(this._midnightTimer);
+        const now = new Date();
+        const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        this._midnightTimer = setTimeout(() => {
+            this.markDirty();
+            this._scheduleMidnight();
+        }, next.getTime() - now.getTime());
+        // Don't keep the process alive just for the calendar.
+        this._midnightTimer.unref?.();
     }
 
     private _normalizeDate(d: Date): Date {

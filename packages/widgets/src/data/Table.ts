@@ -84,6 +84,7 @@ export class Table extends Widget {
     private _dragColIndex = -1;
     
     private _state?: TableState;
+    private _unsubState?: () => void;
     private _onStateChange?: (state: TableState) => void;
     private _selectedRow = 0;
     private _scrollOffset = 0;
@@ -127,6 +128,11 @@ export class Table extends Widget {
         this._resizable = options.resizable ?? false;
         this._state = state;
         this._onStateChange = onStateChange;
+        // Rows changed through the state's methods repaint this table.
+        this._unsubState = state?.subscribe?.(() => {
+            if (this._state && this._state.rows !== this._rows) this.setRows(this._state.rows);
+            else this.markDirty();
+        });
         this._tableOnSort = options.onSort;
 
         this.events.on('key', this._keyHandler);
@@ -195,6 +201,12 @@ export class Table extends Widget {
     }
 
     // ── External state sync ───────────────────────────
+
+    override destroy(): void {
+        this._unsubState?.();
+        this._unsubState = undefined;
+        super.destroy();
+    }
 
     private _pushState(): void {
         if (this._state) {

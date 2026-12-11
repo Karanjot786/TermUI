@@ -2,7 +2,7 @@
 // @termuijs/jsx — Tests for ErrorBoundary
 // ─────────────────────────────────────────────────────
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary, clearWidgetRenderError, hasWidgetRenderError } from './error-boundary.js';
 import { Fragment } from './vnode.js';
 import { Widget } from '@termuijs/widgets';
@@ -96,6 +96,13 @@ describe('clearWidgetRenderError utility', () => {
 
         expect(root._renderError).toBeNull();
         expect(hasWidgetRenderError(root)).toBeNull();
+    });
+
+    it('marks a cleared widget dirty so a partial repaint redraws it', () => {
+        const root = new MockWidget(new Error('boom'));
+        const markDirty = vi.spyOn(root, 'markDirty');
+        clearWidgetRenderError(root);
+        expect(markDirty).toHaveBeenCalled();
     });
 
     it('recursively clears render errors on nested children', () => {

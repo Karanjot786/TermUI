@@ -40,6 +40,8 @@ export interface WidgetEvents {
     blur: void;
     mount: void;
     unmount: void;
+    /** The widget's width or height changed (after layout or during a layout transition). */
+    resize: Rect;
 }
 
 export interface RenderStats {
@@ -444,6 +446,16 @@ export abstract class Widget {
     }
 
     private _applyRect(newRect: Rect): void {
+        const { width, height } = this._rect;
+        this._applyRectNow(newRect);
+        this._emitResize(width, height);
+    }
+
+    private _emitResize(width: number, height: number): void {
+        if (this._rect.width !== width || this._rect.height !== height) this.events.emit('resize', this._rect);
+    }
+
+    private _applyRectNow(newRect: Rect): void {
         if (this._rect.width === 0 && this._rect.height === 0) {
             // First render, do not animate
             this._rect = newRect;
@@ -489,8 +501,10 @@ export abstract class Widget {
         this._layoutCancel = animateRect(this._rect, newRect, {
             config,
             onFrame: (rect) => {
+                const { width, height } = this._rect;
                 this._rect = rect;
                 this.markDirty();
+                this._emitResize(width, height);
             },
             onComplete: () => {
                 this._layoutCancel = null;

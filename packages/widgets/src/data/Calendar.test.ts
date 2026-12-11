@@ -6,6 +6,29 @@ import { describe, it, expect, vi } from 'vitest';
 import { Screen, caps, createKeyEvent } from '@termuijs/core';
 import { Calendar } from './Calendar.js';
 
+describe('Calendar today at midnight', () => {
+    it('repaints once at the next midnight and stops when unmounted', () => {
+        vi.useFakeTimers();
+        try {
+            vi.setSystemTime(new Date(2026, 0, 1, 23, 59, 50));
+            const cal = new Calendar();
+            cal.mount();
+            cal.clearDirty();
+            vi.advanceTimersByTime(9_000);
+            expect(cal.isDirty).toBe(false); // no polling before midnight
+            vi.advanceTimersByTime(2_000);
+            expect(cal.isDirty).toBe(true);
+            cal.clearDirty();
+            cal.unmount();
+            vi.advanceTimersByTime(48 * 3600_000);
+            expect(cal.isDirty).toBe(false);
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
 // Helper to create KeyEvent objects for testing
 const key = (name: string) =>
     createKeyEvent({ key: name, raw: Buffer.alloc(0), ctrl: false, alt: false, shift: false });
