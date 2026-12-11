@@ -177,8 +177,11 @@ describe('EventEmitter', () => {
         const log: string[] = [];
 
         const onceHandler = vi.fn(() => { log.push('once'); });
+        let nested = false;
         const reentrant = vi.fn(() => {
             log.push('reenter');
+            if (nested) return;
+            nested = true;
             emitter.emit('message', 'inner');
         });
 
@@ -187,8 +190,21 @@ describe('EventEmitter', () => {
 
         emitter.emit('message', 'outer');
 
-        expect(log).toEqual(['reenter', 'once']);
+        expect(log).toEqual(['reenter', 'reenter', 'once']);
         expect(onceHandler).toHaveBeenCalledTimes(1);
+    });
+
+    it('delivers a nested emit of the same event from inside a handler', () => {
+        const emitter = new EventEmitter<TestEvents>();
+        const seen: string[] = [];
+        emitter.on('message', (msg) => {
+            seen.push(msg);
+            if (msg === 'outer') emitter.emit('message', 'inner');
+        });
+
+        emitter.emit('message', 'outer');
+
+        expect(seen).toEqual(['outer', 'inner']);
     });
 
     it('once handler registered during emit does not fire in current emit', () => {

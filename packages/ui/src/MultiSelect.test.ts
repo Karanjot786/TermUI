@@ -113,6 +113,13 @@ describe('MultiSelect — Multiple Selections', () => {
         expect(ms.selectedOptions).toEqual([OPTIONS[0], OPTIONS[1], OPTIONS[2]]);
     });
 
+    it('orders selectedOptions numerically past 10 items', () => {
+        const many = Array.from({ length: 12 }, (_, i) => ({ label: `o${i}`, value: String(i) }));
+        const ms = new MultiSelect(many);
+        for (let i = 0; i < 12; i++) { if (i === 2 || i === 10) ms.toggleCurrent(); ms.selectNext(); }
+        expect(ms.selectedOptions).toEqual([many[2], many[10]]);
+    });
+
     it('selection survives cursor movement', () => {
         const ms = new MultiSelect(OPTIONS);
         ms.toggleCurrent(); // check Red at 0
@@ -969,5 +976,21 @@ describe('MultiSelect — Regression Tests', () => {
         const screen2 = new Screen(20, 3);
         ms.render(screen2);
         expect(ms.selectedOptions).toEqual([OPTIONS[0]]);
+    });
+});
+
+describe('MultiSelect — scrolling', () => {
+    it('scrolls so the cursor stays visible when it moves past the viewport', () => {
+        const opts = Array.from({ length: 6 }, (_, i) => ({ label: `Item${i}`, value: `v${i}` }));
+        const ms = new MultiSelect(opts);
+        ms.updateRect({ x: 0, y: 0, width: 20, height: 3 });
+        for (let i = 0; i < 5; i++) ms.selectNext();
+        const screen = new Screen(20, 3);
+        const writeSpy = vi.spyOn(screen, 'writeString');
+        ms.render(screen);
+        const rows = writeSpy.mock.calls.map(c => String(c[2]));
+        expect(rows).toHaveLength(3);
+        expect(rows[2]).toContain('Item5');
+        expect(rows[0]).toContain('Item3');
     });
 });

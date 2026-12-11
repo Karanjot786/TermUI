@@ -4,6 +4,7 @@
 
 import { type Screen, type Style, type Color, caps, stringWidth, styleToCellAttrs } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { clipWidth } from '../text.js';
 
 export interface PlaceholderOptions {
     /** Fill character. Default: '░' with ASCII fallback '.' */
@@ -76,7 +77,7 @@ export class Placeholder extends Widget {
         if (width <= 2 || height <= 2 || this._label.length === 0) return;
 
         const innerWidth = width - 2;
-        const visibleLabel = this._label.slice(0, innerWidth);
+        const visibleLabel = clipWidth(this._label, innerWidth);
         const labelWidth = Math.min(stringWidth(visibleLabel), innerWidth);
         const labelX = x + 1 + Math.max(0, Math.floor((innerWidth - labelWidth) / 2));
         const labelY = y + Math.floor(height / 2);

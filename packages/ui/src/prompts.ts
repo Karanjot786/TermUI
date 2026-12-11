@@ -2,8 +2,10 @@
 // @termuijs/ui — Imperative Prompts
 // ─────────────────────────────────────────────────────
 
-import * as readline from 'node:readline';
-import { App, TermUIAbortError } from '@termuijs/core';
+import type * as ReadlineT from 'node:readline';
+import { App, TermUIAbortError, lazyBuiltin } from '@termuijs/core';
+
+const readline = lazyBuiltin<typeof ReadlineT>('node:readline');
 import { TextInput, Widget } from '@termuijs/widgets';
 import { Select, type SelectOption, type SelectOptions } from './Select.js';
 import { NumberInput, type NumberInputOptions } from './NumberInput.js';

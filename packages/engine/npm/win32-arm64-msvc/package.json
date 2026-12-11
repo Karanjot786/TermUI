@@ -1,0 +1,26 @@
+{
+  "name": "@termuijs/engine-win32-arm64-msvc",
+  "version": "0.1.7",
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "main": "termui-engine.win32-arm64-msvc.node",
+  "files": [
+    "termui-engine.win32-arm64-msvc.node"
+  ],
+  "description": "Prebuilt native binary for @termuijs/engine",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Karanjot786/TermUI"
+  }
+}

@@ -65,6 +65,12 @@ export class LayerManager {
     private _hitWidgetGrid!: (string | null)[][];
     private _hitZGrid!: number[][];
 
+    /**
+     * Called when a layer gains new content or is removed, so the owner can
+     * schedule a frame. Rendering is event-driven: nothing polls for dirty layers.
+     */
+    onDirty: (() => void) | null = null;
+
     constructor(cols: number, rows: number) {
         this._cols = cols;
         this._rows = rows;
@@ -100,7 +106,7 @@ export class LayerManager {
      * Remove an overlay layer and clean up its resources.
      */
     removeLayer(id: string): void {
-        this._layers.delete(id);
+        if (this._layers.delete(id)) this.onDirty?.();
     }
 
     /**
@@ -203,6 +209,7 @@ export class LayerManager {
             }
         }
         layer.dirtyRegion = { x: 0, y: 0, width: this._cols, height: this._rows };
+        this.onDirty?.();
     }
 
     /**
@@ -232,7 +239,8 @@ export class LayerManager {
             const maxCol = Math.min(dx + dw, this._cols);
 
             for (let r = dy; r < maxRow; r++) {
-                const backRow = screen.back[r];
+                // peekBack + syncCell keep the screen's packed mirror (native engines) current.
+                const backRow = screen.peekBack()[r] as Cell[] | undefined;
                 const layerRow = layer.cells[r];
                 if (!backRow || !layerRow) continue;
 
@@ -244,6 +252,7 @@ export class LayerManager {
                         continue;
                     }
                     Object.assign(backRow[c], cell);
+                    screen.syncCell(c, r);
 
                     // Handle wide characters atomically: write continuation
                     // cells and advance by the full width so continuation
@@ -254,6 +263,7 @@ export class LayerManager {
                     for (let i = 1; i < w; i++) {
                         if (c + i < maxCol) {
                             Object.assign(backRow[c + i], layerRow[c + i]);
+                            screen.syncCell(c + i, r);
                         }
                     }
                     c += w;
@@ -279,7 +289,11 @@ export class LayerManager {
 
     /** Reset the hit grid. Call once at the start of each frame. */
     clearHitGrid(): void {
-        this._allocateHitGrids();
+        // Reuse the rows instead of reallocating both full-screen grids every rebuild.
+        for (let r = 0; r < this._hitWidgetGrid.length; r++) {
+            this._hitWidgetGrid[r].fill(null);
+            this._hitZGrid[r].fill(-Infinity);
+        }
     }
 
     /**
@@ -355,6 +369,8 @@ export class LayerManager {
     private _expandDirty(layer: Layer, col: number, row: number): void {
         if (!layer.dirtyRegion) {
             layer.dirtyRegion = { x: col, y: row, width: 1, height: 1 };
+            // First change since the last composite: ask for a frame once.
+            this.onDirty?.();
             return;
         }
 

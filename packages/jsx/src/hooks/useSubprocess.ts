@@ -1,4 +1,7 @@
-import { spawn } from 'node:child_process';
+import type * as CpT from 'node:child_process';
+import { lazyBuiltin } from '@termuijs/core';
+
+const cp = lazyBuiltin<typeof CpT>('node:child_process');
 import { getCurrentApp } from '../runtime.js';
 
 export interface UseSubprocessResult {
@@ -7,7 +10,7 @@ export interface UseSubprocessResult {
 
 function spawnProcess(cmd: string[]): Promise<number> {
     return new Promise((resolve, reject) => {
-        const proc = spawn(cmd[0], cmd.slice(1), {
+        const proc = cp.spawn(cmd[0], cmd.slice(1), {
             stdio: 'inherit',
         });
 

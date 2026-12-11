@@ -1,6 +1,6 @@
 // MenuBar — horizontal menu bar with dropdown menus
-import { Widget } from '@termuijs/widgets';
-import { type Style, type Color, type KeyEvent, type Screen, mergeStyles, defaultStyle, styleToCellAttrs, caps } from '@termuijs/core';
+import { Widget, clipWidth, padEndWidth } from '@termuijs/widgets';
+import { type Style, type Color, type KeyEvent, type Screen, mergeStyles, defaultStyle, styleToCellAttrs, stringWidth, caps } from '@termuijs/core';
 
 export interface MenuItem {
     label: string;
@@ -25,10 +25,19 @@ export class MenuBar extends Widget {
     private _activeColor: Color;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(menus: MenuBarItem[], style?: Partial<Style>, opts?: MenuBarOptions) {
         super(mergeStyles(defaultStyle(), { height: 1, ...style }));
         this._menus = menus;
         this._activeColor = opts?.activeColor ?? { type: 'named', name: 'cyan' };
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get activeMenu(): number {
@@ -176,14 +185,14 @@ export class MenuBar extends Widget {
             menuPositions.push(col);
 
             if (col < x + width) {
-                const visibleLabel = label.slice(0, x + width - col);
+                const visibleLabel = clipWidth(label, x + width - col);
                 screen.writeString(col, y, visibleLabel, {
                     ...attrs,
                     fg: isActive ? this._activeColor : attrs.fg,
                     bold: isActive,
                 });
             }
-            col += label.length;
+            col += stringWidth(label);
         }
 
         if (this._isOpen) {
@@ -191,9 +200,9 @@ export class MenuBar extends Widget {
             if (menu) {
                 const items = menu.items;
                 const menuX = menuPositions[this._activeMenu];
-                const maxItemLabelLength = items.reduce((max, item) => Math.max(max, item.label.length), 0);
+                const maxItemLabelLength = items.reduce((max, item) => Math.max(max, stringWidth(item.label)), 0);
                 const dropdownWidth = Math.max(
-                    `  ${menu.label}  `.length,
+                    stringWidth(`  ${menu.label}  `),
                     maxItemLabelLength + 4
                 );
 
@@ -202,10 +211,10 @@ export class MenuBar extends Widget {
                     const isSel = k === this._activeItem;
                     const prefix = isSel ? (caps.unicode ? '● ' : '* ') : '  ';
                     const itemText = prefix + item.label;
-                    const paddedText = itemText.padEnd(dropdownWidth);
+                    const paddedText = padEndWidth(itemText, dropdownWidth);
 
                     if (menuX < x + width) {
-                        const visibleText = paddedText.slice(0, x + width - menuX);
+                        const visibleText = clipWidth(paddedText, x + width - menuX);
                         screen.writeString(menuX, y + 1 + k, visibleText, {
                             ...attrs,
                             fg: item.disabled

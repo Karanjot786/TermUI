@@ -85,3 +85,11 @@ describe('LocalVectorStore', () => {
         }
     });
 });
+
+describe('chunkText validation', () => {
+    it('throws RangeError instead of looping forever when overlap >= size', () => {
+        expect(() => chunkText('a'.repeat(100), 10, 10)).toThrow(RangeError);
+        expect(() => chunkText('a'.repeat(100), 0, 0)).toThrow(RangeError);
+        expect(() => chunkText('a'.repeat(100), 10, -1)).toThrow(RangeError);
+    });
+});

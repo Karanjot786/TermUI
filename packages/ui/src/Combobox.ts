@@ -37,12 +37,21 @@ export class Combobox extends Widget {
     private _selectedIndex = -1;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: ComboboxOption[], config?: ComboboxOptions) {
         super(mergeStyles(defaultStyle(), { height: 6, focusRingStyle: 'none' }));
         this._options = options;
         this._placeholder = config?.placeholder ?? '';
         this._activeColor = config?.activeColor ?? { type: 'named', name: 'cyan' };
         this._onSelect = config?.onSelect;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get value(): string {

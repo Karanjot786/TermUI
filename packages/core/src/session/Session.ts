@@ -1,6 +1,12 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { homedir } from 'node:os';
+import type * as FsModule from 'node:fs';
+import type * as PathModule from 'node:path';
+import type * as OsModule from 'node:os';
+
+// Load fs/path/os on first use instead of at import time: every TermUI app imports
+// core, but few use Session, and these built-ins cost several MB of RSS in Bun.
+const fs = (): typeof FsModule => process.getBuiltinModule('node:fs') as typeof FsModule;
+const path = (): typeof PathModule => process.getBuiltinModule('node:path') as typeof PathModule;
+const os = (): typeof OsModule => process.getBuiltinModule('node:os') as typeof OsModule;
 
 // ─────────────────────────────────────────────────────
 // @termuijs/core — Session Management API
@@ -27,7 +33,7 @@ export class Session {
     private _storagePath: string;
 
     constructor(private _options: SessionOptions = {}) {
-        this._storagePath = _options.storagePath ?? `${homedir()}/.termui/session.json`;
+        this._storagePath = _options.storagePath ?? `${os().homedir()}/.termui/session.json`;
         this.restore();
         if (this._options.autoSave) {
             this._timer = setInterval(() => {
@@ -41,11 +47,11 @@ export class Session {
      */
     save(): void {
         try {
-            const dir = dirname(this._storagePath);
-            if (!existsSync(dir)) {
-                mkdirSync(dir, { recursive: true });
+            const dir = path().dirname(this._storagePath);
+            if (!fs().existsSync(dir)) {
+                fs().mkdirSync(dir, { recursive: true });
             }
-            writeFileSync(this._storagePath, JSON.stringify(this._data), 'utf-8');
+            fs().writeFileSync(this._storagePath, JSON.stringify(this._data), 'utf-8');
         } catch {
             // Silently ignore persistence failures (e.g. read-only filesystem)
         }
@@ -56,8 +62,8 @@ export class Session {
      */
     restore(): void {
         try {
-            if (existsSync(this._storagePath)) {
-                const raw = readFileSync(this._storagePath, 'utf-8');
+            if (fs().existsSync(this._storagePath)) {
+                const raw = fs().readFileSync(this._storagePath, 'utf-8');
                 const parsed = JSON.parse(raw);
                 if (typeof parsed === 'object' && parsed !== null) {
                     this._data = parsed;

@@ -2,20 +2,20 @@ import { EventEmitter } from 'node:events';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useSubprocess } from './useSubprocess.js';
 import { setCurrentApp } from '../runtime.js';
-import { spawn } from 'node:child_process';
 
-vi.mock('node:child_process', () => ({
-    spawn: vi.fn(),
-}));
-
-const mockSpawn = vi.mocked(spawn);
+const mockCp = { spawn: vi.fn() };
+const realGetBuiltin = process.getBuiltinModule.bind(process);
+const mockSpawn = vi.mocked(mockCp.spawn);
 
 describe('useSubprocess', () => {
     beforeEach(() => {
+        vi.spyOn(process, 'getBuiltinModule').mockImplementation(((id: string) =>
+            id === 'node:child_process' ? mockCp : realGetBuiltin(id)) as typeof process.getBuiltinModule);
         mockSpawn.mockReset();
     });
 
     afterEach(() => {
+        vi.restoreAllMocks();
         setCurrentApp(null);
     });
 

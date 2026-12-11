@@ -1,6 +1,6 @@
 // Select — single-item dropdown selector
 import { Widget } from '@termuijs/widgets';
-import { type Style, type Screen, mergeStyles, defaultStyle, styleToCellAttrs, caps, truncate } from '@termuijs/core';
+import { type Style, type Screen, type KeyEvent, mergeStyles, defaultStyle, styleToCellAttrs, caps, truncate } from '@termuijs/core';
 import { firstEnabledIndex, nextEnabledIndex, previousEnabledIndex } from './navigation.js';
 
 export interface SelectOption { label: string; value: string; disabled?: boolean; }
@@ -21,6 +21,7 @@ export class Select extends Widget {
     private _closedHeight: number;
     private _onComplete?: (option: SelectOption) => void;
     focusable = true;
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
     public signal?: AbortSignal;
 
     constructor(options: SelectOption[], config: SelectOptions = {}, style?: Partial<Style>) {
@@ -32,6 +33,23 @@ export class Select extends Widget {
         this._activeColor = config.activeColor ?? { type: 'named', name: 'cyan' };
         this._onSelect = config.onSelect;
         this.signal = config.signal;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
+    }
+
+    handleKey(event: KeyEvent): void {
+        switch (event.key) {
+            case 'down': if (this._isOpen) this.selectNext(); else this.open(); break;
+            case 'up': if (this._isOpen) this.selectPrev(); else this.open(); break;
+            case 'enter':
+            case 'space': if (this._isOpen) this.confirm(); else this.open(); break;
+            case 'escape': if (this._isOpen) this.close(); break;
+        }
     }
 
     get selectedOption(): SelectOption | undefined { return this._selectedIndex >= 0 ? this._options[this._selectedIndex] : undefined; }

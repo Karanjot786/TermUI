@@ -32,12 +32,21 @@ export class Transfer extends Widget {
     private _onChange?: (targetValues: string[]) => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(items: TransferItem[], config: TransferOptions = {}) {
         super(mergeStyles(defaultStyle(), { height: Math.max(items.length, 1) }));
         this._sourceItems = [...items];
         this._activeColor = config.activeColor ?? { type: 'named', name: 'cyan' };
         this._onChange = config.onChange;
         this._clampCursors();
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get targetValues(): string[] {

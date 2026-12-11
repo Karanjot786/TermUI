@@ -10,14 +10,12 @@ import { PathInput } from './PathInput.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-// Mock fs module
-vi.mock('node:fs', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('node:fs')>();
-    return {
-        ...actual,
-        readdirSync: vi.fn(),
-    };
-});
+// Mock fs module (PathInput loads node:fs lazily via process.getBuiltinModule)
+const realGetBuiltin = process.getBuiltinModule.bind(process);
+const mockFs = {
+    ...(realGetBuiltin('node:fs') as typeof fs),
+    readdirSync: vi.fn(),
+};
 
 // ── Helpers ──────────────────────────────────────────
 
@@ -55,7 +53,9 @@ function rowText(screen: Screen, row: number): string {
 // Default mock: src/ (dir), package.json, README.md
 // ─────────────────────────────────────────────────────
 beforeEach(() => {
-    vi.mocked(fs.readdirSync).mockImplementation((() => [
+    vi.spyOn(process, 'getBuiltinModule').mockImplementation(((id: string) =>
+        id === 'node:fs' ? mockFs : realGetBuiltin(id)) as typeof process.getBuiltinModule);
+    vi.mocked(mockFs.readdirSync).mockImplementation((() => [
         makeDirent('src', true),
         makeDirent('package.json', false),
         makeDirent('README.md', false),
@@ -63,7 +63,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    vi.mocked(fs.readdirSync).mockReset();
+    vi.mocked(mockFs.readdirSync).mockReset();
     vi.restoreAllMocks();
 });
 
@@ -171,7 +171,7 @@ describe('PathInput — constructor initialization', () => {
     });
 
     it('defaults maxCompletions to 5', () => {
-        vi.mocked(fs.readdirSync).mockImplementation((() => [
+        vi.mocked(mockFs.readdirSync).mockImplementation((() => [
             makeDirent('a', false),
             makeDirent('b', false),
             makeDirent('c', false),
@@ -527,7 +527,7 @@ describe('PathInput — completion generation', () => {
 
 describe('PathInput — completion cycling', () => {
     beforeEach(() => {
-        vi.mocked(fs.readdirSync).mockImplementation((() => [
+        vi.mocked(mockFs.readdirSync).mockImplementation((() => [
             makeDirent('src', true),
             makeDirent('server', true),
             makeDirent('scripts', true),
@@ -730,7 +730,7 @@ describe('PathInput — directory/file completion separators', () => {
 
 describe('PathInput — filesystem failure handling', () => {
     it('does not throw when readdirSync throws', () => {
-        vi.mocked(fs.readdirSync).mockImplementation((() => {
+        vi.mocked(mockFs.readdirSync).mockImplementation((() => {
             throw new Error('ENOENT: no such file or directory');
         }) as unknown as typeof fs.readdirSync);
 
@@ -740,7 +740,7 @@ describe('PathInput — filesystem failure handling', () => {
     });
 
     it('sets empty completions when filesystem throws', () => {
-        vi.mocked(fs.readdirSync).mockImplementation((() => {
+        vi.mocked(mockFs.readdirSync).mockImplementation((() => {
             throw new Error('Permission denied');
         }) as unknown as typeof fs.readdirSync);
 
@@ -903,7 +903,7 @@ describe('PathInput — completion list rendering', () => {
     });
 
     it('renders non-selected completions below with two-space indent', () => {
-        vi.mocked(fs.readdirSync).mockImplementation((() => [
+        vi.mocked(mockFs.readdirSync).mockImplementation((() => [
             makeDirent('src', true),
             makeDirent('server', true),
         ]) as unknown as typeof fs.readdirSync);
@@ -944,7 +944,7 @@ describe('PathInput — ASCII rendering', () => {
 
 describe('PathInput — height-limited completion rendering', () => {
     it('does not throw with many completions in small height', () => {
-        vi.mocked(fs.readdirSync).mockImplementation((() => [
+        vi.mocked(mockFs.readdirSync).mockImplementation((() => [
             makeDirent('a', false),
             makeDirent('b', false),
             makeDirent('c', false),
@@ -1040,7 +1040,7 @@ describe('PathInput — unicode paths', () => {
     });
 
     it('handles unicode completions without throwing', () => {
-        vi.mocked(fs.readdirSync).mockImplementation((() => [
+        vi.mocked(mockFs.readdirSync).mockImplementation((() => [
             makeDirent('测试', true),
             makeDirent('résumé.txt', false),
         ]) as unknown as typeof fs.readdirSync);

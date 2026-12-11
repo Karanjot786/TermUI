@@ -129,6 +129,11 @@ export abstract class Widget {
      * Newly created widgets start dirty.
      */
     protected _dirty = true;
+    /**
+     * Set by the App on the root widget. Called when the tree first becomes dirty
+     * after a render so a frame is scheduled; unused on non-root widgets.
+     */
+    onDirty: (() => void) | null = null;
     /** Idempotency guard — true once unmount() has completed */
     private _unmounted = false;
     /** Render profiling statistics */
@@ -224,6 +229,21 @@ export abstract class Widget {
             child.destroy();
             this.markDirty();
         }
+    }
+
+    /**
+     * Replace `oldChild` with `newChild` at the same position, destroying the old one.
+     * Returns false (and changes nothing) when `oldChild` is not a child of this widget.
+     */
+    replaceChild(oldChild: Widget, newChild: Widget): boolean {
+        const idx = this._children.indexOf(oldChild);
+        if (idx < 0) return false;
+        if (oldChild === newChild) return true;
+        newChild.parent = this;
+        this._children[idx] = newChild;
+        oldChild.destroy();
+        this.markDirty();
+        return true;
     }
 
     /** Remove all children */
@@ -451,7 +471,8 @@ export abstract class Widget {
         if (this._layoutNode) {
             this._layoutNode._dirty = true;
         }
-        this.parent?.markDirty();
+        if (this.parent) this.parent.markDirty();
+        else this.onDirty?.();
     }
 
     /**
@@ -461,7 +482,8 @@ export abstract class Widget {
     protected _markDirtyNoLayout(): void {
         if (this._dirty) return;
         this._dirty = true;
-        this.parent?._markDirtyNoLayout();
+        if (this.parent) this.parent._markDirtyNoLayout();
+        else this.onDirty?.();
     }
 
     /**

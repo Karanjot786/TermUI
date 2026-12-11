@@ -25,6 +25,8 @@ export class TextArea extends Widget {
     private _onChange?: (value: string) => void;
     private _onSubmit?: (value: string) => void;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(style: Partial<Style> = {}, options: TextAreaOptions = {}) {
         // default rows = 4, add 2 for top/bottom single borders
         super(mergeStyles(defaultStyle(), { border: 'single', height: (options.rows ?? 4) + 2, ...style }));
@@ -32,6 +34,13 @@ export class TextArea extends Widget {
         this._onChange = options.onChange;
         this._onSubmit = options.onSubmit;
         this.focusable = true;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get value(): string {

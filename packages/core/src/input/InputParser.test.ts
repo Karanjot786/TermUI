@@ -353,12 +353,46 @@ describe('InputParser', () => {
     });
 
     describe('FSM escape sequence handling', () => {
-        it('emits standalone Escape key after 500ms timeout', () => {
+        it('emits every key when two complete escape sequences arrive in one chunk', () => {
+            const { stdin, handler } = createParser();
+            originalSendKey(stdin, '\x1b[A\x1b[B');
+            expect(handler.mock.calls.map((c) => c[0].key)).toEqual(['up', 'down']);
+        });
+
+        it('emits plain keys immediately without waiting on a timer', () => {
+            const { stdin, handler } = createParser();
+            originalSendKey(stdin, 'ab');
+            expect(handler.mock.calls.map((c) => c[0].key)).toEqual(['a', 'b']);
+        });
+
+        it('emits a lone Escape after ~50ms, not 500ms', () => {
+            const { stdin, handler } = createParser();
+            originalSendKey(stdin, Buffer.from([0x1b]));
+            vi.advanceTimersByTime(40);
+            expect(handler).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(20);
+            expect(handler).toHaveBeenCalledWith(expect.objectContaining({ key: 'escape' }));
+        });
+
+        it('does not turn a late OSC 11 color reply into keystrokes', () => {
+            const { stdin, handler } = createParser();
+            originalSendKey(stdin, '\x1b]11;rgb:0000/0000/0000\x07x');
+            vi.advanceTimersByTime(100);
+            expect(handler.mock.calls.map((c) => c[0].key)).toEqual(['x']);
+        });
+
+        it('still treats a bare ESC P chunk as Alt+P', () => {
+            const { stdin, handler } = createParser();
+            originalSendKey(stdin, '\x1bP');
+            expect(handler).toHaveBeenCalledWith(expect.objectContaining({ key: 'P', alt: true }));
+        });
+
+        it('emits standalone Escape key once the escape timeout passes', () => {
             const { stdin, handler } = createParser();
             // Lone ESC byte
             originalSendKey(stdin, Buffer.from([0x1b]));
             expect(handler).not.toHaveBeenCalled();
-            // Advance past the 500ms timeout
+            // Advance past the escape timeout
             vi.advanceTimersByTime(550);
             expect(handler).toHaveBeenCalledTimes(1);
             expect(handler).toHaveBeenCalledWith(expect.objectContaining({ key: 'escape' }));

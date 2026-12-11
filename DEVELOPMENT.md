@@ -10,7 +10,7 @@ Ensure you have the following installed locally:
 
 * **Bun** (>= 1.3.0) — **Mandatory**. Development is Bun-only; do not use `npm`, `yarn`, or `pnpm`.
 * **Git** — Latest version.
-* **Node.js** (>= 18.0.0) — Only required to verify package compatibility on Node, or if you consume published npm packages.
+* **Node.js** (>= 22) — Only required to verify package compatibility on Node, or if you consume published npm packages.
 * **A Modern Terminal** — Supporting ANSI escape codes and unicode characters (e.g., Windows Terminal, iTerm2, Alacritty, GNOME Terminal).
 
 ### Windows-Specific Notes
@@ -90,7 +90,6 @@ Run all commands from the repository root:
 |---------|--------|
 | `bun install` | Install workspace-wide dependencies and link workspaces. |
 | `bun run build` | Builds all packages using `turbo` in dependency order. |
-| `bun run lint` | Runs the workspace linter. |
 | `bun run typecheck` | Runs TypeScript typechecks across all workspaces. |
 | `bun vitest run` | Runs the full Vitest suite. |
 | `bun vitest run packages/<name>` | Runs Vitest tests exclusively for the specified package. |

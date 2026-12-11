@@ -34,6 +34,11 @@ function resolveStep(step: number | undefined): number {
     return value;
 }
 
+/**
+ * @deprecated Duplicate of `Slider` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class Slider extends Widget {
     private _value: number;
     private _min: number;
@@ -43,6 +48,8 @@ export class Slider extends Widget {
     onChange?: (value: number) => void;
 
     focusable = true;
+
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
 
     constructor(
         style: Partial<Style> = {},
@@ -60,6 +67,13 @@ export class Slider extends Widget {
         this._step = resolveStep(opts.step);
         this._value = this._clamp(opts.value ?? opts.min);
         this.onChange = opts.onChange;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     private _clamp(value: number): number {
@@ -130,6 +144,11 @@ const handleChar = caps.unicode ? '\u25CF' : 'O';
     }
 }
 
+/**
+ * @deprecated Duplicate of `RangeInput` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class RangeInput extends Widget {
     private _low: number;
     private _high: number;
@@ -141,6 +160,8 @@ export class RangeInput extends Widget {
     onChange?: (low: number, high: number) => void;
 
     focusable = true;
+
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
 
     constructor(
         style: Partial<Style> = {},
@@ -165,6 +186,13 @@ export class RangeInput extends Widget {
         );
         this._low = low;
         this._high = high;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     handleKey(event: KeyEvent): void {

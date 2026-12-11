@@ -25,7 +25,9 @@ const mockDockerList = vi.fn();
 
 vi.mock('../docker.js', () => ({
     docker: {
-        list: (...args: any[]) => mockDockerList(...args),
+        // The hook must poll through the async API; the blocking one is a trap.
+        list: () => { throw new Error('blocking docker.list() must not be used by useDocker'); },
+        listAsync: (...args: any[]) => mockDockerList(...args),
     },
 }));
 
@@ -43,7 +45,7 @@ describe('useDocker', () => {
         effectCb = null;
         vi.useFakeTimers();
         mockDockerList.mockReset();
-        mockDockerList.mockReturnValue(MOCK_CONTAINERS);
+        mockDockerList.mockResolvedValue(MOCK_CONTAINERS);
     });
 
     afterEach(() => {
@@ -51,12 +53,13 @@ describe('useDocker', () => {
         vi.useRealTimers();
     });
 
-    it('returns data from docker.list after effect runs', () => {
+    it('returns data from docker.listAsync after effect runs', async () => {
         useDocker(5000);
 
         if (effectCb) {
             effectCb();
         }
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(stateValues[0]).toHaveLength(2);
         expect(stateValues[0][0].name).toBe('api');
@@ -65,7 +68,7 @@ describe('useDocker', () => {
         expect(stateValues[2]).toBe(false);
     });
 
-    it('polls and updates data via setInterval', () => {
+    it('polls and updates data via setInterval', async () => {
         useDocker(5000);
 
         if (effectCb) {
@@ -75,9 +78,9 @@ describe('useDocker', () => {
         const updatedData = [
             { id: 'abc123', name: 'api', image: 'node:20', status: 'Up 3 hours', state: 'running', cpu: 3.2, memPercent: 30.1, memUsed: 150000000, memLimit: 536870912, netRx: 2048, netTx: 1024, pids: 14 },
         ];
-        mockDockerList.mockReturnValue(updatedData);
+        mockDockerList.mockResolvedValue(updatedData);
 
-        vi.advanceTimersByTime(5000);
+        await vi.advanceTimersByTimeAsync(5000);
 
         // Called once from effect + once from interval = 2 total
         expect(mockDockerList).toHaveBeenCalledTimes(2);
@@ -97,8 +100,8 @@ describe('useDocker', () => {
         expect(vi.getTimerCount()).toBe(0);
     });
 
-    it('sets error when docker.list throws', () => {
-        mockDockerList.mockImplementation(() => { throw new Error('Docker not available'); });
+    it('sets error when docker.listAsync rejects', async () => {
+        mockDockerList.mockRejectedValue(new Error('Docker not available'));
 
         const { data, loading, error: initialError } = useDocker(5000);
 
@@ -111,6 +114,7 @@ describe('useDocker', () => {
         if (effectCb) {
             effectCb();
         }
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(stateValues[1]).toBeInstanceOf(Error);
         expect((stateValues[1] as Error).message).toContain('Docker not available');

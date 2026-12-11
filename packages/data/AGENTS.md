@@ -14,8 +14,8 @@ System data providers and reactive hooks: CPU, memory, disk, processes, network,
 
 ## Rules specific to data
 
-- Do not import from `bun`. No `Timer` type. Use `ReturnType<typeof setTimeout>` for timer refs. Published code runs on Node 18+.
-- Use Web-standard globals (`WebSocket`, `fetch`, `setTimeout`) directly. They exist on both Bun and Node 18+. No import needed.
+- Do not import from `bun`. No `Timer` type. Use `ReturnType<typeof setTimeout>` for timer refs. Published code runs on Node 22+.
+- Use Web-standard globals (`WebSocket`, `fetch`, `setTimeout`) directly. They exist on both Bun and Node 22+. No import needed.
 - Clean up in the `useEffect` return: close sockets, clear timers, abort controllers. Guard async callbacks with an `isMounted` flag.
 - A hook test file is `.test.tsx` and needs `/** @jsxImportSource @termuijs/jsx */` at the top, plus `@termuijs/testing` in devDependencies. Render with `render(<Component />)` from `@termuijs/testing`.
 

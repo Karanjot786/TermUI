@@ -46,7 +46,8 @@ export function useMutation<T = unknown>(url: string, method: HttpMethod = 'POST
                 throw new Error(`HTTP error! status: ${response.status}`)
             }
 
-            const result = (await response.json()) as T
+            // 204/empty bodies (e.g. a successful DELETE) have no JSON to parse.
+            const result = (response.status === 204 ? null : await response.json().catch(() => null)) as T
             setData(result)
             setMutationCount((c)=> c+1)
             return result;

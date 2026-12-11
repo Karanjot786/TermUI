@@ -91,4 +91,4 @@ bun run build
 
 - [TermUI Documentation](https://termui.io)
 - [Anthropic Claude API](https://docs.anthropic.com)
-- [Other Examples](../README.md)
+- [Other Examples](../../README.md#available-examples)

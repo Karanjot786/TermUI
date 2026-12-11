@@ -20,6 +20,8 @@ export class BasicAuthPrompt extends Widget {
     private get _maskChar(): string {
         return caps.unicode ? "●" : "*";
     }
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(style?: Partial<Style>, opts?: BasicAuthPromptOptions) {
         super(style);
 
@@ -28,7 +30,15 @@ export class BasicAuthPrompt extends Widget {
             passwordLabel: "Password:",
             ...opts,
         };
+        this.events.on('key', this._keyHandler);
     }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
+    }
+
     getCredentials(): BasicAuthCredentials {
         return {
             username: this._username,

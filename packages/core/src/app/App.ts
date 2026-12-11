@@ -63,6 +63,11 @@ export interface RootWidget {
     isDirty?: boolean;
     /** Clear the dirty flag after rendering */
     clearDirty?(): void;
+    /**
+     * Set by App. The root calls it the first time the tree becomes dirty after a
+     * render, so frames are scheduled on demand instead of by a polling timer.
+     */
+    onDirty?: (() => void) | null;
 }
 
 interface FocusAwareWidget {
@@ -357,9 +362,11 @@ export class App {
             process.on('unhandledRejection', onUnhandledRejection);
             this._unsubUnhandledRejection = () => process.off('unhandledRejection', onUnhandledRejection);
 
-            // Start render loop — tick drives requestRender() so dirty widgets
-            // (motion, timers) get redrawn without a separate setInterval.
-            this.renderer.start(() => this.requestRender());
+            // Event-driven rendering: the root widget and overlay layers ask for a
+            // frame when they change. No timer runs while the app is idle.
+            this._rootWidget.onDirty = () => this.requestRender();
+            this.layers.onDirty = () => this.requestRender();
+            this.renderer.start();
 
             // Mount root widget
             this._rootWidget.mount?.();
@@ -414,6 +421,8 @@ export class App {
         if (!this._mounted) return;
         this._mounted = false;
         this._hoveredWidgetId = null;
+        this._rootWidget.onDirty = null;
+        this.layers.onDirty = null;
 
         this._rootWidget.unmount?.();
         this.events.emit('unmount', undefined as any); // as any: EventEmitter generic requires a value; payload is intentionally void

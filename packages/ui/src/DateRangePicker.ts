@@ -34,6 +34,8 @@ export class DateRangePicker extends Widget {
     private _onChange?: (range: Partial<DateRange>) => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: DateRangePickerOptions = {}) {
         super(mergeStyles(defaultStyle(), { border: 'single', height: 10 }));
 
@@ -53,6 +55,13 @@ export class DateRangePicker extends Widget {
 
         this._currentMonth = new Date(this._cursorDate.getFullYear(), this._cursorDate.getMonth(), 1);
         this._onChange = options.onChange;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     private _zeroTime(d: Date): Date {

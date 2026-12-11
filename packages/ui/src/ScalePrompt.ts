@@ -19,6 +19,8 @@ export class ScalePrompt extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(style?: Partial<Style>, opts: ScalePromptOptions = {}) {
         super(mergeStyles(defaultStyle(), { height: 3, flexGrow: 1, ...style }));
 
@@ -29,6 +31,13 @@ export class ScalePrompt extends Widget {
         this._endLabels = opts.endLabels;
         this._activeColor = opts.activeColor ?? { type: 'named', name: 'cyan' };
         this._onSelect = opts.onSelect;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     getValue(): number {

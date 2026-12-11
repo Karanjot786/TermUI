@@ -56,3 +56,20 @@ describe('quick – focus traversal', () => {
         expect(focusables[2].isFocused).toBe(false);
     });
 });
+
+describe('reactive refresh errors', () => {
+    it('routes reactive errors to onError instead of console.error', async () => {
+        const { app } = await import('./app.js');
+        const { text } = await import('./widgets.js');
+        const boom = new Error('boom');
+        let calls = 0;
+        const w = text(() => { if (calls++ > 0) throw boom; return 'ok'; });
+        const onError = vi.fn();
+        const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const builder = app('x').onError(onError) as any;
+        builder._refreshReactiveWidgets(w);
+        expect(onError).toHaveBeenCalledWith(boom);
+        expect(errSpy).not.toHaveBeenCalled();
+        errSpy.mockRestore();
+    });
+});

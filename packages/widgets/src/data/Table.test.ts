@@ -31,6 +31,22 @@ describe('Table', () => {
         expect(table).toBeDefined();
     });
 
+    it('caches row heights across frames until rows change', async () => {
+        const { Screen } = await import('@termuijs/core');
+        const table = new Table(COLUMNS, ROWS);
+        table.updateRect({ x: 0, y: 0, width: 30, height: 8 });
+        const spy = vi.spyOn(table as any, '_computeRowHeights');
+        const screen = new Screen(40, 10);
+        table.render(screen);
+        table.render(screen);
+        table.handleKey(key('down'));
+        table.render(screen);
+        expect(spy).toHaveBeenCalledTimes(1);
+        table.setRows([{ name: 'Carol', age: 40 }]);
+        table.render(screen);
+        expect(spy).toHaveBeenCalledTimes(2);
+    });
+
     it('setRows replaces data', () => {
         const table = new Table(COLUMNS, ROWS);
         table.setRows([{ name: 'Charlie', age: 35 }]);

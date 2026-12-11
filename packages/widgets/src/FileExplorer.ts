@@ -2,10 +2,14 @@
 // @termuijs/widgets — Interactive File Explorer Widget
 // ─────────────────────────────────────────────────────
 
-import { readdirSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { type Screen, type Style, type KeyEvent, styleToCellAttrs, stringWidth, truncate, caps } from '@termuijs/core';
+import type * as FsT from 'node:fs';
+import type * as PathT from 'node:path';
+import { type Screen, type Style, type KeyEvent, styleToCellAttrs, stringWidth, truncate, caps, lazyBuiltin } from '@termuijs/core';
 import { Widget } from './base/Widget.js';
+import { clamp, ensureVisible } from './scroll.js';
+
+const fs = lazyBuiltin<typeof FsT>('node:fs');
+const nodePath = lazyBuiltin<typeof PathT>('node:path');
 
 export interface FileItem {
     name: string;
@@ -90,14 +94,14 @@ export class FileExplorer extends Widget {
     private _loadDir(path: string): FileItem[] {
         let names: string[] = [];
         try {
-            names = readdirSync(path);
+            names = fs.readdirSync(path);
         } catch {
             names = [];
         }
 
         const items: FileItem[] = names
             .filter(name => this._showHidden || !name.startsWith('.'))
-            .map(name => this._stat(join(path, name), name));
+            .map(name => this._stat(nodePath.join(path, name), name));
 
         return this._sortItems(items);
     }
@@ -111,7 +115,7 @@ export class FileExplorer extends Widget {
         let date = 0;
         let isDirectory = false;
         try {
-            const stats = statSync(filePath);
+            const stats = fs.statSync(filePath);
             size = stats.size;
             date = stats.mtimeMs;
             isDirectory = stats.isDirectory();
@@ -221,7 +225,7 @@ export class FileExplorer extends Widget {
      * Navigate to the parent directory of the current root.
      */
     private _goUp(): void {
-        const parent = dirname(this._root);
+        const parent = nodePath.dirname(this._root);
         if (parent === this._root) return;
         this._root = parent;
         this.reload();
@@ -337,18 +341,11 @@ export class FileExplorer extends Widget {
         const rows = this._getVisibleRows();
         const maxOffset = Math.max(0, rows.length - listHeight);
 
-        if (this._selectedIndex < this._scrollOffset) {
-            this._scrollOffset = this._selectedIndex;
-        }
-        if (this._selectedIndex >= this._scrollOffset + listHeight) {
-            this._scrollOffset = this._selectedIndex - listHeight + 1;
-        }
-        if (this._scrollOffset > maxOffset) {
-            this._scrollOffset = maxOffset;
-        }
-        if (this._scrollOffset < 0) {
-            this._scrollOffset = 0;
-        }
+        this._scrollOffset = clamp(
+            ensureVisible(this._selectedIndex, this._scrollOffset, listHeight),
+            0,
+            maxOffset,
+        );
     }
 
     // ── Lifecycle ─────────────────────────────────────

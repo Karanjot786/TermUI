@@ -21,6 +21,21 @@ export interface FrameStats {
 }
 
 /**
+ * A native diff/encode engine (e.g. the Rust `termui-engine` addon). Cells are
+ * 4 x u32 per cell (glyph, fg, bg, attrs); `diffEncode` diffs `back` against
+ * `front`, updates `front`, and returns the frame bytes (empty when unchanged).
+ */
+export interface NativeRenderEngine {
+    diffEncode(front: Uint32Array, back: Uint32Array, cols: number, rows: number): Uint8Array;
+    /**
+     * Intern a multi-codepoint grapheme (emoji with modifiers, ZWJ sequences, flags)
+     * and return its glyph value, or 0 when the engine's table is full. Optional:
+     * without it, frames containing such graphemes render through TypeScript.
+     */
+    internGrapheme?(grapheme: string): number;
+}
+
+/**
  * Differential renderer — compares front/back screen buffers and
  * outputs only the changed cells. Uses synchronized output (CSI 2026)
  * for atomic, flicker-free updates.
@@ -29,12 +44,20 @@ export class Renderer {
     private _terminal: Terminal;
     private _screen: Screen;
     private _fps: number;
-    private _frameTimer: ReturnType<typeof setInterval> | null = null;
+    /** Pending one-shot frame timer; null when idle (no timer runs while idle). */
+    private _frameTimer: ReturnType<typeof setTimeout> | null = null;
+    private _running = false;
+    private _lastFlushAt = 0;
     private _renderRequested = false;
     private _colorDepth: ColorDepth;
     private _diffRenderer: boolean;
-    private _onTick: (() => void) | null = null;
     private _callbacks = new Set<(stats: FrameStats) => void>();
+    private _native: NativeRenderEngine | null = null;
+    private _nFront: Uint32Array | null = null;
+    private _nInvalidations = -1;
+    private _errorCallbacks = new Set<(error: unknown) => void>();
+    /** True while flushes keep failing; the streak is reported once. */
+    private _failing = false;
     
     /** The stdout interceptor hook for buffering external logs */
     public readonly hook: RenderHook;
@@ -48,40 +71,64 @@ export class Renderer {
         this.hook = new RenderHook();
     }
 
+    /**
+     * Use a native engine for diff + encode (experimental). Pass null to go back to
+     * the TypeScript path. Frames the engine can't represent (multi-codepoint
+     * graphemes) still render through TypeScript.
+     */
+    setNativeEngine(engine: NativeRenderEngine | null): void {
+        this._native = engine;
+        this._nFront = null;
+        this._nInvalidations = -1;
+        // Screen packs cells as they're written; graphemes are interned through
+        // whatever engine is current at that moment.
+        this._screen.setPacking(engine ? {
+            depth: this._colorDepth,
+            intern: (g) => this._native?.internGrapheme?.(g) ?? 0,
+        } : null);
+    }
+
     /** Change the rendering frame rate cap */
     setFPS(fps: number): void {
         this._fps = fps;
-        if (this._frameTimer) {
-            this.stop();
-            this.start(this._onTick ?? undefined);
-        }
     }
 
-    /** Start the render loop */
-    start(onTick?: () => void): void {
-        if (this._frameTimer) return;
-        this._onTick = onTick ?? null;
-        const interval = Math.floor(1000 / this._fps);
-        this._frameTimer = setInterval(() => {
-            if (this._renderRequested) {
-                this._renderRequested = false;
-                this._flush();
-            }
-            this._onTick?.();
-        }, interval);
+    /**
+     * Start rendering. Frames are scheduled on demand by requestFrame(), capped
+     * at the configured fps; no timer runs while nothing is requested.
+     */
+    start(): void {
+        this._running = true;
+        if (this._renderRequested) this._schedule();
     }
 
-    /** Stop the render loop */
+    /** Stop rendering and cancel any pending frame. */
     stop(): void {
+        this._running = false;
         if (this._frameTimer) {
-            clearInterval(this._frameTimer);
+            clearTimeout(this._frameTimer);
             this._frameTimer = null;
         }
+    }
+
+    /** Arm a single frame timer, respecting the fps cap. */
+    private _schedule(): void {
+        if (!this._running || this._frameTimer) return;
+        const interval = 1000 / this._fps;
+        const wait = Math.max(0, this._lastFlushAt + interval - performance.now());
+        this._frameTimer = setTimeout(() => {
+            this._frameTimer = null;
+            if (!this._renderRequested) return;
+            this._renderRequested = false;
+            this._lastFlushAt = performance.now();
+            this._flush();
+        }, wait);
     }
 
     /** Request a render on the next frame */
     requestFrame(): void {
         this._renderRequested = true;
+        this._schedule();
     }
 
     /** Force an immediate render (bypass frame rate) */
@@ -94,6 +141,17 @@ export class Renderer {
         this._callbacks.add(cb);
         return () => {
             this._callbacks.delete(cb);
+        };
+    }
+
+    /**
+     * Register a listener for flush/write errors. Returns an unsubscribe function.
+     * With no listener, the first error of a failure streak goes to console.error.
+     */
+    onError(cb: (error: unknown) => void): () => void {
+        this._errorCallbacks.add(cb);
+        return () => {
+            this._errorCallbacks.delete(cb);
         };
     }
 
@@ -133,12 +191,45 @@ export class Renderer {
         }
 
         try {
-            const { front, back, cols, rows } = this._screen;
+            // Native engine path: pack cells, let the engine diff + encode the frame.
+            if (this._native && this._diffRenderer) {
+                const packed = this._screen.packBack();
+                if (packed) {
+                    const { cols, rows } = this._screen;
+                    if (!this._nFront || this._nFront.length !== packed.length) {
+                        this._nFront = new Uint32Array(packed.length);
+                        this._nInvalidations = -1;
+                    }
+                    if (this._nInvalidations !== this._screen.invalidations) {
+                        this._nFront.fill(0xFFFFFFFF); // matches nothing: this frame repaints fully
+                        this._nInvalidations = this._screen.invalidations;
+                    }
+                    const bytes = this._native.diffEncode(this._nFront, packed, cols, rows);
+                    const output = bytes.length ? Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('utf8') : '';
+                    if (output) this._terminal.writeSync(output);
+                    if (bufferedLogs) {
+                        this._terminal.writeSync(Renderer._CURSOR_SAVE + bufferedLogs + Renderer._CURSOR_RESTORE);
+                    }
+                    const ansiQueue = this._screen.drainAnsiQueue();
+                    if (ansiQueue) this._terminal.writeSync(ansiQueue);
+                    this._emitStats(start, bufferedLogs, output);
+                    this._screen.swap();
+                    this._failing = false;
+                    return;
+                }
+                // Not representable natively: render this frame in TS and resync next time.
+                this._nInvalidations = -1;
+            }
+
+            const front = this._screen.peekFront(), back = this._screen.peekBack();
+            const { cols, rows } = this._screen;
             let output = beginSyncUpdate;
 
             if (this._diffRenderer) {
+                // SGR state persists across cursor moves, so track it for the whole frame
+                // (the previous frame ended with a reset).
+                this._lastStyleState = null;
                 for (let r = 0; r < rows; r++) {
-                    this._lastStyleState = null;
                     output += this._renderDiffLine(r, front, back, cols);
                 }
 
@@ -156,9 +247,11 @@ export class Renderer {
                 const ansiQueue = this._screen.drainAnsiQueue();
                 if (ansiQueue) this._terminal.writeSync(ansiQueue);
 
-                this._screen.saveLines();
+                // No saveLines() here: only the non-diff path below reads saved lines,
+                // and building a string per row every frame was ~20% of update CPU.
                 this._emitStats(start, bufferedLogs, output);
                 this._screen.swap();
+                this._failing = false;
                 return;
             }
 
@@ -184,17 +277,36 @@ export class Renderer {
             this._emitStats(start, bufferedLogs, output);
             this._screen.saveLines();
             this._screen.swap();
-        } catch (_err) {
+            this._failing = false;
+        } catch (err) {
             if (bufferedLogs) {
                 this.hook.requeue(bufferedLogs);
             }
             // Reset flushEpoch so the next render attempt isn't skipped by the epoch guard
             // (a throwing flush must not permanently freeze rendering).
             this._screen.flushEpoch = -1;
-            // Re-request render so the next frame tick retries.
-            this._renderRequested = true;
             // Reset style state to prevent color bleed on retry.
             this._lastStyleState = null;
+
+            // stdout closed: nothing can be drawn anymore, stop instead of retrying.
+            if ((err as NodeJS.ErrnoException | null)?.code === 'EPIPE') {
+                this._renderRequested = false;
+                this.stop();
+                return;
+            }
+
+            // Report once per failure streak, then retry on the next frame (fps-capped).
+            if (!this._failing) {
+                this._failing = true;
+                if (this._errorCallbacks.size === 0) {
+                    console.error('[termui] render flush failed:', err);
+                }
+                for (const cb of [...this._errorCallbacks]) {
+                    try { cb(err); } catch { /* listener errors must not break rendering */ }
+                }
+            }
+            this._renderRequested = true;
+            this._schedule();
         }
     }
 
@@ -209,6 +321,10 @@ export class Renderer {
         fg: Color;
         bg: Color;
     } | null = null;
+    private _styleScratch = {
+        bold: false, dim: false, italic: false, underline: false,
+        strikethrough: false, inverse: false, fg: { type: 'none' } as Color, bg: { type: 'none' } as Color,
+    };
 
     private _stylesEqual(cell: Cell): boolean {
         const last = this._lastStyleState;
@@ -225,6 +341,7 @@ export class Renderer {
     }
 
     private _colorsEqual(a: Color, b: Color): boolean {
+        if (a === b) return true;
         if (a.type !== b.type) return false;
 
         if (a.type === 'none') return true;
@@ -243,29 +360,46 @@ export class Renderer {
         let seq = '';
 
         if (!this._stylesEqual(cell)) {
-            seq += ansiReset;
-            if (cell.bold) seq += '\x1b[1m';
-            if (cell.dim) seq += '\x1b[2m';
-            if (cell.italic) seq += '\x1b[3m';
-            if (cell.underline) seq += '\x1b[4m';
-            if (cell.strikethrough) seq += '\x1b[9m';
-            if (cell.inverse) seq += '\x1b[7m';
-            seq += colorToAnsiFg(cell.fg, this._colorDepth);
-            seq += colorToAnsiBg(cell.bg, this._colorDepth);
-            this._lastStyleState = {
-                bold: cell.bold,
-                dim: cell.dim,
-                italic: cell.italic,
-                underline: cell.underline,
-                strikethrough: cell.strikethrough,
-                inverse: cell.inverse,
-                fg: cell.fg,
-                bg: cell.bg,
-            };
+            // Emit only what changed. A reset is needed only to turn an attribute off
+            // (or when the terminal state is unknown); otherwise add attributes and
+            // switch colors in place instead of resetting before every cell.
+            const last = this._lastStyleState;
+            const reset = !last
+                || (last.bold && !cell.bold) || (last.dim && !cell.dim)
+                || (last.italic && !cell.italic) || (last.underline && !cell.underline)
+                || (last.strikethrough && !cell.strikethrough) || (last.inverse && !cell.inverse);
+            const base = reset ? null : last;
+            if (reset) seq += ansiReset;
+            if (cell.bold && !base?.bold) seq += '\x1b[1m';
+            if (cell.dim && !base?.dim) seq += '\x1b[2m';
+            if (cell.italic && !base?.italic) seq += '\x1b[3m';
+            if (cell.underline && !base?.underline) seq += '\x1b[4m';
+            if (cell.strikethrough && !base?.strikethrough) seq += '\x1b[9m';
+            if (cell.inverse && !base?.inverse) seq += '\x1b[7m';
+            if (!base || !this._colorsEqual(base.fg, cell.fg)) {
+                // After a reset the fg is already default; otherwise switching to 'none' needs 39.
+                seq += cell.fg.type === 'none' ? (base ? '\x1b[39m' : '') : colorToAnsiFg(cell.fg, this._colorDepth);
+            }
+            if (!base || !this._colorsEqual(base.bg, cell.bg)) {
+                seq += cell.bg.type === 'none' ? (base ? '\x1b[49m' : '') : colorToAnsiBg(cell.bg, this._colorDepth);
+            }
+            // Reuse one object instead of allocating per style change.
+            const next = this._styleScratch;
+            next.bold = cell.bold;
+            next.dim = cell.dim;
+            next.italic = cell.italic;
+            next.underline = cell.underline;
+            next.strikethrough = cell.strikethrough;
+            next.inverse = cell.inverse;
+            next.fg = cell.fg;
+            next.bg = cell.bg;
+            this._lastStyleState = next;
         }
 
         // Write the character (sanitized to prevent escape injection)
-        seq += stripAnsiControl(cell.char) || ' ';
+        const ch = cell.char;
+        const code = ch.length === 1 ? ch.charCodeAt(0) : -1;
+        seq += code >= 0x20 && code < 0x7f ? ch : (stripAnsiControl(ch) || ' ');
         return seq;
     }
 
@@ -274,7 +408,7 @@ export class Renderer {
      * wide character), adjust backward to the preceding cell so the cursor
      * is placed at a valid column boundary.
      */
-    private static _adjustSpanStart(col: number, row: Cell[]): number {
+    private static _adjustSpanStart(col: number, row: readonly Readonly<Cell>[]): number {
         while (col > 0 && row[col].width === 0) {
             col--;
         }
@@ -285,23 +419,32 @@ export class Renderer {
      * Render only the changed spans within a single row (cell-level granularity).
      * Uses moveTo to position the cursor at the start of each changed span.
      */
-    private _renderDiffLine(row: number, front: Cell[][], back: Cell[][], cols: number): string {
+    private _renderDiffLine(
+        row: number,
+        frontGrid: readonly (readonly Readonly<Cell>[])[],
+        backGrid: readonly (readonly Readonly<Cell>[])[],
+        cols: number,
+    ): string {
         let output = '';
         let spanStart = -1;
+        const front = frontGrid[row], back = backGrid[row];
 
         for (let c = 0; c < cols; c++) {
-            const changed = !cellsEqual(front[row][c], back[row][c]);
+            const b = back[c];
+            const changed = !cellsEqual(front[c], b);
             // Skip continuation cells (right half of wide chars) if they haven't changed.
             // If they have changed, we must process them so we can adjust the span start back to the primary cell.
-            if (back[row][c].width === 0 && !changed) continue;
+            if (!changed) {
+                if (spanStart === -1 || b.width === 0) continue;
+            }
             if (changed && spanStart === -1) {
                 spanStart = c; // start a new changed span
             } else if (!changed && spanStart !== -1) {
                 // flush the span
-                const adjustedStart = Renderer._adjustSpanStart(spanStart, back[row]);
+                const adjustedStart = Renderer._adjustSpanStart(spanStart, back);
                 output += moveTo(adjustedStart, row);
                 for (let sc = adjustedStart; sc < c; sc++) {
-                    const cell = back[row][sc];
+                    const cell = back[sc];
                     if (cell.width === 0) continue;
                     output += this._renderCell(cell);
                 }
@@ -311,10 +454,10 @@ export class Renderer {
 
         // flush trailing span
         if (spanStart !== -1) {
-            const adjustedStart = Renderer._adjustSpanStart(spanStart, back[row]);
+            const adjustedStart = Renderer._adjustSpanStart(spanStart, back);
             output += moveTo(adjustedStart, row);
             for (let sc = adjustedStart; sc < cols; sc++) {
-                const cell = back[row][sc];
+                const cell = back[sc];
                 if (cell.width === 0) continue;
                 output += this._renderCell(cell);
             }
@@ -326,7 +469,7 @@ export class Renderer {
     private _renderLine(row: number): string {
         let output = '';
         for (let c = 0; c < this._screen.cols; c++) {
-            const cell = this._screen.back[row][c];
+            const cell = this._screen.peekBack()[row][c];
             if (cell.width === 0) continue;
             output += this._renderCell(cell);
         }
@@ -337,7 +480,8 @@ export class Renderer {
         if (this._callbacks.size === 0) return;
 
         const durationMs = performance.now() - start;
-        const { front, back, cols, rows } = this._screen;
+        const front = this._screen.peekFront(), back = this._screen.peekBack();
+        const { cols, rows } = this._screen;
         let cellsChanged = 0;
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {

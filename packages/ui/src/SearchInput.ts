@@ -35,11 +35,20 @@ export class SearchInput extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: SearchInputOptions = {}) {
         super(mergeStyles(defaultStyle(), { height: 1 }));
         this._placeholder = options.placeholder ?? '';
         this._debounce = options.debounce ?? 300;
         this.onSearch = options.onSearch;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get value(): string { return this._value; }

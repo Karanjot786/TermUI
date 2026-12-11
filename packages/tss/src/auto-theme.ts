@@ -5,7 +5,6 @@
 // (VS Code, Windows Terminal, iTerm2, Alacritty, Kitty, WezTerm) are
 // handled correctly — not just xterm-compatible ones that set COLORFGBG.
 
-import { createInterface } from 'node:readline'
 
 export type TerminalBackground = 'dark' | 'light' | 'unknown'
 

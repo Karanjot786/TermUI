@@ -115,7 +115,19 @@ export function segmentWidth(segment: string): number {
  * Calculate the visual width of a string in terminal columns.
  * Handles ANSI escape sequences and grapheme clusters.
  */
+/**
+ * True when every character is printable ASCII (0x20-0x7E): one grapheme per
+ * code unit, each one column wide. Lets hot paths skip Intl.Segmenter, which
+ * dominated render CPU for plain-text widgets.
+ */
+// eslint-disable-next-line no-control-regex
+const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
+export function isPrintableAscii(str: string): boolean {
+    return PRINTABLE_ASCII.test(str);
+}
+
 export function stringWidth(str: string): number {
+    if (isPrintableAscii(str)) return str.length;
     let width = 0;
     let inEscape = false;
     const segments = segmenter.segment(str);
@@ -152,6 +164,7 @@ export function truncate(str: string, maxWidth: number, ellipsis = '…'): strin
     const resetSeq = hasAnsi ? '\x1b[0m' : '';
 
     if (targetW <= 0) return ellipsis.slice(0, maxWidth) + resetSeq;
+    if (!hasAnsi && isPrintableAscii(str)) return str.slice(0, targetW) + ellipsis;
     let width = 0;
     let result = '';
     let inEscape = false;

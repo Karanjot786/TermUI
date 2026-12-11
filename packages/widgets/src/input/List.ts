@@ -5,6 +5,7 @@
 import { type Screen, type Style, type MouseEvent, styleToCellAttrs, stringWidth, truncate, caps, type KeyEvent } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
 import { type ListState } from '../data/ListState.js';
+import { ensureVisible } from '../scroll.js';
 
 export interface ListItem {
     label: string;
@@ -222,6 +223,11 @@ export class List extends Widget {
 
 
 
+    override unmount(): void {
+        if (this._searchTimeout) { clearTimeout(this._searchTimeout); this._searchTimeout = null; }
+        super.unmount();
+    }
+
     // ── Rendering ─────────────────────────────────────
 
     protected _renderSelf(screen: Screen): void {
@@ -289,12 +295,7 @@ export class List extends Widget {
         const visibleHeight = rect.height;
         if (visibleHeight <= 0) { this._scrollOffset = 0; return; }
 
-        if (this._selectedIndex < this._scrollOffset) {
-            this._scrollOffset = this._selectedIndex;
-        }
-        if (this._selectedIndex >= this._scrollOffset + visibleHeight) {
-            this._scrollOffset = this._selectedIndex - visibleHeight + 1;
-        }
+        this._scrollOffset = ensureVisible(this._selectedIndex, this._scrollOffset, visibleHeight);
     }
 
     handleMouse(event: MouseEvent): void {

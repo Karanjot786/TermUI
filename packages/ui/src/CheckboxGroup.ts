@@ -30,6 +30,8 @@ export class CheckboxGroup extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: CheckboxGroupOptions) {
         super(
             mergeStyles(defaultStyle(), {
@@ -43,6 +45,13 @@ export class CheckboxGroup extends Widget {
             (options.defaultValues ?? []).filter(v => knownValues.has(v)),
         );
         this.onChange = options.onChange;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get selectedValues(): string[] {

@@ -1,5 +1,5 @@
-import { Widget } from '@termuijs/widgets';
-import { type Style, type Color, type KeyEvent, type Screen, mergeStyles, defaultStyle, styleToCellAttrs } from '@termuijs/core';
+import { Widget, clipWidth } from '@termuijs/widgets';
+import { type Style, type Color, type KeyEvent, type Screen, mergeStyles, defaultStyle, styleToCellAttrs, stringWidth } from '@termuijs/core';
 
 export interface ListbarItem {
     label: string;
@@ -23,6 +23,8 @@ export class Listbar extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(items: ListbarItem[], style?: Partial<Style>, opts?: ListbarOptions) {
         super(mergeStyles(defaultStyle(), { height: 1, ...style }));
         this._items = items;
@@ -30,6 +32,13 @@ export class Listbar extends Widget {
         this._keyColor = opts?.keyColor ?? { type: 'named', name: 'yellow' };
         this._separator = opts?.separator ?? ' | ';
         this._initActiveIndex();
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get activeItem(): number {
@@ -106,18 +115,18 @@ export class Listbar extends Widget {
                         ? this._activeColor
                         : this._keyColor;
 
-                const keyVisible = keyText.slice(0, x + width - col);
+                const keyVisible = clipWidth(keyText, x + width - col);
                 screen.writeString(col, y, keyVisible, {
                     ...baseAttrs,
                     fg: keyColor,
                     dim: item.disabled,
                     bold: isActive,
                 });
-                col += keyText.length;
+                col += stringWidth(keyText);
                 if (col >= x + width) break;
             }
 
-            const labelVisible = item.label.slice(0, x + width - col);
+            const labelVisible = clipWidth(item.label, x + width - col);
             screen.writeString(col, y, labelVisible, {
                 ...baseAttrs,
                 fg: item.disabled
@@ -128,12 +137,12 @@ export class Listbar extends Widget {
                 dim: item.disabled,
                 bold: isActive,
             });
-            col += item.label.length;
+            col += stringWidth(item.label);
 
             if (i < this._items.length - 1 && col < x + width) {
-                const sepVisible = this._separator.slice(0, x + width - col);
+                const sepVisible = clipWidth(this._separator, x + width - col);
                 screen.writeString(col, y, sepVisible, baseAttrs);
-                col += this._separator.length;
+                col += stringWidth(this._separator);
             }
         }
     }

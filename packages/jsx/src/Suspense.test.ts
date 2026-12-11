@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from './createElement.js';
 import { reconcile } from './reconciler.js';
-import { setRequestRender } from './hooks.js';
+import { setRequestRender, currentFiber } from './hooks.js';
 import { lazy } from './lazy.js';
 import { Suspense } from './Suspense.js';
 
@@ -56,6 +56,31 @@ describe('Suspense and lazy', () => {
         expect(textContent(secondRender)).toContain('Profile loaded');
         expect(loaderCalls).toBe(1);
 
+        setRequestRender(null);
+    });
+
+    it('renders the fallback under the Suspense fiber when a nested (non-direct) child suspends', () => {
+        setRequestRender(() => {});
+        const Profile = lazy(() => new Promise<{ default: any }>(() => {}));
+        let wrapperFiber: any;
+        let fallbackParent: any;
+
+        function Wrapper() {
+            wrapperFiber = currentFiber();
+            return createElement('box', null, createElement(Profile, null));
+        }
+        function Fallback() {
+            fallbackParent = currentFiber().parent;
+            return createElement('text', null, 'Loading');
+        }
+
+        const widget = reconcile(
+            createElement(Suspense as any, { fallback: createElement(Fallback, null) }, createElement(Wrapper, null)),
+        );
+
+        expect(textContent(widget)).toContain('Loading');
+        expect(fallbackParent).toBeDefined();
+        expect(fallbackParent).not.toBe(wrapperFiber);
         setRequestRender(null);
     });
 });

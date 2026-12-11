@@ -43,6 +43,8 @@ export class ColorPicker extends Widget {
     private _onChange?: (color: Color) => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: ColorPickerOptions = {}) {
         super(mergeStyles(defaultStyle(), { border: 'single', height: 7 }));
         
@@ -60,6 +62,13 @@ export class ColorPicker extends Widget {
         // Determine if initial color is in the palette
         const matchIdx = PALETTE_COLORS.findIndex(c => this._colorsEqual(c, this._selectedColor));
         this._paletteIndex = matchIdx !== -1 ? matchIdx : null;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get value(): Color {

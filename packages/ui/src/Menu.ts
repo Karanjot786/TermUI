@@ -33,6 +33,8 @@ export class Menu extends Widget {
     private _selectedIndex = 0;
     private _onClose?: () => void;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: MenuOptions) {
         super(mergeStyles(defaultStyle(), {
             padding: 0,
@@ -44,6 +46,13 @@ export class Menu extends Widget {
 
         // Initialize selection to the first enabled item
         this._initSelection();
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     private _initSelection(): void {

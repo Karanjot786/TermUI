@@ -6,6 +6,7 @@ import { type Screen, type Style, type Color, type KeyEvent, type MouseEvent, st
 import { Widget } from '../base/Widget.js';
 import { type TableState } from './TableState.js';
 import { computeVariableRange } from '../input/virtual-scroll.js';
+import { ensureVisible } from '../scroll.js';
 
 export interface TableColumn {
     /** Column header label */
@@ -76,6 +77,9 @@ export class Table extends Widget {
     protected _resizable: boolean;
     protected _columnWidths: number[] = [];
     private _lastWidth = -1;
+    private _rowsVersion = 0;
+    private _heightsCache: { rows: TableRow[]; version: number; key: string; heights: number[] } | null = null;
+    private _flexCache: { total: number; widths: number[] } | null = null;
     private _isDragging = false;
     private _dragColIndex = -1;
     
@@ -119,7 +123,7 @@ export class Table extends Widget {
         this._headerColor = options.headerColor ?? { type: 'named', name: 'cyan' };
         this._stripe = options.stripe ?? true;
         this._stripeColor = options.stripeColor ?? { type: 'named', name: 'brightBlack' };
-        this._separator = options.separator ?? ' │ ';
+        this._separator = options.separator ?? (caps.unicode ? ' │ ' : ' | ');
         this._resizable = options.resizable ?? false;
         this._state = state;
         this._onStateChange = onStateChange;
@@ -149,6 +153,7 @@ export class Table extends Widget {
 
     setRows(rows: TableRow[]): void {
         this._rows = rows;
+        this._rowsVersion++;
         this._clampSelectedRow();
         this._clampScroll();
         this.markDirty();
@@ -161,6 +166,7 @@ export class Table extends Widget {
             this._sortState = { colIndex, direction };
         }
 
+        this._rowsVersion++;
         this._rows.sort((a, b) => {
             const cmp = String(a[columnKey] ?? '').localeCompare(String(b[columnKey] ?? ''));
             return direction === 'asc' ? cmp : -cmp;
@@ -302,6 +308,18 @@ export class Table extends Widget {
         this._selectedRow = Math.max(minRow, Math.min(this._selectedRow, maxRow));
     }
     
+    /** Row heights, cached until rows or the effective column widths change. */
+    private _getRowHeights(colWidths: number[]): number[] {
+        const key = colWidths.join(',');
+        const c = this._heightsCache;
+        if (c && c.rows === this._rows && c.version === this._rowsVersion && c.key === key && c.heights.length === this._rows.length) {
+            return c.heights;
+        }
+        const heights = this._computeRowHeights(colWidths);
+        this._heightsCache = { rows: this._rows, version: this._rowsVersion, key, heights };
+        return heights;
+    }
+
     protected _computeRowHeights(colWidths: number[]): number[] {
         return this._rows.map(row => {
             let maxLines = 1;
@@ -327,7 +345,7 @@ export class Table extends Widget {
 
         const sepWidth = stringWidth(this._separator);
         const colWidths = this._getColWidths(rect.width, sepWidth);
-        const sizes = this._computeRowHeights(colWidths);
+        const sizes = this._getRowHeights(colWidths);
 
         let selectedTop = 0;
         for (let i = 0; i < this._selectedRow; i++) {
@@ -335,12 +353,9 @@ export class Table extends Widget {
         }
         const selectedBottom = selectedTop + (sizes[this._selectedRow] ?? 1);
 
-        if (selectedTop < this._scrollOffset) {
-            this._scrollOffset = selectedTop;
-        } else if (selectedBottom > this._scrollOffset + visibleHeight) {
-            this._scrollOffset = selectedBottom - visibleHeight;
-        }
-        this._scrollOffset = Math.max(0, this._scrollOffset);
+        this._scrollOffset = ensureVisible(
+            selectedTop, this._scrollOffset, visibleHeight, selectedBottom - selectedTop,
+        );
     }
 
     // ── Rendering ─────────────────────────────────────
@@ -390,7 +405,7 @@ export class Table extends Widget {
 
             // Header separator line
             if (headerOffset < height) {
-                const sepLine = '─'.repeat(width);
+                const sepLine = (caps.unicode ? '─' : '-').repeat(width);
                 screen.writeString(x, y + headerOffset, sepLine, { ...attrs, dim: true });
                 headerOffset++;
             }
@@ -399,7 +414,7 @@ export class Table extends Widget {
         const dataHeight = height - headerOffset;
         if (dataHeight <= 0) return;
 
-        const sizes = this._computeRowHeights(colWidths);
+        const sizes = this._getRowHeights(colWidths);
         // Use the virtualization engine with variable heights
         const range = computeVariableRange(this._scrollOffset, dataHeight, sizes, 0);
 
@@ -468,7 +483,11 @@ export class Table extends Widget {
 
     private _getColWidths(rectWidth: number, sepWidth: number): number[] {
         if (!this._resizable) {
-            return this._computeColumnWidths(Math.max(0, rectWidth - (this._columns.length - 1) * sepWidth));
+            const total = Math.max(0, rectWidth - (this._columns.length - 1) * sepWidth);
+            if (this._flexCache?.total !== total) {
+                this._flexCache = { total, widths: this._computeColumnWidths(total) };
+            }
+            return this._flexCache.widths;
         }
         
         if (this._columnWidths.length !== this._columns.length || this._lastWidth !== rectWidth) {

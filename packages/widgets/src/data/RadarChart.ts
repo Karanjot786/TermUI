@@ -5,6 +5,7 @@
 import { Widget } from '../base/Widget.js';
 import { type Style, type Color, Screen } from '@termuijs/core';
 import { filterFinite } from './utils.js';
+import { clamp } from '../scroll.js';
 
 export interface RadarSeries {
     label: string;
@@ -50,7 +51,7 @@ export class RadarChart extends Widget {
             
             const points = s.values.map((val, i) => {
                 const theta = -Math.PI / 2 + (i * 2 * Math.PI) / numAxes;
-                const clampedVal = Math.max(0, Math.min(1, val));
+                const clampedVal = clamp(val, 0, 1);
                 return {
                     // Multiply X by 2 to compensate for tall terminal character aspect ratio
                     px: Math.floor(cx + clampedVal * maxR * Math.cos(theta) * 2),

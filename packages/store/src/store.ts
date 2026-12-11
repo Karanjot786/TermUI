@@ -20,10 +20,41 @@
 //   }
 // ─────────────────────────────────────────────────────
 import { produce } from 'immer';
-import { useState, useEffect, useRef } from '@termuijs/jsx';
-import * as path from 'node:path';
-import * as fs from 'node:fs';
-import * as os from 'node:os';
+import type { useState as UseStateFn, useEffect as UseEffectFn, useRef as UseRefFn } from '@termuijs/jsx';
+
+/**
+ * The JSX hooks, looked up at render time instead of imported at load time:
+ * @termuijs/jsx publishes them on load, and useStore only runs inside a JSX
+ * component, so non-JSX apps using createStore never load the JSX layer.
+ */
+function jsxHooks(): { useState: typeof UseStateFn; useEffect: typeof UseEffectFn; useRef: typeof UseRefFn } {
+    const hooks = (globalThis as any).__termuijs_hooks; // any: globalThis has no __termuijs types
+    if (!hooks) {
+        throw new Error('useStore() must be called inside a @termuijs/jsx component (import @termuijs/jsx before rendering).');
+    }
+    return hooks;
+}
+import type * as PathModule from 'node:path';
+import type * as FsModule from 'node:fs';
+import type * as OsModule from 'node:os';
+
+/**
+ * Load a Node built-in on first property access instead of at import time.
+ * Only persisted stores touch the filesystem; the rest shouldn't pay for loading
+ * fs/os/path (several MB of RSS in Bun).
+ */
+function lazyBuiltin<T extends object>(id: string): T {
+    let mod: T | undefined;
+    const load = (): T => (mod ??= process.getBuiltinModule(id) as T);
+    return new Proxy({} as T, {
+        get: (_t, key) => Reflect.get(load(), key),
+        has: (_t, key) => key in load(),
+    });
+}
+
+const path = lazyBuiltin<typeof PathModule>('node:path');
+const fs = lazyBuiltin<typeof FsModule>('node:fs');
+const os = lazyBuiltin<typeof OsModule>('node:os');
 import type { EqualityFn } from './shallow.js'
 
 
@@ -66,14 +97,32 @@ export function batch<T>(fn: () => T): T {
     const isOutermost = _batchDepth === 0;
     _batchDepth++;
     if (isOutermost) _batchEpoch++;
-    let threw = false;
+    // Remember what was already pending (from earlier, already-completed batches
+    // awaiting their microtask commit) so a throw here only undoes THIS batch's work.
+    const snapshot = new Map<Set<any>, { nextState: any; changes: any; commit: () => any; rollback: () => void }>();
+    for (const [listeners, e] of _batchStores) {
+        snapshot.set(listeners, { nextState: e.nextState, changes: { ...e.changes }, commit: e.commit, rollback: e.rollback });
+    }
     let res: any;
     try {
         res = fn();
     } catch (err) {
-        threw = true;
         _batchDepth--;
-        flushBatch(threw);
+        for (const [listeners, entry] of Array.from(_batchStores)) {
+            const snap = snapshot.get(listeners);
+            if (!snap) {
+                // Created during this batch: state was never committed, just drop it.
+                _batchStores.delete(listeners);
+                continue;
+            }
+            for (const k of Object.keys(entry.changes)) delete (entry.changes as any)[k];
+            Object.assign(entry.changes, snap.changes);
+            entry.nextState = snap.nextState;
+            entry.commit = snap.commit;
+            entry.rollback = snap.rollback;
+        }
+        // The epoch bump above cancelled any earlier pending commit; reschedule it.
+        if (_batchDepth === 0) flushBatch(false);
         throw err;
     }
 
@@ -271,7 +320,7 @@ function getAppConfigDir(): string {
         return process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
     }
     if (process.platform === 'darwin') {
-        return path.join(home, 'Library', 'Application Support');
+        return process.env.XDG_CONFIG_HOME || path.join(home, 'Library', 'Application Support');
     }
     return process.env.XDG_CONFIG_HOME || path.join(home, '.config');
 }
@@ -444,10 +493,10 @@ export function createStore<T extends object>(
     };
 
     const getState: GetState<T> = () => {
-        if (_batchDepth > 0) {
-            const entry = _batchStores.get(listeners);
-            if (entry) return entry.nextState;
-        }
+        // Pending batch state stays visible until its microtask commit, so
+        // getState() right after batch() returns the new value.
+        const entry = _batchStores.get(listeners);
+        if (entry) return entry.nextState;
         return state;
     };
 
@@ -602,26 +651,49 @@ export function createStore<T extends object>(
     function useStore<U>(selector: Selector<T, U>, equalityFn?: EqualityFn<U>): U;
     function useStore<U>(selector?: Selector<T, U>, equalityFn?: EqualityFn<U>): T | U {
         const select = selector ?? ((s: T) => s as unknown as U);
+        const { useState, useEffect, useRef } = jsxHooks();
 
         // Use useState to trigger re-renders
         const [selectedState, setSelectedState] = useState(() => select(store.getState()));
         const selectorRef = useRef(select);
+        const selectorChanged = selectorRef.current !== select;
         selectorRef.current = select;
+
+        // Latest selected value, shared with the subscription so it never compares
+        // against a value produced by a previous selector.
+        const latestRef = useRef<{ v: U } | null>(null);
+        if (!latestRef.current) latestRef.current = { v: selectedState };
+
+        let value = selectedState;
+        if (selectorChanged) {
+            // The selector changed between renders: the cached state belongs to the
+            // old selector. Recompute from the store and resync.
+            const fresh = select(store.getState());
+            const same = equalityFn ? equalityFn(selectedState as U, fresh as U) : Object.is(selectedState, fresh);
+            if (!same) {
+                value = fresh;
+                latestRef.current.v = fresh;
+                setSelectedState(fresh);
+            }
+        }
 
         // Store equalityFn in a ref to avoid stale closures
         const equalityRef = useRef<EqualityFn<U> | undefined>(equalityFn as EqualityFn<U> | undefined);
         equalityRef.current = equalityFn as EqualityFn<U> | undefined;
 
         useEffect(() => {
+            const latest = latestRef.current!;
             let latestSelected = selectorRef.current(store.getState());
+            latest.v = latestSelected;
 
             const unsubscribe = store.subscribe((newState) => {
                 const newSelected = selectorRef.current(newState);
+                const prevSelected = latest.v;
                 const areEqual = equalityRef.current
-                    ? equalityRef.current(latestSelected as U, newSelected as U)
-                    : Object.is(latestSelected, newSelected);
+                    ? equalityRef.current(prevSelected as U, newSelected as U)
+                    : Object.is(prevSelected, newSelected);
                 if (!areEqual) {
-                    latestSelected = newSelected;
+                    latest.v = newSelected;
                     setSelectedState(newSelected);
                 }
             });
@@ -638,7 +710,7 @@ export function createStore<T extends object>(
             return unsubscribe;
         }, []);
 
-        return selectedState;
+        return value;
     }
 
     // Attach store methods to the hook for direct access

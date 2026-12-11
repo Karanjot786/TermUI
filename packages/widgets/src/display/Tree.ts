@@ -14,6 +14,7 @@ import {
 } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
 import { computeRange } from '../input/virtual-scroll.js';
+import { ensureVisible } from '../scroll.js';
 
 export interface TreeNode {
     label: string;
@@ -325,13 +326,7 @@ export class Tree extends Widget {
         const rect = this._getContentRect();
         const visibleHeight = rect.height > 0 ? rect.height : 24; // fallback for zero-rect
 
-        if (this._selectedIndex < this._scrollOffset) {
-            this._scrollOffset = this._selectedIndex;
-        }
-        if (this._selectedIndex >= this._scrollOffset + visibleHeight) {
-            this._scrollOffset = this._selectedIndex - visibleHeight + 1;
-        }
-        this._scrollOffset = Math.max(0, this._scrollOffset);
+        this._scrollOffset = ensureVisible(this._selectedIndex, this._scrollOffset, visibleHeight);
     }
 }
 

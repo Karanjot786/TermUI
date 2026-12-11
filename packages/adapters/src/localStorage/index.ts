@@ -10,6 +10,9 @@ export interface LocalStorageAdapter {
 }
 
 function resolveStorePath(service: string): string {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(service) || service.includes('..')) {
+    throw new Error('useLocalStorage() service must contain only letters, numbers, dots, underscores, and hyphens, and must start with a letter or number.')
+  }
   const dir = path.join(os.homedir(), '.config', 'termui')
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
   return path.join(dir, `${service}.json`)

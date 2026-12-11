@@ -97,6 +97,20 @@ describe("useBattery", () => {
         expect(stateValues[2]).toBe(false);
     });
 
+    it("reports discharging on macOS as not charging", async () => {
+        (os.platform as any).mockReturnValue("darwin");
+        (cp.execFile as any).mockImplementation((file: string, args: string[], opts: any, cb: any) => {
+            const callback = typeof opts === 'function' ? opts : cb;
+            callback(null, "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=1)\t60%; discharging; 3:00 remaining present: true\n", "");
+        });
+
+        useBattery(1000);
+        if (effectCb) effectCb();
+        await flushPromises();
+
+        expect(stateValues[0]).toEqual({ level: 60, charging: false });
+    });
+
     it("sets error when the battery provider fails", async () => {
         (os.platform as any).mockReturnValue("darwin");
 

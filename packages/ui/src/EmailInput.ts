@@ -30,6 +30,8 @@ export class EmailInput extends Widget {
     
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(
         style: Partial<Style> = {},
         opts: EmailInputOptions = {},
@@ -40,6 +42,13 @@ export class EmailInput extends Widget {
         this._onSubmit = opts.onSubmit;
         this._onChange = opts.onChange;
         this._errorColor = opts.errorColor ?? { type: 'named', name: 'red' };
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     getValue(): string {

@@ -21,11 +21,20 @@ const HORIZONTAL_CHARS = new Set([
   '+', '╭', '╮', '╰', '╯',
 ]);
 
+// '-', '+' and '|' are ordinary text characters. They only count as border
+// strokes when the terminal can't draw Unicode borders (ASCII fallback mode);
+// otherwise merging would rewrite prose such as "a - b" or "x | y".
+function isAmbiguousAscii(char: string): boolean {
+  return char === '-' || char === '+' || char === '|';
+}
+
 function isVertical(char: string): boolean {
+  if (caps.unicode && isAmbiguousAscii(char)) return false;
   return VERTICAL_CHARS.has(char);
 }
 
 function isHorizontal(char: string): boolean {
+  if (caps.unicode && isAmbiguousAscii(char)) return false;
   return HORIZONTAL_CHARS.has(char);
 }
 
@@ -68,6 +77,7 @@ function heavierWeight(a: BorderWeight | null, b: BorderWeight | null): BorderWe
 }
 
 function isBorderChar(char: string): boolean {
+  if (caps.unicode && isAmbiguousAscii(char)) return false;
   return VERTICAL_CHARS.has(char) || HORIZONTAL_CHARS.has(char) ||
          DASHED_CHARS.has(char) || ASCII_CHARS.has(char);
 }

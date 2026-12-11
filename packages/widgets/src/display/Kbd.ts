@@ -4,6 +4,7 @@
 
 import { type Screen, type Style, type Color, stringWidth, caps } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { clipWidth } from '../text.js';
 
 export interface KbdOptions {
     color?: Color;
@@ -80,7 +81,7 @@ export class Kbd extends Widget {
                 screen.setCell(currentX, y, { char: leftBracket, ...borderAttrs });
 
                 // Draw the padded text
-                const visibleText = padded.slice(0, partWidth - 2);
+                const visibleText = clipWidth(padded, partWidth - 2);
                 screen.writeString(currentX + 1, y, visibleText, textAttrs);
 
                 // Draw right bracket

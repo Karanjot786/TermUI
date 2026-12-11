@@ -1,5 +1,5 @@
 // CommandPalette — fuzzy-search command launcher with sub-menu navigation
-import { Widget } from '@termuijs/widgets';
+import { Widget, clipWidth, fitWidth, padEndWidth } from '@termuijs/widgets';
 import {
     type Style,
     type Screen,
@@ -9,6 +9,7 @@ import {
     styleToCellAttrs,
     getBorderChars,
     caps,
+    stringWidth,
     splitGraphemes,
 } from '@termuijs/core';
 
@@ -59,6 +60,11 @@ function fuzzyScore(text: string, query: string): number {
     return score;
 }
 
+/**
+ * @deprecated Duplicate of `CommandPalette` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class CommandPalette extends Widget {
     private _rootCommands: Command[];
     private _menuStack: Array<{ title?: string; commands: Command[] }> = [];
@@ -73,6 +79,8 @@ export class CommandPalette extends Widget {
     private _maxVisible: number;
     private _fuzzyMatch: boolean;
     focusable = true;
+
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
 
     constructor(
         commandsOrOptions: Command[] | CommandPaletteOptions = [],
@@ -99,6 +107,13 @@ export class CommandPalette extends Widget {
 
         this._menuStack = [{ commands: this._rootCommands }];
         this._filter();
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get visible(): boolean {
@@ -321,7 +336,7 @@ export class CommandPalette extends Widget {
         screen.writeString(
             bx + 1,
             by + 1,
-            (` ${caps.unicode ? '🔍' : '[?]'} ` + input).slice(0, bw - 2).padEnd(bw - 2),
+            fitWidth(` ${caps.unicode ? '🔍' : '[?]'} ` + input, bw - 2),
             { ...attrs, dim: !this._query }
         );
         screen.writeString(bx + bw - 1, by + 1, border.right, ba);
@@ -355,15 +370,15 @@ export class CommandPalette extends Widget {
                 const shortcutStr = c.shortcut ? c.shortcut : '';
 
                 const leftText = prefix + c.label + suffix;
-                const maxLeftLen = bw - 4 - (shortcutStr ? shortcutStr.length + 2 : 0);
-                const truncatedLeft = leftText.slice(0, Math.max(1, maxLeftLen));
+                const maxLeftLen = bw - 4 - (shortcutStr ? stringWidth(shortcutStr) + 2 : 0);
+                const truncatedLeft = clipWidth(leftText, Math.max(1, maxLeftLen));
 
                 let lineContent: string;
                 if (shortcutStr && maxLeftLen > 0) {
-                    const padLen = Math.max(1, bw - 4 - truncatedLeft.length - shortcutStr.length);
+                    const padLen = Math.max(1, bw - 4 - stringWidth(truncatedLeft) - stringWidth(shortcutStr));
                     lineContent = truncatedLeft + ' '.repeat(padLen) + shortcutStr;
                 } else {
-                    lineContent = truncatedLeft.padEnd(bw - 4);
+                    lineContent = padEndWidth(truncatedLeft, bw - 4);
                 }
 
                 screen.writeString(

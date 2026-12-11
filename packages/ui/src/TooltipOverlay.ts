@@ -1,5 +1,5 @@
 import { Widget, Text } from '@termuijs/widgets';
-import { type App, type Style, type Rect, mergeStyles, defaultStyle, styleToCellAttrs, stringWidth } from '@termuijs/core';
+import { type App, type Screen, type Style, type Rect, mergeStyles, defaultStyle, styleToCellAttrs, stringWidth } from '@termuijs/core';
 
 export interface TooltipOverlayOptions {
     app: App;
@@ -68,7 +68,7 @@ export class TooltipOverlay extends Widget {
         this.markDirty();
     }
 
-    protected _renderSelf(screen: typeof this._app.screen): void {
+    protected _renderSelf(screen: Screen): void {
         if (!this._visible || !this._textWidget) return;
 
         // Render the tooltip background manually since Widget's border logic expects width/height > 1 usually

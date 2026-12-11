@@ -11,7 +11,7 @@ export interface UseDockerResult {
 /**
  * useDocker — reactive Docker container monitoring hook.
  *
- * Polls `docker.list()` on the given interval and exposes
+ * Polls `docker.listAsync()` on the given interval and exposes
  * the result reactively. Cleans up timers on unmount.
  *
  * @param intervalMs - Poll interval in milliseconds (default 5000).
@@ -25,9 +25,9 @@ export function useDocker(intervalMs = 5000): UseDockerResult {
         let isMounted = true;
         let timer: ReturnType<typeof setInterval> | null = null;
 
-        const update = () => {
+        const update = async () => {
             try {
-                const result = docker.list();
+                const result = await docker.listAsync();
                 if (isMounted) {
                     setData(result);
                     setError(null);

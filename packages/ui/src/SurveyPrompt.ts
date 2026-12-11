@@ -34,6 +34,8 @@ export class SurveyPrompt extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(
         questions: SurveyQuestion[],
         style?: Partial<Style>,
@@ -43,6 +45,13 @@ export class SurveyPrompt extends Widget {
 
         this._questions = questions;
         this._onComplete = opts?.onComplete;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     getAnswers(): Record<string, string> {

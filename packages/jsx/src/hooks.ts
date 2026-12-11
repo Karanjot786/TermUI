@@ -71,7 +71,11 @@ interface EffectRecord {
 // ── Global state ──
 
 let _currentFiber: Fiber | null = null;
-let _requestRender: (() => void) | null = null;
+/**
+ * Re-render callback installed by render(). Receives the fibers whose state changed;
+ * called with no argument when the whole tree should re-render.
+ */
+let _requestRender: ((dirty?: ReadonlySet<Fiber>) => void) | null = null;
 let _insertBefore: ((line: string) => (() => void) | void) | null = null;
 let _nextFiberId = 0;
 let _nextHookId = 0;
@@ -137,12 +141,12 @@ export function createFiber(parent?: Fiber): Fiber {
 }
 
 /** Set the requestRender callback (called by the renderer) */
-export function setRequestRender(fn: (() => void) | null): void {
+export function setRequestRender(fn: ((dirty?: ReadonlySet<Fiber>) => void) | null): void {
     _requestRender = fn;
 }
 
 /** Get the current requestRender callback */
-export function getRequestRender(): (() => void) | null {
+export function getRequestRender(): ((dirty?: ReadonlySet<Fiber>) => void) | null {
     return _requestRender;
 }
 
@@ -155,6 +159,8 @@ export function setInsertBefore(fn: ((line: string) => (() => void) | void) | nu
 
 let _pendingUpdates = new Set<Fiber>();
 let _flushScheduled = false;
+/** Set by scheduleRender() with no fiber: the next flush re-renders the whole tree. */
+let _fullRenderRequested = false;
 
 // ── Global Cleanup Registry ──
 // Used by singleton stores (NotificationStore, etc.) to register
@@ -181,6 +187,8 @@ export function registerCleanup(fn: () => void): () => void {
 export function scheduleRender(fiber?: Fiber): void {
     if (fiber) {
         _pendingUpdates.add(fiber);
+    } else {
+        _fullRenderRequested = true;
     }
     if (!_flushScheduled) {
         _flushScheduled = true;
@@ -192,14 +200,27 @@ export function scheduleRender(fiber?: Fiber): void {
 function flushUpdates(): void {
     _flushScheduled = false;
     const pending = _pendingUpdates;
+    const full = _fullRenderRequested;
+    if (pending.size === 0 && !full) return; // nothing changed (e.g. already flushed synchronously)
     _pendingUpdates = new Set<Fiber>();
+    _fullRenderRequested = false;
     if (!_requestRender) {
         for (const fiber of pending) {
             _pendingUpdates.add(fiber);
         }
+        _fullRenderRequested = full;
         return;
     }
-    _requestRender();
+    // Pass the dirty set for a targeted re-render; undefined asks for a full one.
+    _requestRender(full ? undefined : pending);
+}
+
+/**
+ * Run pending state updates now instead of on the next microtask.
+ * Used by test renderers that dispatch input synchronously.
+ */
+export function flushPendingUpdates(): void {
+    flushUpdates();
 }
 
 // ── Hooks ──
@@ -695,6 +716,7 @@ export function resetHooksGlobals(): void {
     _insertBefore = null;
     _pendingUpdates.clear();
     _flushScheduled = false;
+    _fullRenderRequested = false;
     // Run all registered global cleanups (singleton stores, etc.)
     const cleanups = _globalCleanups;
     _globalCleanups = [];
@@ -793,3 +815,10 @@ export function useAsync<T>(
 
     return { data, loading, error, refetch };
 }
+
+/**
+ * Publish the core hooks on a global slot so packages that only need them at
+ * render time (e.g. @termuijs/store's useStore) can avoid importing @termuijs/jsx
+ * at load time. Apps that never render JSX then don't pay for loading it.
+ */
+(globalThis as any).__termuijs_hooks = { useState, useEffect, useRef }; // any: globalThis has no __termuijs types

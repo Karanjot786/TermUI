@@ -209,8 +209,10 @@ describe('FileExplorer widget behaviour', () => {
         vi.spyOn(caps, 'unicode', 'get').mockReturnValue(false);
         const fe = new FileExplorer({ root: tmpRoot });
         fe.reload();
-        const screen = new Screen(60, 10);
-        fe.updateRect({ x: 0, y: 0, width: 60, height: 10 });
+        // Wide enough for long OS temp paths (macOS tmpdir is ~60 chars)
+        const width = tmpRoot.length + 20;
+        const screen = new Screen(width, 10);
+        fe.updateRect({ x: 0, y: 0, width, height: 10 });
         fe.render(screen);
 
         // Header row shows the current path

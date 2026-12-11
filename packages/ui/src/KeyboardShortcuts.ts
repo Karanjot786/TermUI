@@ -8,8 +8,8 @@
 //   [key]  description       [key]  description
 // ─────────────────────────────────────────────────────
 
-import { Widget } from '@termuijs/widgets';
-import { type Style, type Screen, styleToCellAttrs, caps } from '@termuijs/core';
+import { Widget, clipWidth } from '@termuijs/widgets';
+import { type Style, type Screen, styleToCellAttrs, stringWidth, caps } from '@termuijs/core';
 
 export interface ShortcutBinding {
     key: string;
@@ -84,7 +84,7 @@ export class KeyboardShortcuts extends Widget {
     private _renderKeyLabel(screen: Screen, kx: number, ky: number, key: string, attrs: ReturnType<typeof styleToCellAttrs>): number {
         const label = `[${key}]`;
         screen.writeString(kx, ky, label, { ...attrs, fg: this._keyColor, bold: true });
-        return label.length;
+        return stringWidth(label);
     }
 
     protected _renderSelf(screen: Screen): void {
@@ -104,8 +104,8 @@ export class KeyboardShortcuts extends Widget {
             if (this._showCategories && group.category) {
                 const heading = group.category.toUpperCase();
                 const divider = caps.unicode ? '─' : '-';
-                const line = heading + ' ' + divider.repeat(Math.max(0, width - heading.length - 1));
-                screen.writeString(x, row, line.slice(0, width), {
+                const line = heading + ' ' + divider.repeat(Math.max(0, width - stringWidth(heading) - 1));
+                screen.writeString(x, row, clipWidth(line, width), {
                     ...attrs,
                     fg: this._categoryColor,
                     bold: true,
@@ -134,7 +134,7 @@ export class KeyboardShortcuts extends Widget {
                     const descX = cx + labelLen + 1;
                     const descWidth = availWidth - labelLen - 1;
                     if (descWidth > 0) {
-                        const desc = binding.description.slice(0, descWidth);
+                        const desc = clipWidth(binding.description, descWidth);
                         screen.writeString(descX, row, desc, attrs);
                     }
                 }

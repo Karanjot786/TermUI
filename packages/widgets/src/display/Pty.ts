@@ -2,10 +2,13 @@
 // @termuijs/widgets — Pty widget
 // ─────────────────────────────────────────────────────
 
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
+import type * as CpT from 'node:child_process';
 import type { Screen, Style, KeyEvent } from '@termuijs/core';
-import { styleToCellAttrs, stripAnsi, truncate } from '@termuijs/core';
+import { styleToCellAttrs, stripAnsi, truncate, lazyBuiltin } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+
+const cp = lazyBuiltin<typeof CpT>('node:child_process');
 
 export interface PtyOptions {
     /** The command to spawn */
@@ -40,7 +43,7 @@ export class Pty extends Widget {
         const args = opts.args ?? [];
         
         try {
-            this._process = spawn(cmd, args);
+            this._process = cp.spawn(cmd, args);
             
             this._process.stdout.on('data', this._onStdoutData);
             

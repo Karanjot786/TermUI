@@ -193,6 +193,19 @@ describe('Router', () => {
         expect(r.current).toBeNull();
     });
 
+    it('async (Promise-returning) beforeEnter blocks navigation and emits an error', () => {
+        const r = new Router();
+        const onError = vi.fn();
+        r.events.on('error', onError);
+        r.addRoute('/admin', () => 'Admin', undefined, { beforeEnter: (async () => false) as any });
+
+        r.push('/admin');
+
+        expect(r.current).toBeNull();
+        expect(onError).toHaveBeenCalledOnce();
+        expect(String(onError.mock.calls[0][0].message)).toMatch(/Promise/);
+    });
+
     it('beforeEnter can redirect navigation', () => {
         const r = new Router();
         r.addRoute('/login', () => 'Login');

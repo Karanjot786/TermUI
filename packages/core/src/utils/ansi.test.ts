@@ -224,12 +224,15 @@ describe('stripAnsiControl', () => {
         expect(stripAnsiControl('Hello World')).toBe('Hello World');
     });
 
-    it('strips OSC sequences truncated by catch-all', () => {
-        expect(stripAnsiControl('\x1b]0;My App\x07')).toBe('0;My App');
+    it('strips OSC sequences including payload (BEL and ST terminators)', () => {
+        expect(stripAnsiControl('a\x1b]0;My App\x07b')).toBe('ab');
+        expect(stripAnsiControl('a\x1b]0;My App\x1b\\b')).toBe('ab');
     });
 
-    it('strips DCS sequences truncated by catch-all', () => {
-        expect(stripAnsiControl('\x1bPsome data\x1b\\')).toBe('some data');
+    it('strips DCS/PM/APC sequences including payload', () => {
+        expect(stripAnsiControl('a\x1bPsome data\x1b\\b')).toBe('ab');
+        expect(stripAnsiControl('a\x1b^private\x1b\\b')).toBe('ab');
+        expect(stripAnsiControl('a\x1b_app cmd\x1b\\b')).toBe('ab');
     });
 
     it('handles empty string', () => {

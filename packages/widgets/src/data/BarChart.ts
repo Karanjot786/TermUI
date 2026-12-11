@@ -10,6 +10,7 @@ import {
 } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
 import { filterFinite } from './utils.js';
+import { clipWidth } from '../text.js';
 
 // ── Types ────────────────────────────────────────────
 
@@ -172,7 +173,7 @@ export class BarChart extends Widget {
 
                 // Bar label below value
                 if (hasLabels && bar.label) {
-                    const label = bar.label.slice(0, this._barWidth);
+                    const label = clipWidth(bar.label, this._barWidth);
                     const labelX = cx + Math.floor((this._barWidth - stringWidth(label)) / 2);
                     screen.writeString(
                         Math.max(cx, labelX), oy + barAreaHeight + valueRows,
@@ -188,7 +189,7 @@ export class BarChart extends Widget {
             // Group label at bottom
             if (hasGroupLabels && group.label) {
                 const groupWidth = cx - groupStartX;
-                const label = group.label.slice(0, groupWidth);
+                const label = clipWidth(group.label, groupWidth);
                 const labelX = groupStartX + Math.floor((groupWidth - stringWidth(label)) / 2);
                 screen.writeString(
                     Math.max(groupStartX, labelX), oy + height - 1,
@@ -243,7 +244,7 @@ export class BarChart extends Widget {
 
                     // Label on first row
                     if (row === 0 && bar.label) {
-                        const label = bar.label.slice(0, maxLabelWidth);
+                        const label = clipWidth(bar.label, maxLabelWidth);
                         const padCount = Math.max(0, maxLabelWidth - stringWidth(label));
                         const padded = ' '.repeat(padCount) + label;
                         screen.writeString(ox, cellY, padded, { fg: this._labelColor });

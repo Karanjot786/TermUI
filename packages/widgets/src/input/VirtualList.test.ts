@@ -295,6 +295,21 @@ describe('VirtualList', () => {
             expect(list.scrollOffset).toBe(43);
         });
 
+        it('unmount() clears the pending spring animation timer', () => {
+            vi.useFakeTimers();
+            try {
+                const list = createListWithLayout({ springScroll: true });
+                const screen = new Screen(80, 25);
+                list.scrollTo(50);
+                list.render(screen);
+                expect(vi.getTimerCount()).toBe(1);
+                list.unmount();
+                expect(vi.getTimerCount()).toBe(0);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
         it('animates gradually when springScroll is true', () => {
             let mockTime = 1000;
             const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => mockTime);

@@ -14,6 +14,25 @@ describe('http data provider', () => {
         global.fetch = originalFetch;
         vi.useRealTimers();
         vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    it('works without AbortSignal.any (Node < 20.3) and still honours the caller signal', async () => {
+        vi.stubGlobal('AbortSignal', Object.assign(function () {}, {
+            timeout: AbortSignal.timeout.bind(AbortSignal),
+            any: undefined,
+        }));
+        let received: AbortSignal | undefined;
+        global.fetch = vi.fn().mockImplementation(async (_u: string, init: { signal: AbortSignal }) => {
+            received = init.signal;
+            return { ok: true, status: 200, text: async () => '' };
+        });
+        const ctrl = new AbortController();
+        const result = await http.ping('http://fallback.com', ctrl.signal);
+        expect(result.status).toBe('up');
+        expect(received!.aborted).toBe(false);
+        ctrl.abort();
+        expect(received!.aborted).toBe(true);
     });
 
     it('returns up status and maps correct latency on successful fetch', async () => {

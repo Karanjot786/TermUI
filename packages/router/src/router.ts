@@ -51,7 +51,13 @@ export class Router {
     private _navigationId = 0;
     private _activeNavigationId = 0;
     private _activeNavigationController: AbortController | null = null;
-    public autoUnmount = true;
+    /**
+     * Destroy every mounted component (unmountAll) on each navigation. Off by default:
+     * when the component showing the screen re-renders with the new one, the reconciler
+     * already destroys the old screen's components, and a global unmount would also
+     * destroy the app's own state. RouterView manages this itself.
+     */
+    public autoUnmount = false;
     readonly events = new EventEmitter<RouterEvents>();
 
     constructor(options: RouterOptions = {}) {
@@ -255,8 +261,18 @@ export class Router {
 
     private _runBeforeEnterGuards(match: RouteMatch, path: string, navigation: NavigationGuardContext): boolean | string {
         for (const route of match.chain) {
-            const result = route.beforeEnter?.(path, navigation);
+            const result: unknown = route.beforeEnter?.(path, navigation);
             if (navigation.isStale()) return false;
+            if (result instanceof Promise || (result !== null && typeof result === 'object' && typeof (result as any).then === 'function')) {
+                // Navigation is synchronous, so an async guard can't be awaited. Treating the
+                // pending Promise as "allow" would silently bypass the guard; fail closed instead.
+                (result as Promise<unknown>).then(undefined, () => {});
+                this.events.emit('error', new Error(
+                    `beforeEnter guard for "${path}" returned a Promise. Guards must be synchronous ` +
+                    `(return boolean | string); navigation was blocked.`,
+                ));
+                return false;
+            }
             if (result === false || typeof result === 'string') {
                 return result;
             }

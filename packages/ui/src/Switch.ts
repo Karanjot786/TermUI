@@ -27,6 +27,8 @@ export class Switch extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: SwitchOptions = {}) {
         super(mergeStyles(defaultStyle(), { height: 1 }));
 
@@ -34,6 +36,7 @@ export class Switch extends Widget {
         this._label = options.label;
         this.onChange = options.onChange;
         this._animProgress = this._value ? 1 : 0;
+        this.events.on('key', this._keyHandler);
     }
 
     get value(): boolean {
@@ -80,6 +83,8 @@ export class Switch extends Widget {
 
     mount(): void {
         super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
         if (this._value && this._animProgress < 1) {
             this._animProgress = 1;
             this.markDirty();

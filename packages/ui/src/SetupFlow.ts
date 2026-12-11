@@ -39,6 +39,8 @@ export class SetupFlow extends Widget {
     private _onCancel?: () => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: SetupFlowOptions) {
         super(mergeStyles(defaultStyle(), { flexGrow: 1, ...options.style }));
         this._appName   = options.appName;
@@ -46,6 +48,13 @@ export class SetupFlow extends Widget {
         this._onComplete = options.onComplete;
         this._onCancel   = options.onCancel;
         this._stepWidgets = options.steps.map(s => s.render());
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get currentStepIndex(): number { return this._currentIndex; }

@@ -2,7 +2,7 @@
 // @termuijs/widgets — Tests for Pty widget
 // ─────────────────────────────────────────────────────
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Pty } from './Pty.js';
 import { Screen } from '@termuijs/core';
 
@@ -36,8 +36,7 @@ function getMockProcess(pty: Pty): MockPtyProcess {
 }
 
 // Mock child_process to avoid actually spawning shells during tests
-vi.mock('node:child_process', () => {
-    return {
+const mockCp = {
         spawn: vi.fn().mockImplementation(() => {
             const listeners = {
                 stdoutData: new Set<(...args: unknown[]) => void>(),
@@ -89,12 +88,18 @@ vi.mock('node:child_process', () => {
                 }
             };
         })
-    };
-});
+};
+const realGetBuiltin = process.getBuiltinModule.bind(process);
 
 describe('Pty', () => {
+    beforeEach(() => {
+        vi.spyOn(process, 'getBuiltinModule').mockImplementation(((id: string) =>
+            id === 'node:child_process' ? mockCp : realGetBuiltin(id)) as typeof process.getBuiltinModule);
+    });
+
     afterEach(() => {
         vi.clearAllMocks();
+        vi.restoreAllMocks();
     });
 
     it('creates a Pty without throwing', () => {

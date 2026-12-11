@@ -11,7 +11,10 @@ import { parseMouseEvent, isMouseSequence } from './MouseParser.js';
 import { EventEmitter } from '../events/EventEmitter.js';
 import { splitGraphemes } from './grapheme.js';
 
-const ESCAPE_TIMEOUT_MS = 500;
+/** How long a lone ESC waits for the rest of a sequence before it counts as the Escape key. */
+const DEFAULT_ESCAPE_TIMEOUT_MS = 50;
+/** How long a possibly-incomplete trailing grapheme (ZWJ, surrogate, flag half) waits for its continuation. */
+const GRAPHEME_CONTINUATION_MS = 10;
 const DEFAULT_MAX_ESCAPE_SEQUENCE_LENGTH = 4096;
 const DEFAULT_MAX_PASTE_BUFFER_SIZE = 1024 * 1024; // 1 MB
 const DEFAULT_MAX_GRAPHENE_BUFFER_SIZE = 4096;
@@ -47,6 +50,12 @@ export interface InputParserOptions {
      * Default: 1000
      */
     maxKeyEventsPerChunk?: number;
+    /**
+     * Milliseconds a lone ESC waits for more bytes before it is emitted as the
+     * Escape key. Raise it for slow links (e.g. SSH over high latency).
+     * Default: 50
+     */
+    escapeTimeoutMs?: number;
 }
 
 interface InputEvents {
@@ -81,6 +90,7 @@ export class InputParser {
     private _maxPasteBufferSize: number;
     private _maxGraphemeBufferSize: number;
     private _maxKeyEventsPerChunk: number;
+    private _escapeTimeoutMs: number;
 
     constructor(stdin: NodeJS.ReadStream, options: InputParserOptions = {}) {
         this._stdin = stdin;
@@ -88,6 +98,7 @@ export class InputParser {
         this._maxPasteBufferSize = options.maxPasteBufferSize ?? DEFAULT_MAX_PASTE_BUFFER_SIZE;
         this._maxGraphemeBufferSize = options.maxGraphemeBufferSize ?? DEFAULT_MAX_GRAPHENE_BUFFER_SIZE;
         this._maxKeyEventsPerChunk = options.maxKeyEventsPerChunk ?? DEFAULT_MAX_KEY_EVENTS_PER_CHUNK;
+        this._escapeTimeoutMs = options.escapeTimeoutMs ?? DEFAULT_ESCAPE_TIMEOUT_MS;
     }
 
     /** Subscribe to key events */
@@ -210,23 +221,17 @@ export class InputParser {
             return;
         }
 
-        // If we are currently collecting an escape sequence, continue collecting it
+        // Prepend any pending (incomplete) escape bytes from a previous chunk.
         if (this._escapeBuffer.length > 0) {
-            const newBuf = Buffer.concat([this._escapeBuffer, data]);
-            this._escapeBuffer = newBuf.length > this._maxEscapeSequenceLength
-                ? newBuf.slice(0, this._maxEscapeSequenceLength)
-                : newBuf;
+            const combined = Buffer.concat([this._escapeBuffer, data]);
+            this._escapeBuffer = Buffer.alloc(0);
             if (this._escapeTimeout) {
                 clearTimeout(this._escapeTimeout);
                 this._escapeTimeout = null;
             }
-            this._tryParseEscape();
-            // If the sequence is still incomplete, restart the timeout
-            // so fragmented TCP chunks won't trigger a false standalone ESC.
-            if (this._escapeBuffer.length > 0) {
-                this._startEscapeTimeout();
-            }
-            return;
+            // Over the limit: discard rather than buffer unbounded input.
+            if (combined.length > this._maxEscapeSequenceLength) return;
+            data = combined;
         }
 
         const str = data.toString('utf8');
@@ -257,24 +262,87 @@ export class InputParser {
             return;
         }
 
-        // Check if this starts an escape sequence
-        if (str.startsWith('\x1b') && str.length === 1) {
-            // Lone ESC — wait for more bytes
-            this._escapeBuffer = data;
-            this._startEscapeTimeout();
+        if (str.includes('\x1b')) {
+            this._consumeWithEscapes(str);
             return;
         }
 
-        if (str.startsWith('\x1b')) {
-            this._escapeBuffer = data;
-            this._tryParseEscape();
-            if (this._escapeBuffer.length > 0) {
-                this._startEscapeTimeout();
+        this._feedText(data);
+    }
+
+    /**
+     * Split a chunk containing ESC bytes into text runs and complete escape
+     * sequences, handling every complete sequence it holds. A trailing
+     * incomplete sequence is buffered until more bytes (or the timeout) arrive.
+     */
+    private _consumeWithEscapes(str: string): void {
+        let pos = 0;
+        while (pos < str.length) {
+            const esc = str.indexOf('\x1b', pos);
+            if (esc === -1) {
+                this._feedText(Buffer.from(str.slice(pos), 'utf8'));
+                return;
             }
-            return;
+            if (esc > pos) {
+                this._feedText(Buffer.from(str.slice(pos, esc), 'utf8'));
+            }
+            // Keep key order: emit pending text before the escape sequence.
+            this._flushGraphemes();
+            const end = this._escapeSequenceEnd(str, esc);
+            if (end === -1) {
+                this._escapeBuffer = Buffer.from(str.slice(esc), 'utf8');
+                this._startEscapeTimeout();
+                return;
+            }
+            this._handleEscape(str.slice(esc, end));
+            pos = end;
         }
+    }
 
-        // Decode input and append to grapheme buffer
+    /**
+     * Find the end (exclusive) of the escape sequence starting at `i`,
+     * or -1 if the sequence is not complete yet.
+     */
+    private _escapeSequenceEnd(s: string, i: number): number {
+        if (i + 1 >= s.length) return -1;
+        const c = s[i + 1];
+        if (c === '[') {
+            if (s[i + 2] === 'M') {
+                // X10 mouse: ESC [ M Cb Cx Cy
+                return i + 6 <= s.length ? i + 6 : -1;
+            }
+            let j = i + 2;
+            while (j < s.length && s.charCodeAt(j) >= 0x20 && s.charCodeAt(j) <= 0x3F) j++;
+            if (j >= s.length) return -1;
+            const f = s.charCodeAt(j);
+            return f >= 0x40 && f <= 0x7E ? j + 1 : j;
+        }
+        if (c === 'O') return i + 3 <= s.length ? i + 3 : -1;
+        if (c === ']' || c === 'P' || c === '_' || c === '^') {
+            // OSC / DCS / APC / PM (e.g. a late OSC 11 color reply): runs to BEL or ST.
+            // A bare introducer with nothing after it in this chunk is Alt+key.
+            if (i + 2 >= s.length) return i + 2;
+            for (let j = i + 2; j < s.length; j++) {
+                if (c === ']' && s[j] === '\x07') return j + 1;
+                if (s[j] === '\x1b') return s[j + 1] === '\\' ? j + 2 : (j + 1 < s.length ? j : -1);
+            }
+            return -1;
+        }
+        if (c === '\x1b') return i + 1; // ESC ESC: the first is a lone Escape
+        const code = c.charCodeAt(0);
+        if (code >= 0xD800 && code <= 0xDBFF) return i + 3 <= s.length ? i + 3 : -1;
+        return i + 2; // Alt+key
+    }
+
+    private _flushGraphemes(): void {
+        if (this._graphemeTimeout) {
+            clearTimeout(this._graphemeTimeout);
+            this._graphemeTimeout = null;
+        }
+        this._processGraphemeBuffer(true);
+    }
+
+    private _feedText(data: Buffer): void {
         const decoded = this._decoder.write(data);
         const newLen = this._graphemeBuffer.length + decoded.length;
         if (newLen > this._maxGraphemeBufferSize) {
@@ -292,24 +360,31 @@ export class InputParser {
             this._graphemeTimeout = null;
         }
 
-        // Process after a short 10ms delay to merge split chunks (like modifiers or ZWJ sequences)
-        this._graphemeTimeout = setTimeout(() => {
-            this._processGraphemeBuffer();
-            this._graphemeTimeout = null;
-        }, 10);
+        // Emit complete keys now. Only a trailing grapheme that may still be
+        // incomplete (ZWJ sequence, split surrogate, half a flag) is held back,
+        // and briefly: it is flushed as-is if no continuation arrives.
+        if (this._processGraphemeBuffer()) {
+            this._graphemeTimeout = setTimeout(() => {
+                this._graphemeTimeout = null;
+                this._processGraphemeBuffer(true);
+            }, GRAPHEME_CONTINUATION_MS);
+        }
     }
 
-    private _processGraphemeBuffer(): void {
-        if (!this._graphemeBuffer) return;
+    /** Emits buffered keys. Returns true when a trailing incomplete grapheme was held back. */
+    private _processGraphemeBuffer(force = false): boolean {
+        if (!this._graphemeBuffer) return false;
 
         const graphemes = splitGraphemes(this._graphemeBuffer);
-        if (graphemes.length === 0) return;
+        if (graphemes.length === 0) return false;
 
         let processCount = Math.min(graphemes.length, this._maxKeyEventsPerChunk);
+        let heldIncomplete = false;
         // Check if the last grapheme is potentially incomplete
         const lastGrapheme = graphemes[processCount - 1];
-        if (processCount > 0 && this._isPossiblyIncompleteGrapheme(lastGrapheme)) {
+        if (!force && processCount === graphemes.length && this._isPossiblyIncompleteGrapheme(lastGrapheme)) {
             processCount = processCount - 1;
+            heldIncomplete = true;
         }
 
         for (let i = 0; i < processCount; i++) {
@@ -357,10 +432,13 @@ export class InputParser {
 
         // Update the remaining buffer
         this._graphemeBuffer = graphemes.slice(processCount).join('');
+        return heldIncomplete;
     }
 
     private _isPossiblyIncompleteGrapheme(ch: string): boolean {
         if (!ch) return false;
+        // A lone emoji may still get a skin-tone modifier, VS16 or ZWJ in the next chunk.
+        if (/^\p{Extended_Pictographic}$/u.test(ch)) return true;
         // ZWJ sequence continuation check
         if (ch.endsWith('\u200D')) return true;
         // Surrogate pair incomplete check (last char is high surrogate)
@@ -408,7 +486,7 @@ export class InputParser {
                 alt: false,
                 shift: false,
             }));
-        }, ESCAPE_TIMEOUT_MS);
+        }, this._escapeTimeoutMs);
     }
 
     /**
@@ -433,121 +511,73 @@ export class InputParser {
     }
 
     /**
-     * Try to parse buffered escape sequence.
+     * Handle one complete escape sequence.
      */
-    private _tryParseEscape(): void {
-        const seq = this._escapeBuffer.toString('utf8');
+    private _handleEscape(seq: string): void {
+        const raw = Buffer.from(seq, 'utf8');
+        if (seq.length > this._maxEscapeSequenceLength) return;
 
-        const PASTE_START = '\x1b[200~';
-        const PASTE_END = '\x1b[201~';
-        const pasteStartIdx = seq.indexOf(PASTE_START);
-        if (pasteStartIdx !== -1) {
-            this._escapeBuffer = Buffer.alloc(0);
-            if (pasteStartIdx > 0) {
-                queueMicrotask(() => this._processInput(Buffer.from(seq.substring(0, pasteStartIdx), 'utf8')));
-            }
-            const after = seq.substring(pasteStartIdx + PASTE_START.length);
-            const endIdx = after.indexOf(PASTE_END);
-            if (endIdx !== -1) {
-                this._events.emit('paste', after.substring(0, endIdx));
-                const remaining = after.substring(endIdx + PASTE_END.length);
-                if (remaining.length > 0) {
-                    this._processInput(Buffer.from(remaining, 'utf8'));
-                }
-            } else {
-                queueMicrotask(() => this._processInput(Buffer.from(after, 'utf8')));
-            }
+        // Terminal replies (OSC/DCS/APC/PM strings) are not keystrokes.
+        if (seq.length > 2 && (seq[1] === ']' || seq[1] === 'P' || seq[1] === '_' || seq[1] === '^')) return;
+
+        // Lone Escape (e.g. ESC ESC)
+        if (seq === '\x1b') {
+            this._events.emit('key', createKeyEvent({ key: 'escape', raw, ctrl: false, alt: false, shift: false }));
             return;
         }
 
-        // Check for mouse event first
         if (isMouseSequence(seq)) {
             const mouseEvt = parseMouseEvent(seq);
-            if (mouseEvt) {
-                this._events.emit('mouse', mouseEvt);
-                this._escapeBuffer = Buffer.alloc(0);
-                return;
-            }
-            // Might be incomplete mouse sequence — wait for more data (no timeout, FSM handles via _escapeBuffer)
-            if (seq.length < 20) {
-                return;
-            }
+            if (mouseEvt) this._events.emit('mouse', mouseEvt);
+            return;
         }
 
         // Cursor position report
         const cursorMatch = seq.match(/^\x1b\[(\d+);(\d+)R$/);
         if (cursorMatch) {
-            const row = parseInt(cursorMatch[1], 10);
-            const col = parseInt(cursorMatch[2], 10);
-            const position = { row, col };
-
+            const position = { row: parseInt(cursorMatch[1], 10), col: parseInt(cursorMatch[2], 10) };
             for (const request of this._cursorRequests) {
                 clearTimeout(request.timeout);
                 request.resolve(position);
             }
             this._cursorRequests = [];
-            this._escapeBuffer = Buffer.alloc(0);
             return;
         }
 
         // Focus tracking sequences
         if (seq === '\x1b[I') {
             this._events.emit('focuschange', true);
-            this._escapeBuffer = Buffer.alloc(0);
             return;
         }
-
         if (seq === '\x1b[O') {
             this._events.emit('focuschange', false);
-            this._escapeBuffer = Buffer.alloc(0);
             return;
         }
 
-        // Check known escape sequences
+        // Known escape sequences
         if (seq in ESCAPE_SEQUENCES) {
             const keyName = ESCAPE_SEQUENCES[seq];
-            const isShift = keyName.startsWith('shift+');
-            const isCtrl = keyName.startsWith('ctrl+');
-            const isAlt = keyName.startsWith('alt+');
-            const cleanKey = keyName.replace(/^(shift|ctrl|alt)\+/, '');
-
             this._events.emit('key', createKeyEvent({
-                key: cleanKey,
-                raw: this._escapeBuffer,
-                ctrl: isCtrl,
-                alt: isAlt,
-                shift: isShift,
+                key: keyName.replace(/^(shift|ctrl|alt)\+/, ''),
+                raw,
+                ctrl: keyName.startsWith('ctrl+'),
+                alt: keyName.startsWith('alt+'),
+                shift: keyName.startsWith('shift+'),
             }));
-            this._escapeBuffer = Buffer.alloc(0);
             return;
         }
 
         // Alt+key: ESC followed by a regular character
-        if (
-            seq.length === 2 &&
-            seq[0] === '\x1b' &&
-            seq[1] !== '[' &&
-            seq[1] !== 'O'
-        ) {
-            const ch = seq[1];
+        if (seq.length >= 2 && seq[1] !== '[' && seq[1] !== 'O') {
+            const ch = seq.slice(1);
             this._events.emit('key', createKeyEvent({
                 key: ch,
-                raw: this._escapeBuffer,
+                raw,
                 ctrl: false,
                 alt: true,
                 shift: ch !== ch.toLowerCase() && ch === ch.toUpperCase(),
             }));
-            this._escapeBuffer = Buffer.alloc(0);
-            return;
         }
-
-        // If the sequence is at or over the limit, discard it
-        if (seq.length >= this._maxEscapeSequenceLength) {
-            this._escapeBuffer = Buffer.alloc(0);
-            return;
-        }
-
-        // Wait for more bytes (might be an incomplete sequence; FSM handles via _escapeBuffer)
-        return;
+        // Otherwise: unknown complete sequence, ignore.
     }
 }

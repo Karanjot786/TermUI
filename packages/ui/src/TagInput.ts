@@ -27,6 +27,8 @@ export class TagInput extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(
         style: Partial<Style> = {},
         options: TagInputOptions = {},
@@ -37,6 +39,13 @@ export class TagInput extends Widget {
             this._tags = [...options.defaultTags];
         }
         this._onChange = options.onChange;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     /** The current list of committed tags. */

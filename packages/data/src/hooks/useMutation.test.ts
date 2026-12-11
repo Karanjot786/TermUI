@@ -79,6 +79,20 @@ describe('useMutation', () => {
         expect(returnData).toEqual(mockResponseData);
     });
 
+    it('treats a 204 empty-body response as success', async () => {
+        mockFetch.mockResolvedValue({
+            ok: true,
+            status: 204,
+            json: async () => { throw new SyntaxError('Unexpected end of JSON input'); }
+        });
+
+        render(createElement(TestComponent, { url: '/api/item/1', method: 'DELETE' }));
+
+        await expect((global as any).hookResult.mutate(undefined)).resolves.toBeNull();
+        await flushPromises();
+        expect((global as any).hookResult.error).toBeNull();
+    });
+
     it('Error Handling on failed HTTP status', async () => {
         // Setup the mock fetch to simulate a 404 error
         mockFetch.mockResolvedValue({

@@ -76,7 +76,7 @@ export function memo<P extends Record<string, any>>(
 
         if (fiber) {
             const entry = cache.get(fiber);
-            if (entry && compare(entry.prevProps, props as P)) {
+            if (entry && !fiber.isDirty && compare(entry.prevProps, props as P)) {
                 return entry.prevResult;
             }
             const result = component(props);

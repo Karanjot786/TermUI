@@ -9,7 +9,7 @@
 import { App, type KeyEvent } from '@termuijs/core';
 import { Box, Widget } from '@termuijs/widgets';
 import type { VNode, FC } from './vnode.js';
-import { reconcile, unmountAll, reRenderComponent } from './reconciler.js';
+import { reconcile, unmountAll, reRenderComponent, rerenderDirtyFibers } from './reconciler.js';
 import { setRequestRender, setInsertBefore, collectInputHandlers } from './hooks.js';
 import { createElement } from './createElement.js';
 import { setCurrentApp } from './runtime.js';
@@ -65,16 +65,15 @@ export async function render(
         exitKey,
     } = options;
 
-    // Build the initial widget tree from the VNode
-    let rootWidget = reconcile(element);
-
-    // Wrap in a root container
+    // Wrap in a root container. Created empty first so the App exists (and is
+    // published via setCurrentApp) before any component renders: effects such as
+    // useTerminalSize's resize subscription run during the first reconcile and
+    // need getCurrentApp() to return the app.
     const rootBox = new Box({
         flexDirection: 'column',
         width: '100%',
         height: '100%',
     });
-    rootBox.addChild(rootWidget);
 
     // Create the App
     const appInstance = new App(rootBox, { fullscreen });
@@ -82,13 +81,24 @@ export async function render(
     appInstance.terminal.onCleanup(() => {
         setCurrentApp(null);
     });
+
+    // Build the initial widget tree from the VNode
+    let rootWidget = reconcile(element);
+    rootBox.addChild(rootWidget);
     setInsertBefore((line: string) => appInstance.insertBefore(line));
     appInstance.events.on('unmount', () => {
         setInsertBefore(null);
     });
 
     // Set up the re-render loop
-    setRequestRender(() => {
+    setRequestRender((dirty) => {
+        // Fast path: re-render only the components whose state changed and swap their
+        // widgets in place. Anything that can't be mapped falls back to a root re-render.
+        if (dirty && dirty.size > 0 && rerenderDirtyFibers(dirty, rootWidget)) {
+            appInstance.requestRender();
+            return;
+        }
+
         // Re-render from the root component instance to preserve fiber state (useState, useRef, etc.)
         // Falling back to a full reconcile only when the root instance is not found.
         const rootInstance = instanceMap.get(rootWidget);
@@ -107,11 +117,10 @@ export async function render(
 
         rootWidget = newRoot;
 
-        // Invalidate front buffer so _flush() outputs ALL cells on next tick.
-        // Without this, the differential renderer skips cells that match the
-        // front buffer from the previous frame, leaving old tab content visible
-        // (overlay) when switching between tabs with different layouts.
-        appInstance.screen.invalidate();
+        // No screen.invalidate(): the App clears the back buffer and re-renders the
+        // whole tree into it, so the diff renderer writes only cells that changed.
+        // render.oracle.test.ts replays the real output through a terminal emulator
+        // to prove no stale cells survive (including tab switches).
 
         // Request a render cycle
         appInstance.requestRender();

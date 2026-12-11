@@ -188,6 +188,8 @@ function createPackageJson(config: ProjectConfig): string {
                 '@termuijs/ui': 'latest',
                 '@termuijs/jsx': 'latest',
                 '@termuijs/tss': 'latest',
+                // useAI('anthropic') loads the SDK at runtime
+                '@anthropic-ai/sdk': 'latest',
             }
             : isFileManager
             ? {

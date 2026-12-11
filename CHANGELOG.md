@@ -4,6 +4,63 @@ All notable changes to TermUI are documented here. The format is based on [Keep 
 
 ---
 
+## [Unreleased] (0.2.0)
+
+Event-driven rendering, much lower idle and per-update cost, and a cleanup of unused API. See the [migration guide](./docs/migration-0.2.md) for the breaking changes.
+
+### Performance
+
+- Rendering is event-driven. No 30 fps timer runs while the app is idle. Idle wakeups: 59/s to 0.2/s. Idle CPU over 5 s: 33.9 ms to 6.9 ms.
+- JSX state updates no longer repaint the whole screen. Bytes written per update: 2195 to 20 (typing and counter scenarios).
+- JSX state updates re-render only the components whose state changed, not the whole tree from the root.
+- Startup to first frame: 67.5 ms to about 34 ms.
+- ASCII fast path for `stringWidth`, `truncate`, `splitGraphemes` and `writeString`. Scrolling a 10k-item list (500 steps): 4375 ms to 868 ms CPU.
+- The renderer emits SGR deltas instead of resetting before every cell. A 200x50 colorful full repaint: 144 KB to 104 KB per frame (-28%).
+- The renderer no longer builds a line string per row after each flush, and the hit grid is refilled instead of reallocated.
+- `Table` caches column widths and row heights.
+- Node built-ins load on demand. Import RSS in Bun: `@termuijs/core` 34.8 MB to 29.6 MB, `@termuijs/store` 43.4 MB to 27.9 MB, widgets 39.7 MB to 34.9 MB, ui 47.5 MB to 42.6 MB, jsx 40.2 MB to 35.3 MB.
+- Experimental native render engine (`Renderer.setNativeEngine`, `crates/engine`, Rust). Opt-in, not built by default. See [docs/performance.md](./docs/performance.md).
+- New resource benchmark: `bun run bench:resource`.
+
+### Fixes
+
+- core: the input parser no longer drops keys when two escape sequences arrive in one chunk, and no longer delays every key by 10 ms. A lone Escape waits 50 ms (was 500 ms); set `escapeTimeoutMs` to change it. Late OSC, DCS, APC and PM terminal replies are no longer emitted as keystrokes.
+- core: render flush errors are reported through `Renderer.onError()` instead of being swallowed and retried forever. Rendering stops on EPIPE.
+- core: `EventEmitter` delivers an `emit()` of an event made inside a handler of that event.
+- core: `stripAnsiControl` removes OSC, DCS, PM and APC payloads.
+- router: navigating no longer destroys the app's own state (`autoUnmount` now defaults to false).
+- ui: widgets subscribe to key events so `App` dispatch reaches them. `MultiSelect` sorts selected indices numerically. `TooltipOverlay` emits a valid `.d.ts`.
+- widgets: `List` and `VirtualList` clear their timers on unmount.
+- data: database passwords pass through the environment, not argv. `useMutation` treats 204 and empty bodies as success. Discharging batteries are no longer reported as charging on macOS. Falls back when `AbortSignal.any` is missing.
+- adapters: `useLocalStorage` validates the service name (path traversal). `chunkText` rejects invalid size and overlap (infinite loop).
+- store: honors `XDG_CONFIG_HOME` on macOS.
+- create-termui-app: the AI Assistant template uses `useAI('anthropic')` and adds `@anthropic-ai/sdk` to its dependencies. It no longer imports a nonexistent `ClaudeAdapter`.
+
+### Breaking
+
+- Node 22 or newer is required (was 18).
+- `Router.autoUnmount` defaults to `false`.
+- `create-termui-app add` prints the `npx termuijs add` command and exits non-zero instead of installing.
+- `@termuijs/tss` no longer exports `resolveImports`.
+- Removed exports listed under Removed.
+
+### Removed
+
+- `@termuijs/core`: `HotkeyManager`, `LiveRender`, `Scheduler`, `CommandHistory`, `History` and `createHistory`, and the `TestBackend` screen helpers (`createTestScreen` and friends).
+- `@termuijs/jsx`: `useHistory`, `usePrevious`, `useFeedback`, `triggerFeedback`, `AUDIBLE_FEEDBACK_TYPES`, `useViewMeta`, `useTypeahead`.
+- Examples: `data-grid`, `chat-app`, `02-simple-button`, `calculator`.
+- GSSoC program text, workflows, issue template and contributors bot.
+
+### Internal
+
+- Registry component tests now run in the vitest suite.
+- macOS test suite is green.
+- A terminal oracle test replays the renderer's output bytes through a minimal terminal emulator and checks the result against the front buffer.
+- Added `lazyBuiltin()` to core, `Widget.replaceChild()`, `flushPendingUpdates()` and `rerenderDirtyFibers()` in jsx, `packColor()` and the `NativeRenderEngine` type.
+- Removed dead root scripts and unused root dependencies. Stopped tracking AI agent skill packs.
+
+---
+
 ## [0.1.7] - 2026-06-29
 
 A CLI for copy-paste component installs, a real component registry, live previews for all 230 components, and an SEO/GEO pass on the docs. 253 commits from 35 contributors. No breaking changes.

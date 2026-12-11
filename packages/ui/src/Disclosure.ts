@@ -23,6 +23,8 @@ export class Disclosure extends Widget {
     private content: Widget;
     private _customStyle: Style;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(content: Widget, options: DisclosureOptions, style?: Partial<Style>) {
         super();
         
@@ -34,6 +36,13 @@ export class Disclosure extends Widget {
         this._customStyle = mergeStyles(defaultStyle(), style ?? {}) as Style;
         
         this.focusable = true;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get isOpen(): boolean {

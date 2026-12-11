@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────
 
 import { connect } from 'node:net';
-import { execFileSync } from 'node:child_process';
+import { execFileAsync } from './hooks/_exec.js';
 
 export interface DatabaseConfig {
     type: 'postgres' | 'mysql';
@@ -42,18 +42,19 @@ function tcpPing(host: string, port: number, timeoutMs: number): Promise<number>
     });
 }
 
-function getPostgresCliMetrics(config: DatabaseConfig): { activeConnections: number | null; maxConnections: number | null } {
+async function getPostgresCliMetrics(config: DatabaseConfig): Promise<{ activeConnections: number | null; maxConnections: number | null }> {
     try {
         const baseArgs = ['-h', config.host, '-p', String(config.port), '-t', '-A'];
         const env: Record<string, string | undefined> = { ...process.env as Record<string, string | undefined> };
         if (config.username) env.PGUSER = config.username;
         if (config.database) env.PGDATABASE = config.database;
+        if (config.password) env.PGPASSWORD = config.password;
 
-        const maxOut = execFileSync('psql', [...baseArgs, '-c', 'SHOW max_connections'], {
+        const { stdout: maxOut } = await execFileAsync('psql', [...baseArgs, '-c', 'SHOW max_connections'], {
             encoding: 'utf-8', timeout: 5000, env,
         });
 
-        const activeOut = execFileSync('psql', [...baseArgs, '-c', "SELECT count(*) FROM pg_stat_activity"], {
+        const { stdout: activeOut } = await execFileAsync('psql', [...baseArgs, '-c', "SELECT count(*) FROM pg_stat_activity"], {
             encoding: 'utf-8', timeout: 5000, env,
         });
 
@@ -65,18 +66,19 @@ function getPostgresCliMetrics(config: DatabaseConfig): { activeConnections: num
     }
 }
 
-function getMysqlCliMetrics(config: DatabaseConfig): { activeConnections: number | null; maxConnections: number | null } {
+async function getMysqlCliMetrics(config: DatabaseConfig): Promise<{ activeConnections: number | null; maxConnections: number | null }> {
     try {
         const baseArgs = ['-h', config.host, '-P', String(config.port), '--batch', '--skip-column-names'];
         if (config.username) baseArgs.push('-u', config.username);
-        if (config.password) baseArgs.push(`-p${config.password}`);
+        const env: NodeJS.ProcessEnv = { ...process.env };
+        if (config.password) env.MYSQL_PWD = config.password;
 
-        const maxOut = execFileSync('mysql', [...baseArgs, '-e', "SHOW VARIABLES LIKE 'max_connections'"], {
-            encoding: 'utf-8', timeout: 5000,
+        const { stdout: maxOut } = await execFileAsync('mysql', [...baseArgs, '-e', "SHOW VARIABLES LIKE 'max_connections'"], {
+            encoding: 'utf-8', timeout: 5000, env,
         });
 
-        const activeOut = execFileSync('mysql', [...baseArgs, '-e', 'SELECT COUNT(*) FROM information_schema.processlist'], {
-            encoding: 'utf-8', timeout: 5000,
+        const { stdout: activeOut } = await execFileAsync('mysql', [...baseArgs, '-e', 'SELECT COUNT(*) FROM information_schema.processlist'], {
+            encoding: 'utf-8', timeout: 5000, env,
         });
 
         const maxConnections = parseInt(maxOut.trim().split('\t')[1] ?? '', 10) || null;
@@ -87,9 +89,9 @@ function getMysqlCliMetrics(config: DatabaseConfig): { activeConnections: number
     }
 }
 
-function tryPgIsReady(config: DatabaseConfig): boolean {
+async function tryPgIsReady(config: DatabaseConfig): Promise<boolean> {
     try {
-        execFileSync('pg_isready', ['-h', config.host, '-p', String(config.port)], {
+        await execFileAsync('pg_isready', ['-h', config.host, '-p', String(config.port)], {
             encoding: 'utf-8', timeout: 5000,
         });
         return true;
@@ -98,12 +100,13 @@ function tryPgIsReady(config: DatabaseConfig): boolean {
     }
 }
 
-function tryMysqlPing(config: DatabaseConfig): boolean {
+async function tryMysqlPing(config: DatabaseConfig): Promise<boolean> {
     try {
         const args = ['ping', '-h', config.host, '-P', String(config.port)];
         if (config.username) args.push('-u', config.username);
-        if (config.password) args.push(`-p${config.password}`);
-        execFileSync('mysqladmin', args, { encoding: 'utf-8', timeout: 5000 });
+        const env: NodeJS.ProcessEnv = { ...process.env };
+        if (config.password) env.MYSQL_PWD = config.password;
+        await execFileAsync('mysqladmin', args, { encoding: 'utf-8', timeout: 5000, env });
         return true;
     } catch {
         return false;
@@ -142,16 +145,16 @@ export const database = {
 
         try {
             if (config.type === 'postgres') {
-                const pgReady = tryPgIsReady(config);
+                const pgReady = await tryPgIsReady(config);
                 if (pgReady) {
-                    const metrics = getPostgresCliMetrics(config);
+                    const metrics = await getPostgresCliMetrics(config);
                     activeConnections = metrics.activeConnections;
                     maxConnections = metrics.maxConnections;
                 }
             } else {
-                const mysqlOk = tryMysqlPing(config);
+                const mysqlOk = await tryMysqlPing(config);
                 if (mysqlOk) {
-                    const metrics = getMysqlCliMetrics(config);
+                    const metrics = await getMysqlCliMetrics(config);
                     activeConnections = metrics.activeConnections;
                     maxConnections = metrics.maxConnections;
                 }

@@ -1,13 +1,19 @@
 // Tree — expandable/collapsible tree view
-import { Widget } from '@termuijs/widgets';
+import { Widget, ensureVisible } from '@termuijs/widgets';
 import { type Style, type Screen, mergeStyles, defaultStyle, styleToCellAttrs, caps, truncate } from '@termuijs/core';
 
 export interface TreeNode { label: string; children?: TreeNode[]; expanded?: boolean; icon?: string; }
 export interface TreeOptions { activeColor?: Style['fg']; onSelect?: (node: TreeNode, path: number[]) => void; }
 
+/**
+ * @deprecated Duplicate of `Tree` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class Tree extends Widget {
     private _roots: TreeNode[];
     private _cursorIndex = 0;
+    private _scrollOffset = 0;
     private _activeColor: Style['fg'];
     private _onSelect?: (node: TreeNode, path: number[]) => void;
     focusable = true;
@@ -46,9 +52,11 @@ export class Tree extends Widget {
         if (width <= 0 || height <= 0) return;
         const attrs = styleToCellAttrs(this.style);
         const flat = this._flatten();
-        for (let i = 0; i < flat.length && i < height; i++) {
-            const it = flat[i];
-            const active = i === this._cursorIndex;
+        this._scrollOffset = ensureVisible(this._cursorIndex, this._scrollOffset, height);
+        for (let i = 0; i < height && this._scrollOffset + i < flat.length; i++) {
+            const idx = this._scrollOffset + i;
+            const it = flat[idx];
+            const active = idx === this._cursorIndex;
             const indent = '  '.repeat(it.depth);
             const icon = it.hasChildren ? (it.node.expanded ? (caps.unicode ? '▼ ' : 'v ') : (caps.unicode ? '▶ ' : '> ')) : '  ';
             const nodeIcon = it.node.icon ? `${it.node.icon} ` : '';

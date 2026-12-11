@@ -22,12 +22,21 @@ export class LinearPrompt extends Widget {
     private _onSelect?: (option: LinearPromptOption, index: number) => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: LinearPromptOption[], config: LinearPromptOptions) {
         super(mergeStyles(defaultStyle(), { height: options.length + 2 }));
         this._options = options;
         this._question = config.question;
         this._activeColor = config.activeColor ?? { type: 'named', name: 'cyan' };
         this._onSelect = config.onSelect;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get selectedOption(): LinearPromptOption | undefined {

@@ -19,6 +19,20 @@ const _latencyHistory = new Map<string, number[]>();
 const MAX_HISTORY = 100;
 const MAX_URLS = 100;
 
+/** AbortSignal.any needs Node >= 20.3; engines allows >= 18, so fall back manually. */
+function anySignal(signals: AbortSignal[]): AbortSignal {
+    if (typeof AbortSignal.any === 'function') return AbortSignal.any(signals);
+    const controller = new AbortController();
+    for (const s of signals) {
+        if (s.aborted) {
+            controller.abort(s.reason);
+            break;
+        }
+        s.addEventListener('abort', () => controller.abort(s.reason), { once: true });
+    }
+    return controller.signal;
+}
+
 /** HTTP data provider — uses native fetch (Node 18+) */
 export const http = {
     /**
@@ -32,7 +46,7 @@ export const http = {
             // either source can abort the request.
             const timeoutSignal = AbortSignal.timeout(5000);
             const combinedSignal = signal
-                ? AbortSignal.any([signal, timeoutSignal])
+                ? anySignal([signal, timeoutSignal])
                 : timeoutSignal;
             const res = await fetch(url, {
                 method: 'GET',

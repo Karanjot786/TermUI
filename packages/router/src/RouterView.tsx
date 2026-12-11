@@ -30,6 +30,7 @@ export function RouterView({ router }: RouterViewProps) {
     });
 
     useEffect(() => {
+        const prevAutoUnmount = router.autoUnmount;
         router.autoUnmount = false;
         let cancelTransition: (() => void) | null = null;
         let alive = true;
@@ -76,7 +77,7 @@ export function RouterView({ router }: RouterViewProps) {
         
         return () => {
             alive = false;
-            router.autoUnmount = true;
+            router.autoUnmount = prevAutoUnmount;
             if (cancelTransition) {
                 cancelTransition();
                 cancelTransition = null;

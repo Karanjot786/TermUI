@@ -1,4 +1,4 @@
-import { Widget } from '@termuijs/widgets';
+import { Widget, clipWidth } from '@termuijs/widgets';
 import {
     type Screen,
     type KeyEvent,
@@ -39,6 +39,8 @@ export class EditablePrompt extends Widget {
 
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: EditablePromptOptions) {
         super(
             mergeStyles(defaultStyle(), {
@@ -59,6 +61,13 @@ export class EditablePrompt extends Widget {
                 this._textValues[choice.name] = choice.initial;
             }
         }
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get result(): EditablePromptResult {
@@ -200,7 +209,7 @@ export class EditablePrompt extends Widget {
 
         // Render message if provided
         if (this._message) {
-            screen.writeString(x, y + line, this._message.slice(0, width), {
+            screen.writeString(x, y + line, clipWidth(this._message, width), {
                 ...attrs,
                 bold: true,
             });
@@ -229,7 +238,7 @@ export class EditablePrompt extends Widget {
                 text = `${prefix}${label}: ${displayValue}`;
             }
 
-            screen.writeString(x, y + line, text.slice(0, width), {
+            screen.writeString(x, y + line, clipWidth(text, width), {
                 ...attrs,
                 bold: isFocused || isEditing,
                 fg: choice.disabled ? { type: 'named', name: 'brightBlack' } : attrs.fg,

@@ -2,8 +2,9 @@
 // @termuijs/widgets — Sidebar widget
 // ─────────────────────────────────────────────────────
 
-import { type Screen, type Style, styleToCellAttrs, stringWidth } from '@termuijs/core';
+import { type Screen, type Style, styleToCellAttrs, stringWidth, caps } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { clipWidth } from '../text.js';
 
 export interface SidebarItem {
     label: string;
@@ -80,7 +81,7 @@ export class Sidebar extends Widget {
                 screen.writeString(x, y + i, char, { ...attrs, fg, bold: isActive });
             } else {
                 // Active indicator
-                const prefix = isActive ? '▶ ' : '  ';
+                const prefix = isActive ? (caps.unicode ? '▶ ' : '> ') : '  ';
                 const prefixWidth = stringWidth(prefix);
 
                 screen.writeString(x, y + i, prefix, { ...attrs, fg });
@@ -89,7 +90,7 @@ export class Sidebar extends Widget {
                 const badgeText = item.badge ? ` [${item.badge}]` : '';
                 const badgeWidth = stringWidth(badgeText);
                 const labelWidth = Math.max(0, width - prefixWidth - badgeWidth);
-                const label = item.label.slice(0, labelWidth);
+                const label = clipWidth(item.label, labelWidth);
 
                 screen.writeString(x + prefixWidth, y + i, label, {
                     ...attrs,

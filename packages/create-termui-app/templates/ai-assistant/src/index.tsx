@@ -1,7 +1,7 @@
 import { App } from '@termuijs/core';
 import { Widget, Box, Text, StreamingText, TextInput } from '@termuijs/widgets';
 import type { Screen, KeyEvent } from '@termuijs/core';
-import { ClaudeAdapter } from '@termuijs/adapters';
+import { useAI, type AIAdapter } from '@termuijs/adapters';
 import { ChatThread, TokenUsage } from '@termuijs/ui';
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -11,7 +11,7 @@ import { ChatThread, TokenUsage } from '@termuijs/ui';
 // A starter template demonstrating:
 //   - ChatThread widget from @termuijs/ui to show conversation history
 //   - TokenUsage widget from @termuijs/ui to track input/output tokens
-//   - ClaudeAdapter from @termuijs/adapters for streaming Claude API integration
+//   - useAI('anthropic') from @termuijs/adapters for streaming Claude API integration
 //   - Dual-mode: mock (no API key) and real (with API key)
 
 const IS_MOCK = !process.env.ANTHROPIC_API_KEY;
@@ -23,7 +23,7 @@ class AIAssistantApp extends Widget {
   private textInput: TextInput;
   private isStreaming = false;
   private isMockMode = IS_MOCK;
-  private claudeAdapter: ClaudeAdapter;
+  private claudeAdapter: AIAdapter;
   private inputTokens = 0;
   private outputTokens = 0;
 
@@ -35,8 +35,8 @@ class AIAssistantApp extends Widget {
       gap: 1,
     });
 
-    this.claudeAdapter = new ClaudeAdapter({
-      apiKey: process.env.ANTHROPIC_API_KEY,
+    this.claudeAdapter = useAI('anthropic', {
+      apiKey: process.env.ANTHROPIC_API_KEY ?? '',
     });
 
     // Header
@@ -160,14 +160,14 @@ class AIAssistantApp extends Widget {
       this.streamingTextWidget = streamingTextWidget;
       this.chatThread.addThreadWidget(streamingTextWidget);
 
-      await this.claudeAdapter.streamMessage(userText, (chunk) => {
+      for await (const chunk of this.claudeAdapter.chat([{ role: 'user', content: userText }])) {
         fullResponse += chunk;
         streamingTextWidget.setText(fullResponse);
         this.outputTokens++;
         this.tokenUsage.setUsage(this.inputTokens, this.outputTokens);
         streamingTextWidget.tick();
         this.markDirty();
-      });
+      }
 
       this.removeStreamingTextWidget();
       this.chatThread.addMessage({

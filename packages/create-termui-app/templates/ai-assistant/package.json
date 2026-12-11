@@ -14,7 +14,8 @@
     "@termuijs/adapters": "latest",
     "@termuijs/ui": "latest",
     "@termuijs/jsx": "latest",
-    "@termuijs/tss": "latest"
+    "@termuijs/tss": "latest",
+    "@anthropic-ai/sdk": "latest"
   },
   "devDependencies": {
     "@types/bun": "latest",

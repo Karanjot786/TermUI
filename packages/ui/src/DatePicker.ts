@@ -18,6 +18,8 @@ export class DatePicker extends Widget {
     private _onChange?: (date: Date) => void;
     focusable = true;
 
+    private readonly _keyHandler = (event: KeyEvent): void => { this.handleKey(event); };
+
     constructor(options: DatePickerOptions = {}) {
         super(mergeStyles(defaultStyle(), { border: 'single', height: 10 }));
         this._selectedDate = options.value ? new Date(options.value) : new Date();
@@ -25,6 +27,13 @@ export class DatePicker extends Widget {
 
         this._currentMonth = new Date(this._selectedDate.getFullYear(), this._selectedDate.getMonth(), 1);
         this._onChange = options.onChange;
+        this.events.on('key', this._keyHandler);
+    }
+
+    override mount(): void {
+        super.mount();
+        this.events.off('key', this._keyHandler);
+        this.events.on('key', this._keyHandler);
     }
 
     get value(): Date {

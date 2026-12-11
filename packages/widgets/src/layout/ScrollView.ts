@@ -2,7 +2,7 @@
 // @termuijs/widgets — ScrollView widget
 // ─────────────────────────────────────────────────────
 
-import { type Screen, type Style, styleToCellAttrs, type KeyEvent, normalizeNavigationKey } from '@termuijs/core';
+import { type Screen, type Style, styleToCellAttrs, type KeyEvent, normalizeNavigationKey, caps } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
 import { ScrollAcceleration } from './scroll-acceleration.js';
 
@@ -151,8 +151,8 @@ export class ScrollView extends Widget {
         const thumbPos = Math.round((this._scrollOffset / maxOffset) * (trackHeight - thumbSize));
 
         const attrs = styleToCellAttrs(this._style);
-        const thumbChar = '█';
-        const trackChar = '░';
+        const thumbChar = caps.unicode ? '█' : '#';
+        const trackChar = caps.unicode ? '░' : '.';
 
         for (let i = 0; i < trackHeight; i++) {
             const isThumb = i >= thumbPos && i < thumbPos + thumbSize;
