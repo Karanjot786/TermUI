@@ -126,6 +126,24 @@ describe('database provider', () => {
         expect(result.poolPercent).toBe(5);
     });
 
+    it('passes passwords via env, never argv', async () => {
+        const socket = makeMockSocket();
+        mockConnect.mockImplementation((_port: number, _host: string, cb: () => void) => {
+            setTimeout(cb, 0);
+            return socket;
+        });
+        mockExecFileSync.mockReset();
+        mockExecFileSync.mockImplementation(() => '1');
+
+        await database.ping({ type: 'mysql', host: 'h', port: 3306, username: 'u', password: 's3cret' });
+        await database.ping({ type: 'postgres', host: 'h', port: 5432, username: 'u', password: 's3cret' });
+
+        const calls = mockExecFileSync.mock.calls as [string, string[], { env?: Record<string, string> }][];
+        for (const [, args] of calls) expect(args.join(' ')).not.toContain('s3cret');
+        expect(calls.find(([cmd]) => cmd === 'mysql')![2].env!.MYSQL_PWD).toBe('s3cret');
+        expect(calls.find(([cmd]) => cmd === 'psql')![2].env!.PGPASSWORD).toBe('s3cret');
+    });
+
     it('returns null pool metrics when CLI tools are unavailable', async () => {
         const socket = makeMockSocket();
         mockConnect.mockImplementation((_port: number, _host: string, cb: () => void) => {

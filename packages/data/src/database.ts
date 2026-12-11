@@ -48,6 +48,7 @@ function getPostgresCliMetrics(config: DatabaseConfig): { activeConnections: num
         const env: Record<string, string | undefined> = { ...process.env as Record<string, string | undefined> };
         if (config.username) env.PGUSER = config.username;
         if (config.database) env.PGDATABASE = config.database;
+        if (config.password) env.PGPASSWORD = config.password;
 
         const maxOut = execFileSync('psql', [...baseArgs, '-c', 'SHOW max_connections'], {
             encoding: 'utf-8', timeout: 5000, env,
@@ -69,14 +70,15 @@ function getMysqlCliMetrics(config: DatabaseConfig): { activeConnections: number
     try {
         const baseArgs = ['-h', config.host, '-P', String(config.port), '--batch', '--skip-column-names'];
         if (config.username) baseArgs.push('-u', config.username);
-        if (config.password) baseArgs.push(`-p${config.password}`);
+        const env: NodeJS.ProcessEnv = { ...process.env };
+        if (config.password) env.MYSQL_PWD = config.password;
 
         const maxOut = execFileSync('mysql', [...baseArgs, '-e', "SHOW VARIABLES LIKE 'max_connections'"], {
-            encoding: 'utf-8', timeout: 5000,
+            encoding: 'utf-8', timeout: 5000, env,
         });
 
         const activeOut = execFileSync('mysql', [...baseArgs, '-e', 'SELECT COUNT(*) FROM information_schema.processlist'], {
-            encoding: 'utf-8', timeout: 5000,
+            encoding: 'utf-8', timeout: 5000, env,
         });
 
         const maxConnections = parseInt(maxOut.trim().split('\t')[1] ?? '', 10) || null;
@@ -102,8 +104,9 @@ function tryMysqlPing(config: DatabaseConfig): boolean {
     try {
         const args = ['ping', '-h', config.host, '-P', String(config.port)];
         if (config.username) args.push('-u', config.username);
-        if (config.password) args.push(`-p${config.password}`);
-        execFileSync('mysqladmin', args, { encoding: 'utf-8', timeout: 5000 });
+        const env: NodeJS.ProcessEnv = { ...process.env };
+        if (config.password) env.MYSQL_PWD = config.password;
+        execFileSync('mysqladmin', args, { encoding: 'utf-8', timeout: 5000, env });
         return true;
     } catch {
         return false;
