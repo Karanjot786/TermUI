@@ -37,7 +37,13 @@ export class Card extends Widget {
         this.markDirty();
     }
 
-    protected _renderSelf(screen: Screen): void {
+    protected _renderSelf(_screen: Screen): void {
+        // Content is the children; the title is drawn with the border.
+    }
+
+    /** Draw the border, then the title over its top edge (drawing it first let the border overwrite it). */
+    protected _renderBorder(screen: Screen): void {
+        super._renderBorder(screen);
         if (!this._title) return;
 
         const { x, y, width } = this._rect;
