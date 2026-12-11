@@ -1,6 +1,7 @@
 // Carousel — slide navigator with indicator dots and keyboard controls
 import { type Screen, type KeyEvent, styleToCellAttrs, caps, mergeStyles, defaultStyle } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { fitWidth } from '../text.js';
 
 export interface CarouselOptions {
     showDots?: boolean;
@@ -72,7 +73,7 @@ export class Carousel extends Widget {
 
         for (let row = 0; row < contentHeight; row++) {
             const line = slideLines[row] ?? '';
-            screen.writeString(x, y + row, line.slice(0, width).padEnd(width), attrs);
+            screen.writeString(x, y + row, fitWidth(line, width), attrs);
         }
 
         if (this._showDots && height > 0) {
@@ -81,7 +82,7 @@ export class Carousel extends Widget {
             const indicators = this._slides
                 .map((_, index) => index === this._activeIndex ? activeDot : inactiveDot)
                 .join(' ');
-            screen.writeString(x, y + height - 1, indicators.slice(0, width).padEnd(width), attrs);
+            screen.writeString(x, y + height - 1, fitWidth(indicators, width), attrs);
         }
     }
 

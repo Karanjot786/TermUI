@@ -8,6 +8,7 @@ import {
     type NamedColor,
     styleToCellAttrs,
     truncate,
+    stringWidth,
     caps,
 } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
@@ -134,7 +135,7 @@ export class ToolCall extends Widget {
         screen.writeString(x, y, truncate(headerText, width), baseAttrs);
 
         // Colorize the status symbol within the header
-        const symbolOffset = chevron.length + 1 + this._name.length + 1;
+        const symbolOffset = stringWidth(chevron) + 1 + stringWidth(this._name) + 1;
         if (symbolOffset < width) {
             screen.writeString(x + symbolOffset, y, symbol, statusAttrs);
         }

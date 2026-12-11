@@ -4,6 +4,7 @@
 
 import { type Screen, type Style, styleToCellAttrs, stringWidth, caps, type KeyEvent } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { clipWidth } from '../text.js';
 
 export interface KeyValuePair {
     key: string;
@@ -199,7 +200,7 @@ export class KeyValue extends Widget {
 
             // Value
             if (valWidth > 0) {
-                screen.writeString(valX, y + i, row.valStr.slice(0, valWidth), {
+                screen.writeString(valX, y + i, clipWidth(row.valStr, valWidth), {
                     ...attrs,
                     fg: displayFg ?? this._valueColor ?? attrs.fg,
                     dim: row.isObj && !isSelected

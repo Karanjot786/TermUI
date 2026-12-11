@@ -2,9 +2,10 @@
 // @termuijs/widgets — Code widget
 // ─────────────────────────────────────────────────────
 
-import { caps, getBorderChars, styleToCellAttrs } from '@termuijs/core';
+import { caps, getBorderChars, styleToCellAttrs, stringWidth } from '@termuijs/core';
 import { type Screen, type Style } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { clipWidth } from '../text.js';
 
 export interface CodeOptions {
     language?: string;
@@ -99,17 +100,15 @@ export class Code extends Widget {
         // Top edge with language label
         const availableLabelWidth = width - 3;
         const label = this._language && availableLabelWidth > 0
-            ? `[${this._language}]`.slice(0, availableLabelWidth)
+            ? clipWidth(`[${this._language}]`, availableLabelWidth)
             : '';
 
         screen.setCell(x, y, { char: chars.topLeft, ...cellStyle });
 
         if (label) {
             screen.setCell(x + 1, y, { char: chars.top, ...cellStyle });
-            for (let i = 0; i < label.length; i++) {
-                screen.setCell(x + 2 + i, y, { char: label[i], ...cellStyle, bold: true });
-            }
-            for (let c = 2 + label.length; c < width - 1; c++) {
+            screen.writeString(x + 2, y, label, { ...cellStyle, bold: true });
+            for (let c = 2 + stringWidth(label); c < width - 1; c++) {
                 screen.setCell(x + c, y, { char: chars.top, ...cellStyle });
             }
         } else {

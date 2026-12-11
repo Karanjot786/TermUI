@@ -15,6 +15,7 @@ import {
     caps,
 } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { clamp } from '../scroll.js';
 
 export interface AccordionSection {
     /** Section header title */
@@ -176,7 +177,7 @@ export class Accordion extends Widget {
 
     /** Set keyboard-focused section index (clamped to bounds). */
     setFocusedIndex(index: number): void {
-        const clamped = Math.max(0, Math.min(index, this._sections.length - 1));
+        const clamped = clamp(index, 0, this._sections.length - 1);
         if (clamped === this._focusedIndex) return;
         this._focusedIndex = clamped;
         this.markDirty();

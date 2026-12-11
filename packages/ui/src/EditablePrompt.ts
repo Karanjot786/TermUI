@@ -1,4 +1,4 @@
-import { Widget } from '@termuijs/widgets';
+import { Widget, clipWidth } from '@termuijs/widgets';
 import {
     type Screen,
     type KeyEvent,
@@ -209,7 +209,7 @@ export class EditablePrompt extends Widget {
 
         // Render message if provided
         if (this._message) {
-            screen.writeString(x, y + line, this._message.slice(0, width), {
+            screen.writeString(x, y + line, clipWidth(this._message, width), {
                 ...attrs,
                 bold: true,
             });
@@ -238,7 +238,7 @@ export class EditablePrompt extends Widget {
                 text = `${prefix}${label}: ${displayValue}`;
             }
 
-            screen.writeString(x, y + line, text.slice(0, width), {
+            screen.writeString(x, y + line, clipWidth(text, width), {
                 ...attrs,
                 bold: isFocused || isEditing,
                 fg: choice.disabled ? { type: 'named', name: 'brightBlack' } : attrs.fg,

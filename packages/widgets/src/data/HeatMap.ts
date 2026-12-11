@@ -2,9 +2,10 @@
 // @termuijs/widgets — HeatMap widget
 // ─────────────────────────────────────────────────────
 
-import { type Screen, type Style, type Color, styleToCellAttrs, caps } from '@termuijs/core';
+import { type Screen, type Style, type Color, styleToCellAttrs, stringWidth, caps } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
 import { filterFinite } from './utils.js';
+import { fitWidth } from '../text.js';
 
 export interface HeatMapOptions {
     /** Color for maximum value cells */
@@ -57,7 +58,7 @@ export class HeatMap extends Widget {
 
         // Compute row label width
         const labelWidth = this._rowLabels.length > 0
-            ? Math.max(...this._rowLabels.map(l => l.length)) + 1
+            ? Math.max(...this._rowLabels.map(l => stringWidth(l))) + 1
             : 0;
 
         // Compute global min/max for normalization
@@ -90,7 +91,7 @@ export class HeatMap extends Widget {
 
             // Row label
             if (this._rowLabels[r]) {
-                const label = this._rowLabels[r].slice(0, labelWidth - 1).padEnd(labelWidth - 1, ' ');
+                const label = fitWidth(this._rowLabels[r], labelWidth - 1);
                 screen.writeString(x, rowY, label + ' ', { ...attrs, dim: true });
             }
 

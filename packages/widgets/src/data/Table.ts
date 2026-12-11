@@ -6,6 +6,7 @@ import { type Screen, type Style, type Color, type KeyEvent, type MouseEvent, st
 import { Widget } from '../base/Widget.js';
 import { type TableState } from './TableState.js';
 import { computeVariableRange } from '../input/virtual-scroll.js';
+import { ensureVisible } from '../scroll.js';
 
 export interface TableColumn {
     /** Column header label */
@@ -122,7 +123,7 @@ export class Table extends Widget {
         this._headerColor = options.headerColor ?? { type: 'named', name: 'cyan' };
         this._stripe = options.stripe ?? true;
         this._stripeColor = options.stripeColor ?? { type: 'named', name: 'brightBlack' };
-        this._separator = options.separator ?? ' │ ';
+        this._separator = options.separator ?? (caps.unicode ? ' │ ' : ' | ');
         this._resizable = options.resizable ?? false;
         this._state = state;
         this._onStateChange = onStateChange;
@@ -352,12 +353,9 @@ export class Table extends Widget {
         }
         const selectedBottom = selectedTop + (sizes[this._selectedRow] ?? 1);
 
-        if (selectedTop < this._scrollOffset) {
-            this._scrollOffset = selectedTop;
-        } else if (selectedBottom > this._scrollOffset + visibleHeight) {
-            this._scrollOffset = selectedBottom - visibleHeight;
-        }
-        this._scrollOffset = Math.max(0, this._scrollOffset);
+        this._scrollOffset = ensureVisible(
+            selectedTop, this._scrollOffset, visibleHeight, selectedBottom - selectedTop,
+        );
     }
 
     // ── Rendering ─────────────────────────────────────
@@ -407,7 +405,7 @@ export class Table extends Widget {
 
             // Header separator line
             if (headerOffset < height) {
-                const sepLine = '─'.repeat(width);
+                const sepLine = (caps.unicode ? '─' : '-').repeat(width);
                 screen.writeString(x, y + headerOffset, sepLine, { ...attrs, dim: true });
                 headerOffset++;
             }

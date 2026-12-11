@@ -13,6 +13,7 @@ import {
     caps,
 } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { ensureVisible } from '../scroll.js';
 
 export interface TreeTableColumn {
     /** Column header label */
@@ -91,7 +92,7 @@ export class TreeTable extends Widget {
         this._headerColor = options.headerColor ?? { type: 'named', name: 'cyan' };
         this._stripe = options.stripe ?? true;
         this._stripeColor = options.stripeColor ?? { type: 'named', name: 'brightBlack' };
-        this._separator = options.separator ?? ' │ ';
+        this._separator = options.separator ?? (caps.unicode ? ' │ ' : ' | ');
         this._indent = options.indent ?? 2;
         this._onSelect = options.onSelect;
         this.focusable = true;
@@ -272,7 +273,7 @@ export class TreeTable extends Widget {
 
             // Header separator line
             if (row < height) {
-                const sepLine = '─'.repeat(width);
+                const sepLine = (caps.unicode ? '─' : '-').repeat(width);
                 screen.writeString(x, y + row, sepLine, { ...attrs, dim: true });
                 row++;
             }
@@ -377,13 +378,7 @@ export class TreeTable extends Widget {
         const headerOffset = this._showHeader ? 2 : 0;
         const visibleHeight = Math.max(1, rect.height - headerOffset);
 
-        if (this._selectedIndex < this._scrollOffset) {
-            this._scrollOffset = this._selectedIndex;
-        }
-        if (this._selectedIndex >= this._scrollOffset + visibleHeight) {
-            this._scrollOffset = this._selectedIndex - visibleHeight + 1;
-        }
-        this._scrollOffset = Math.max(0, this._scrollOffset);
+        this._scrollOffset = ensureVisible(this._selectedIndex, this._scrollOffset, visibleHeight);
     }
 }
 

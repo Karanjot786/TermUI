@@ -14,6 +14,7 @@ import {
     defaultStyle,
 } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { clamp } from '../scroll.js';
 
 export type ProgressCircleSize = 'sm' | 'md';
 
@@ -49,7 +50,7 @@ export class ProgressCircle extends Widget {
     get value(): number { return this._value; }
 
     setValue(v: number): void {
-        const clamped = Math.max(0, Math.min(100, v));
+        const clamped = clamp(v, 0, 100);
         if (clamped === this._value) return;
         this._value = clamped;
         this.markDirty();

@@ -183,12 +183,12 @@ export class LayoutDebug extends Widget {
 
         for (let gx = x; gx < x + width; gx += gridSize) {
             for (let gy = y; gy < y + height; gy++) {
-                screen.setCell(gx, gy, { char: '│', ...gridColor });
+                screen.setCell(gx, gy, { char: caps.unicode ? '│' : '|', ...gridColor });
             }
         }
         for (let gy = y; gy < y + height; gy += gridSize) {
             for (let gx = x; gx < x + width; gx++) {
-                screen.setCell(gx, gy, { char: '─', ...gridColor });
+                screen.setCell(gx, gy, { char: caps.unicode ? '─' : '-', ...gridColor });
             }
         }
     }

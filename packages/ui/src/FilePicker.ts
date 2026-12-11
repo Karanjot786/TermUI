@@ -10,7 +10,7 @@
 
 import type * as FsT from 'node:fs';
 import type * as PathT from 'node:path';
-import { Widget } from '@termuijs/widgets';
+import { Widget, fitWidth } from '@termuijs/widgets';
 import {
     type Style,
     type Screen,
@@ -349,7 +349,7 @@ export class FilePicker extends Widget {
                     ? this._dirColor
                     : this._fileColor;
 
-            screen.writeString(x, row, label.padEnd(width), {
+            screen.writeString(x, row, fitWidth(label, width), {
                 ...attrs,
                 fg,
                 bold: isActive,

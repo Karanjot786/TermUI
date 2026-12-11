@@ -73,3 +73,31 @@ describe('calculateSpringScroll', () => {
         expect(resultFast.position).toBeGreaterThan(resultNormal.position);
     });
 });
+
+import { clamp, ensureVisible } from './scroll.js';
+
+describe('clamp', () => {
+    it('clamps into range', () => {
+        expect(clamp(5, 0, 3)).toBe(3);
+        expect(clamp(-1, 0, 3)).toBe(0);
+        expect(clamp(2, 0, 3)).toBe(2);
+    });
+});
+
+describe('ensureVisible', () => {
+    it('leaves scroll alone when row is visible', () => {
+        expect(ensureVisible(3, 2, 5)).toBe(2);
+    });
+    it('scrolls up to a row above the viewport', () => {
+        expect(ensureVisible(1, 4, 5)).toBe(1);
+    });
+    it('scrolls down to a row past the viewport', () => {
+        expect(ensureVisible(9, 0, 5)).toBe(5);
+    });
+    it('handles multi-row entries', () => {
+        expect(ensureVisible(4, 0, 5, 3)).toBe(2);
+    });
+    it('never returns negative', () => {
+        expect(ensureVisible(0, -3, 5)).toBe(0);
+    });
+});

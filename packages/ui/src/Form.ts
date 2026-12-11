@@ -1,5 +1,5 @@
 // Form — compound input container with validation
-import { Widget } from '@termuijs/widgets';
+import { Widget, clipWidth } from '@termuijs/widgets';
 import { type Style, type Screen, type KeyEvent, mergeStyles, defaultStyle, styleToCellAttrs } from '@termuijs/core';
 import { validateInput, type InputValidator } from './validation.js';
 
@@ -121,12 +121,12 @@ export class Form extends Widget {
         for (let i = 0; i < this._fields.length && row < height - 1; i++) {
             const f = this._fields[i]; const active = i === this._activeField;
             const val = this._values.get(f.name) ?? ''; const err = this._errors.get(f.name);
-            screen.writeString(x, y + row, `${f.label}${f.required ? ' *' : ''}:`.slice(0, width), { ...attrs, fg: err ? this._errorColor : this._labelColor, bold: active }); row++;
+            screen.writeString(x, y + row, clipWidth(`${f.label}${f.required ? ' *' : ''}:`, width), { ...attrs, fg: err ? this._errorColor : this._labelColor, bold: active }); row++;
             if (row >= height) break;
             const display = val || (f.placeholder ?? '');
             const msg = err ? `  - ${err}` : '';
             const displayText = `${active ? '❯ ' : '  '}${display}${msg}`;
-            screen.writeString(x, y + row, displayText.slice(0, width), { ...attrs, fg: active ? this._activeColor : attrs.fg, dim: !val && !!f.placeholder }); row++;
+            screen.writeString(x, y + row, clipWidth(displayText, width), { ...attrs, fg: active ? this._activeColor : attrs.fg, dim: !val && !!f.placeholder }); row++;
         }
         if (row < height) {
             const isSub = this._activeField >= this._fields.length;

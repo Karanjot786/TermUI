@@ -34,6 +34,11 @@ function resolveStep(step: number | undefined): number {
     return value;
 }
 
+/**
+ * @deprecated Duplicate of `Slider` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class Slider extends Widget {
     private _value: number;
     private _min: number;
@@ -139,6 +144,11 @@ const handleChar = caps.unicode ? '\u25CF' : 'O';
     }
 }
 
+/**
+ * @deprecated Duplicate of `RangeInput` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class RangeInput extends Widget {
     private _low: number;
     private _high: number;

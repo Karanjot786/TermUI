@@ -31,6 +31,11 @@ export interface BreadcrumbOptions {
     separatorColor?: Color;
 }
 
+/**
+ * @deprecated Duplicate of `Breadcrumbs` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class Breadcrumb extends Widget {
     private _items: BreadcrumbItem[];
     private _focusedIndex = 0;

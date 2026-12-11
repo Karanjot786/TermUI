@@ -4,6 +4,7 @@
 
 import { type Screen, type Style, type Color, caps, stringWidth } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { clipWidth } from '../text.js';
 
 export type RuleOrientation = 'horizontal' | 'vertical';
 
@@ -90,7 +91,7 @@ export class Rule extends Widget {
 
         if (titleWidth >= width) {
             // Title is too wide to leave room for line glyphs — just render it
-            screen.writeString(x, y, padded.slice(0, width), lineAttrs);
+            screen.writeString(x, y, clipWidth(padded, width), lineAttrs);
             return;
         }
 
