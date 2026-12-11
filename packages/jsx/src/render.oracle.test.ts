@@ -79,6 +79,13 @@ class VirtualTerminal {
                     this.grid.splice(this.top, 1);
                     this.grid.splice(this.bottom, 0, Array(COLS).fill(' '));
                 }
+            } else if (final === 'T') {
+                // SD: scroll the region down n lines, blank lines enter at the top
+                const n = nums[0] || 1;
+                for (let k = 0; k < n; k++) {
+                    this.grid.splice(this.bottom, 1);
+                    this.grid.splice(this.top, 0, Array(COLS).fill(' '));
+                }
             }
             return j + 1;
         }
@@ -207,6 +214,13 @@ describe.skipIf(label === 'rust' && !engine)(`terminal oracle (${label}): diff r
         const frames = await run(engine, [lines(0), lines(1), lines(2), lines(5)]);
         for (const f of frames) expect(f.vt).toEqual(f.front);
         expect(frames[3].vt[0]).toBe('log line 5');
+    });
+
+    it('scrolling back up through a list matches line for line', async () => {
+        const lines = (from: number) => box({}, ...Array.from({ length: ROWS }, (_, i) => text(`log line ${from + i}`)));
+        const frames = await run(engine, [lines(10), lines(9), lines(8), lines(5), lines(0)]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
+        expect(frames[4].vt[0]).toBe('log line 0');
     });
 
     it('bordered box swapped for plain text', async () => {
