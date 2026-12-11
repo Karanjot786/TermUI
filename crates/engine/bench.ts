@@ -33,11 +33,12 @@ const scenarios: Record<string, Frame> = {
     },
 };
 
-function runTs(frame: Frame) {
+function runTs(frame: Frame, engine: unknown = null) {
     const screen = new Screen(COLS, ROWS);
     let bytes = 0;
     const terminal: any = { colorDepth: 8 /* ColorDepth.Ansi256 */, writeSync: (s: string) => { bytes += Buffer.byteLength(s); } };
     const renderer = new Renderer(terminal, screen, 60, true);
+    if (engine) renderer.setNativeEngine(engine as never);
     const set = (x: number, y: number, ch: string, fg: number) => screen.setCell(x, y, { char: ch, fg: { type: 'ansi256', code: fg } });
     frame(0, set); renderer.renderNow(); bytes = 0;
     const t = performance.now();
@@ -61,9 +62,9 @@ function runRust(frame: Frame) {
 }
 
 console.log(`${COLS}x${ROWS}, ${FRAMES} frames each (ms = fill + diff + encode per frame)`);
-console.log('scenario   TS ms/frame  Rust ms/frame  speedup   TS bytes/frame  Rust bytes/frame');
+console.log('scenario   TS ms/frame  TS+engine ms  Rust ms/frame  speedup   TS bytes/frame  Rust bytes/frame');
 for (const [name, frame] of Object.entries(scenarios)) {
-    runTs(frame); runRust(frame); // warm up
-    const ts = runTs(frame), rs = runRust(frame);
-    console.log(`${name.padEnd(10)} ${ts.ms.toFixed(3).padStart(10)} ${rs.ms.toFixed(3).padStart(13)} ${(ts.ms / rs.ms).toFixed(1).padStart(8)}x ${Math.round(ts.bytes).toString().padStart(15)} ${Math.round(rs.bytes).toString().padStart(17)}`);
+    runTs(frame); runTs(frame, native); runRust(frame); // warm up
+    const ts = runTs(frame), te = runTs(frame, native), rs = runRust(frame);
+    console.log(`${name.padEnd(10)} ${ts.ms.toFixed(3).padStart(10)} ${te.ms.toFixed(3).padStart(13)} ${rs.ms.toFixed(3).padStart(13)} ${(ts.ms / rs.ms).toFixed(1).padStart(8)}x ${Math.round(ts.bytes).toString().padStart(15)} ${Math.round(rs.bytes).toString().padStart(17)}`);
 }

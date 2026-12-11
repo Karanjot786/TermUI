@@ -6,7 +6,7 @@
 export { Terminal } from './terminal/Terminal.js';
 export type { TerminalOptions } from './terminal/Terminal.js';
 export { Screen, emptyCell, cellsEqual, resetCell } from './terminal/Screen.js';
-export type { Cell } from './terminal/Screen.js';
+export type { Cell, PackOptions } from './terminal/Screen.js';
 export { Renderer } from './terminal/Renderer.js';
 export type { FrameStats, NativeRenderEngine } from './terminal/Renderer.js';
 export { LayerManager } from './terminal/LayerManager.js';
