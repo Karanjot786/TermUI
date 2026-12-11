@@ -148,7 +148,7 @@ async function run(engine: NativeRenderEngine | null, frames: ReturnType<typeof 
     const rootBox = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
     rootBox.addChild(reconcile(frames[0]));
     const app = new App(rootBox, { screenMode: 'alternate', skipFallback: true, forceFallback: false, stdout, stdin } as any);
-    if (engine) app.renderer.setNativeEngine(engine);
+    app.renderer.setNativeEngine(engine); // null pins the TS renderer even if a native engine was auto-loaded
     // Terminal.writeSync goes through stdout.write in this harness
     (app.terminal as any).writeSync = (d: string) => stdout.write(d);
     const mounted = app.mount();

@@ -5,6 +5,7 @@
 import { Terminal, type TerminalOptions } from '../terminal/Terminal.js';
 import { Screen } from '../terminal/Screen.js';
 import { Renderer } from '../terminal/Renderer.js';
+import { loadNativeEngine } from '../terminal/native-engine.js';
 import { LayerManager } from '../terminal/LayerManager.js';
 import { TooltipManager } from './TooltipManager.js';
 import { InputParser } from '../input/InputParser.js';
@@ -139,6 +140,12 @@ export class App {
         this.terminal = new Terminal(options);
         this.screen = new Screen(this.terminal.cols, this.terminal.rows);
         this.renderer = new Renderer(this.terminal, this.screen, this._options.fps, this._options.diffRenderer);
+        // Use the native engine when @termuijs/engine is installed (TERMUI_NATIVE=0 opts out).
+        // Inline mode and the non-diff renderer never reach it, so skip the packing cost there.
+        if (this._options.diffRenderer && this._options.screenMode !== 'inline') {
+            const engine = loadNativeEngine();
+            if (engine) this.renderer.setNativeEngine(engine);
+        }
         this.input = new InputParser(this.terminal.stdin);
         this.focus = new FocusManager();
         this.events = new EventEmitter();

@@ -4,6 +4,16 @@ All notable changes to TermUI are documented here. The format is based on [Keep 
 
 ---
 
+## [Unreleased]
+
+### Performance
+
+- core: `App` uses the native render engine by default when `@termuijs/engine` is installed. Core does not depend on it (optional peer dependency). Without it, with no binary for the platform, or with `TERMUI_NATIVE=0`, rendering stays on TypeScript. On real apps (120x40) it is as fast or faster per frame and writes fewer bytes: scrolling a log view 2955 to 131 bytes/frame and 1.11 to 0.68 ms CPU, list scrolling 363 to 151 bytes, a dashboard 1713 to 1393 bytes. Loading it adds about 2 ms to `new App()`. See [docs/performance.md](./docs/performance.md#native-engine).
+- core: `loadNativeEngine()` returns the engine `App` would use, or null.
+- New benchmark: `bun run bench:engine` drives real `App` + widget scenarios (list and log scrolling, dashboard, typing through stdin, resize) on both renderers.
+
+---
+
 ## [0.2.0] - 2026-12-11
 
 Event-driven rendering, much lower idle and per-update cost, and a cleanup of unused API. See the [migration guide](./docs/migration-0.2.md) for the breaking changes.

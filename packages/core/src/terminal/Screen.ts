@@ -893,14 +893,19 @@ export interface PackOptions {
     intern?: (grapheme: string) => number;
 }
 
+/** A blank packed buffer of the last size used; copied in with one memcpy per clear. */
+let blankTemplate = new Uint32Array(0);
+
 /** Fill a packed buffer with blank cells (space, default colors, width 1). */
 function fillBlank(buf: Uint32Array): Uint32Array {
-    for (let i = 0; i < buf.length; i += PACK_STRIDE) {
-        buf[i] = 0x20;
-        buf[i + 1] = 0;
-        buf[i + 2] = 0;
-        buf[i + 3] = 1 << 8;
+    if (blankTemplate.length !== buf.length) {
+        blankTemplate = new Uint32Array(buf.length);
+        for (let i = 0; i < buf.length; i += PACK_STRIDE) {
+            blankTemplate[i] = 0x20;
+            blankTemplate[i + 3] = 1 << 8;
+        }
     }
+    buf.set(blankTemplate);
     return buf;
 }
 

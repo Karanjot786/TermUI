@@ -3,11 +3,18 @@
 Optional native (Rust) render engine for TermUI. Prebuilt binaries ship as
 per-platform optional dependencies, so installing never needs Rust.
 
+```sh
+bun add @termuijs/engine
+```
+
+That is all: `App` from `@termuijs/core` finds the package and renders every frame
+through it. To wire a renderer by hand:
+
 ```ts
 import { loadEngine } from '@termuijs/engine';
 
 const engine = loadEngine(); // null when no binary matches this platform
-if (engine) app.renderer.setNativeEngine(engine);
+if (engine) renderer.setNativeEngine(engine);
 ```
 
 `loadEngine()` never throws. Without a binary, TermUI keeps using its
