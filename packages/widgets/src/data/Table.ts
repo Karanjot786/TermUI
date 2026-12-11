@@ -6,6 +6,7 @@ import { type Screen, type Style, type Color, type KeyEvent, type MouseEvent, st
 import { Widget } from '../base/Widget.js';
 import { type TableState } from './TableState.js';
 import { computeVariableRange } from '../input/virtual-scroll.js';
+import { ensureVisible } from '../scroll.js';
 
 export interface TableColumn {
     /** Column header label */
@@ -352,12 +353,9 @@ export class Table extends Widget {
         }
         const selectedBottom = selectedTop + (sizes[this._selectedRow] ?? 1);
 
-        if (selectedTop < this._scrollOffset) {
-            this._scrollOffset = selectedTop;
-        } else if (selectedBottom > this._scrollOffset + visibleHeight) {
-            this._scrollOffset = selectedBottom - visibleHeight;
-        }
-        this._scrollOffset = Math.max(0, this._scrollOffset);
+        this._scrollOffset = ensureVisible(
+            selectedTop, this._scrollOffset, visibleHeight, selectedBottom - selectedTop,
+        );
     }
 
     // ── Rendering ─────────────────────────────────────

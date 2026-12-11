@@ -6,6 +6,7 @@ import type * as FsT from 'node:fs';
 import type * as PathT from 'node:path';
 import { type Screen, type Style, type KeyEvent, styleToCellAttrs, stringWidth, truncate, caps, lazyBuiltin } from '@termuijs/core';
 import { Widget } from './base/Widget.js';
+import { clamp, ensureVisible } from './scroll.js';
 
 const fs = lazyBuiltin<typeof FsT>('node:fs');
 const nodePath = lazyBuiltin<typeof PathT>('node:path');
@@ -340,18 +341,11 @@ export class FileExplorer extends Widget {
         const rows = this._getVisibleRows();
         const maxOffset = Math.max(0, rows.length - listHeight);
 
-        if (this._selectedIndex < this._scrollOffset) {
-            this._scrollOffset = this._selectedIndex;
-        }
-        if (this._selectedIndex >= this._scrollOffset + listHeight) {
-            this._scrollOffset = this._selectedIndex - listHeight + 1;
-        }
-        if (this._scrollOffset > maxOffset) {
-            this._scrollOffset = maxOffset;
-        }
-        if (this._scrollOffset < 0) {
-            this._scrollOffset = 0;
-        }
+        this._scrollOffset = clamp(
+            ensureVisible(this._selectedIndex, this._scrollOffset, listHeight),
+            0,
+            maxOffset,
+        );
     }
 
     // ── Lifecycle ─────────────────────────────────────

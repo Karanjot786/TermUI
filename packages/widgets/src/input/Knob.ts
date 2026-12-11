@@ -8,6 +8,7 @@ import {
   stringWidth,
 } from "@termuijs/core";
 import { Widget } from "../base/Widget.js";
+import { clamp } from '../scroll.js';
 
 export interface KnobOptions {
   min?: number;
@@ -59,7 +60,7 @@ export class Knob extends Widget {
   }
 
   setValue(value: number): void {
-    const clamped = Math.max(this._min, Math.min(this._max, value));
+    const clamped = clamp(value, this._min, this._max);
     if (this._value === clamped) return;
 
     this._value = clamped;

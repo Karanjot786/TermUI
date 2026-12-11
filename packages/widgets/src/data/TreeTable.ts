@@ -13,6 +13,7 @@ import {
     caps,
 } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
+import { ensureVisible } from '../scroll.js';
 
 export interface TreeTableColumn {
     /** Column header label */
@@ -377,13 +378,7 @@ export class TreeTable extends Widget {
         const headerOffset = this._showHeader ? 2 : 0;
         const visibleHeight = Math.max(1, rect.height - headerOffset);
 
-        if (this._selectedIndex < this._scrollOffset) {
-            this._scrollOffset = this._selectedIndex;
-        }
-        if (this._selectedIndex >= this._scrollOffset + visibleHeight) {
-            this._scrollOffset = this._selectedIndex - visibleHeight + 1;
-        }
-        this._scrollOffset = Math.max(0, this._scrollOffset);
+        this._scrollOffset = ensureVisible(this._selectedIndex, this._scrollOffset, visibleHeight);
     }
 }
 
