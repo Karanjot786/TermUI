@@ -37,6 +37,9 @@ export class Renderer {
     private _colorDepth: ColorDepth;
     private _diffRenderer: boolean;
     private _callbacks = new Set<(stats: FrameStats) => void>();
+    private _errorCallbacks = new Set<(error: unknown) => void>();
+    /** True while flushes keep failing; the streak is reported once. */
+    private _failing = false;
     
     /** The stdout interceptor hook for buffering external logs */
     public readonly hook: RenderHook;
@@ -107,6 +110,17 @@ export class Renderer {
     }
 
     /**
+     * Register a listener for flush/write errors. Returns an unsubscribe function.
+     * With no listener, the first error of a failure streak goes to console.error.
+     */
+    onError(cb: (error: unknown) => void): () => void {
+        this._errorCallbacks.add(cb);
+        return () => {
+            this._errorCallbacks.delete(cb);
+        };
+    }
+
+    /**
      * Full-screen clear and redraw (first render or after resize).
      */
     fullRender(): void {
@@ -168,6 +182,7 @@ export class Renderer {
                 this._screen.saveLines();
                 this._emitStats(start, bufferedLogs, output);
                 this._screen.swap();
+                this._failing = false;
                 return;
             }
 
@@ -193,18 +208,36 @@ export class Renderer {
             this._emitStats(start, bufferedLogs, output);
             this._screen.saveLines();
             this._screen.swap();
-        } catch (_err) {
+            this._failing = false;
+        } catch (err) {
             if (bufferedLogs) {
                 this.hook.requeue(bufferedLogs);
             }
             // Reset flushEpoch so the next render attempt isn't skipped by the epoch guard
             // (a throwing flush must not permanently freeze rendering).
             this._screen.flushEpoch = -1;
-            // Re-request render so the next frame retries (fps-capped).
-            this._renderRequested = true;
-            this._schedule();
             // Reset style state to prevent color bleed on retry.
             this._lastStyleState = null;
+
+            // stdout closed: nothing can be drawn anymore, stop instead of retrying.
+            if ((err as NodeJS.ErrnoException | null)?.code === 'EPIPE') {
+                this._renderRequested = false;
+                this.stop();
+                return;
+            }
+
+            // Report once per failure streak, then retry on the next frame (fps-capped).
+            if (!this._failing) {
+                this._failing = true;
+                if (this._errorCallbacks.size === 0) {
+                    console.error('[termui] render flush failed:', err);
+                }
+                for (const cb of [...this._errorCallbacks]) {
+                    try { cb(err); } catch { /* listener errors must not break rendering */ }
+                }
+            }
+            this._renderRequested = true;
+            this._schedule();
         }
     }
 

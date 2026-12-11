@@ -210,7 +210,46 @@ describe('Renderer profiling hooks', () => {
         vi.restoreAllMocks();
     });
 
-    it('does not deadlock rendering if flush encounters an error', () => {
+    it('surfaces flush errors via onError and stops rendering on EPIPE', () => {
+        const renderer = new Renderer(terminal, screen);
+        const errors: unknown[] = [];
+        renderer.onError((e) => errors.push(e));
+        const boom = new Error('write error');
+        const spy = vi.spyOn(terminal, 'writeSync').mockImplementation(() => { throw boom; });
+        renderer.renderNow();
+        expect(errors).toEqual([boom]);
+
+        const epipe = Object.assign(new Error('broken pipe'), { code: 'EPIPE' });
+        spy.mockImplementation(() => { throw epipe; });
+        const stopSpy = vi.spyOn(renderer, 'stop');
+        renderer.renderNow();
+        expect(errors).toEqual([boom]);
+        expect(stopSpy).toHaveBeenCalled();
+        vi.restoreAllMocks();
+    });
+
+    it('reports a repeating flush error once per failure streak', () => {
+        const renderer = new Renderer(terminal, screen);
+        const errors: unknown[] = [];
+        renderer.onError((e) => errors.push(e));
+        const spy = vi.spyOn(terminal, 'writeSync').mockImplementation(() => { throw new Error('boom'); });
+        renderer.renderNow();
+        renderer.renderNow();
+        renderer.renderNow();
+        expect(errors).toHaveLength(1);
+
+        // A successful frame ends the streak; the next failure is reported again.
+        spy.mockImplementation(() => {});
+        screen.setCell(0, 0, { char: 'y' });
+        renderer.renderNow();
+        spy.mockImplementation(() => { throw new Error('again'); });
+        screen.setCell(0, 0, { char: 'z' });
+        renderer.renderNow();
+        expect(errors).toHaveLength(2);
+        vi.restoreAllMocks();
+    });
+
+        it('does not deadlock rendering if flush encounters an error', () => {
         const renderer = new Renderer(terminal, screen);
         screen.setCell(0, 0, { char: 'x' });
         
