@@ -92,7 +92,7 @@ export class TreeTable extends Widget {
         this._headerColor = options.headerColor ?? { type: 'named', name: 'cyan' };
         this._stripe = options.stripe ?? true;
         this._stripeColor = options.stripeColor ?? { type: 'named', name: 'brightBlack' };
-        this._separator = options.separator ?? ' │ ';
+        this._separator = options.separator ?? (caps.unicode ? ' │ ' : ' | ');
         this._indent = options.indent ?? 2;
         this._onSelect = options.onSelect;
         this.focusable = true;
@@ -273,7 +273,7 @@ export class TreeTable extends Widget {
 
             // Header separator line
             if (row < height) {
-                const sepLine = '─'.repeat(width);
+                const sepLine = (caps.unicode ? '─' : '-').repeat(width);
                 screen.writeString(x, y + row, sepLine, { ...attrs, dim: true });
                 row++;
             }

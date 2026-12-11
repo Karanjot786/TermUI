@@ -80,20 +80,24 @@ export class Chart extends Widget {
             
             if (chartWidth <= 0 || chartHeight <= 0) return;
 
+            const vl = caps.unicode ? '│' : '|';
+            const hl = caps.unicode ? '─' : '-';
+            const corner = caps.unicode ? '└' : '+';
+            const tick = caps.unicode ? '┤' : '+';
             // Draw Y-axis line
             for (let r = 0; r < chartHeight; r++) {
-                screen.setCell(chartX - 1, y + r, { char: '│', ...attrs });
+                screen.setCell(chartX - 1, y + r, { char: vl, ...attrs });
             }
             // Draw X-axis line
             for (let c = 0; c < chartWidth; c++) {
-                screen.setCell(chartX + c, y + chartHeight, { char: '─', ...attrs });
+                screen.setCell(chartX + c, y + chartHeight, { char: hl, ...attrs });
             }
             // Draw origin corner
-            screen.setCell(chartX - 1, y + chartHeight, { char: '└', ...attrs });
+            screen.setCell(chartX - 1, y + chartHeight, { char: corner, ...attrs });
 
             // Draw Y-axis labels
-            screen.writeString(x, y, maxStr.padStart(yAxisLabelWidth - 1) + '┤', attrs);
-            screen.writeString(x, y + chartHeight - 1, minStr.padStart(yAxisLabelWidth - 1) + '┤', attrs);
+            screen.writeString(x, y, maxStr.padStart(yAxisLabelWidth - 1) + tick, attrs);
+            screen.writeString(x, y + chartHeight - 1, minStr.padStart(yAxisLabelWidth - 1) + tick, attrs);
         }
 
         if (chartWidth <= 0 || chartHeight <= 0) return;

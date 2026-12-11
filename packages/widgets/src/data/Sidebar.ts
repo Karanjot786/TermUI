@@ -2,7 +2,7 @@
 // @termuijs/widgets — Sidebar widget
 // ─────────────────────────────────────────────────────
 
-import { type Screen, type Style, styleToCellAttrs, stringWidth } from '@termuijs/core';
+import { type Screen, type Style, styleToCellAttrs, stringWidth, caps } from '@termuijs/core';
 import { Widget } from '../base/Widget.js';
 import { clipWidth } from '../text.js';
 
@@ -81,7 +81,7 @@ export class Sidebar extends Widget {
                 screen.writeString(x, y + i, char, { ...attrs, fg, bold: isActive });
             } else {
                 // Active indicator
-                const prefix = isActive ? '▶ ' : '  ';
+                const prefix = isActive ? (caps.unicode ? '▶ ' : '> ') : '  ';
                 const prefixWidth = stringWidth(prefix);
 
                 screen.writeString(x, y + i, prefix, { ...attrs, fg });
