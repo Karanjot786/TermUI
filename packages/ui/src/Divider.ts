@@ -8,6 +8,11 @@ export interface DividerOptions {
     title?: string;
 }
 
+/**
+ * @deprecated Duplicate of `Rule` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class Divider extends Widget {
     private _char: string;
     private _color: Style['fg'];

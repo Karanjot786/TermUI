@@ -60,6 +60,11 @@ function fuzzyScore(text: string, query: string): number {
     return score;
 }
 
+/**
+ * @deprecated Duplicate of `CommandPalette` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class CommandPalette extends Widget {
     private _rootCommands: Command[];
     private _menuStack: Array<{ title?: string; commands: Command[] }> = [];

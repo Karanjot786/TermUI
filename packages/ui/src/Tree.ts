@@ -5,6 +5,11 @@ import { type Style, type Screen, mergeStyles, defaultStyle, styleToCellAttrs, c
 export interface TreeNode { label: string; children?: TreeNode[]; expanded?: boolean; icon?: string; }
 export interface TreeOptions { activeColor?: Style['fg']; onSelect?: (node: TreeNode, path: number[]) => void; }
 
+/**
+ * @deprecated Duplicate of `Tree` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class Tree extends Widget {
     private _roots: TreeNode[];
     private _cursorIndex = 0;

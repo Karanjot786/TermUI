@@ -12,6 +12,11 @@ export interface ChatThreadOptions {
     showScrollbar?: boolean;
 }
 
+/**
+ * @deprecated Duplicate of `ChatThread` from `@termuijs/widgets`, which is the canonical
+ * implementation. The constructors are not compatible, so this class is kept
+ * only for backwards compatibility and will not receive new features.
+ */
 export class ChatThread extends Widget {
     private _scrollView: ScrollView;
     private _container: Box;
