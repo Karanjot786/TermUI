@@ -684,6 +684,41 @@ export function reRenderComponent(instance: ComponentInstance): Widget {
 }
 
 /**
+ * Re-render only the top-most dirty components and swap their widgets in place,
+ * instead of re-rendering from the root. Returns false when the caller must fall
+ * back to a root re-render: the root component is dirty, or a fiber can't be
+ * mapped to a live widget with a parent.
+ */
+export function rerenderDirtyFibers(dirty: ReadonlySet<Fiber>, rootWidget: Widget): boolean {
+    const rootFiber = instanceMap.get(rootWidget)?.fiber;
+    // Keep fibers with no dirty ancestor: re-rendering an ancestor covers its subtree.
+    const tops: Fiber[] = [];
+    for (const fiber of dirty) {
+        let p = fiber.parent;
+        let covered = false;
+        while (p) {
+            if (dirty.has(p)) { covered = true; break; }
+            p = p.parent;
+        }
+        if (!covered) tops.push(fiber);
+    }
+    for (let fiber of tops) {
+        const widget = fiberToWidgetMap.get(fiber);
+        if (!widget) return false;
+        // A component that returns another component shares its widget; re-render
+        // the outermost owner so every instance keeps pointing at the live widget.
+        while (fiber.parent && fiberToWidgetMap.get(fiber.parent) === widget) fiber = fiber.parent;
+        if (fiber === rootFiber) return false;
+        const instance = instanceMap.get(widget);
+        const parent = widget.parent;
+        if (!instance || instance.fiber !== fiber || !parent) return false;
+        const next = reRenderComponent(instance);
+        if (next !== widget && !parent.replaceChild(widget, next)) return false;
+    }
+    return true;
+}
+
+/**
  * Unmount all component instances — run cleanups.
  */
 export function unmountAll(): void {

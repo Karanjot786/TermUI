@@ -9,7 +9,7 @@
 import { App, type KeyEvent } from '@termuijs/core';
 import { Box, Widget } from '@termuijs/widgets';
 import type { VNode, FC } from './vnode.js';
-import { reconcile, unmountAll, reRenderComponent } from './reconciler.js';
+import { reconcile, unmountAll, reRenderComponent, rerenderDirtyFibers } from './reconciler.js';
 import { setRequestRender, setInsertBefore, collectInputHandlers } from './hooks.js';
 import { createElement } from './createElement.js';
 import { setCurrentApp } from './runtime.js';
@@ -88,7 +88,14 @@ export async function render(
     });
 
     // Set up the re-render loop
-    setRequestRender(() => {
+    setRequestRender((dirty) => {
+        // Fast path: re-render only the components whose state changed and swap their
+        // widgets in place. Anything that can't be mapped falls back to a root re-render.
+        if (dirty && dirty.size > 0 && rerenderDirtyFibers(dirty, rootWidget)) {
+            appInstance.requestRender();
+            return;
+        }
+
         // Re-render from the root component instance to preserve fiber state (useState, useRef, etc.)
         // Falling back to a full reconcile only when the root instance is not found.
         const rootInstance = instanceMap.get(rootWidget);

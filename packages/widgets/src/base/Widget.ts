@@ -231,6 +231,21 @@ export abstract class Widget {
         }
     }
 
+    /**
+     * Replace `oldChild` with `newChild` at the same position, destroying the old one.
+     * Returns false (and changes nothing) when `oldChild` is not a child of this widget.
+     */
+    replaceChild(oldChild: Widget, newChild: Widget): boolean {
+        const idx = this._children.indexOf(oldChild);
+        if (idx < 0) return false;
+        if (oldChild === newChild) return true;
+        newChild.parent = this;
+        this._children[idx] = newChild;
+        oldChild.destroy();
+        this.markDirty();
+        return true;
+    }
+
     /** Remove all children */
     clearChildren(): void {
         const children = [...this._children];

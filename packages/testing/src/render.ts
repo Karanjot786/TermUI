@@ -11,6 +11,8 @@ import { Box, Text, Widget, _resetWidgetIdCounter } from "@termuijs/widgets";
 import {
     reconcile,
     reRenderComponent,
+    rerenderDirtyFibers,
+    flushPendingUpdates,
     unmountAll,
     setRequestRender,
     getRequestRender,
@@ -354,7 +356,12 @@ export function render(
     const prevRender = getRequestRender();
 
     // Set up re-render callback — use fiber-preserving reRenderComponent
-    setRequestRender(() => {
+    setRequestRender((dirty) => {
+        // Same targeted re-render as @termuijs/jsx render(): only dirty components.
+        if (dirty && dirty.size > 0 && rerenderDirtyFibers(dirty, rootWidget)) {
+            renderToScreen(container, screenRef.current);
+            return;
+        }
         const instances: Map<Widget, any> = (globalThis as any) // as any: set by @termuijs/jsx reconciler at runtime; not in globalThis type
             .__termuijs_instances;
         const rootInstance = instances?.get(rootWidget);
@@ -510,12 +517,9 @@ export function render(
                 )) {
                     handler(event);
                 }
-                // Re-render and flush any sync state updates
-                const newRoot = reRenderComponent(rootInstance);
-                container.clearChildren();
-                container.addChild(newRoot);
-                rootWidget = newRoot;
-                renderToScreen(container, screenRef.current);
+                // Flush the state updates the handlers scheduled, synchronously, through
+                // the same (targeted) re-render path a real app uses.
+                flushPendingUpdates();
             }
         },
 
