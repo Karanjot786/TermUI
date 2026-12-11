@@ -38,7 +38,8 @@ jobs:
       fail-fast: false
       matrix:
         settings:
-          - { host: macos-13, target: x86_64-apple-darwin, build: 'bun run build:native --target x86_64-apple-darwin' }
+          # Intel macOS runners are retired; Apple Silicon runners cross-compile x86_64.
+          - { host: macos-latest, target: x86_64-apple-darwin, build: 'bun run build:native --target x86_64-apple-darwin' }
           - { host: macos-latest, target: aarch64-apple-darwin, build: 'bun run build:native --target aarch64-apple-darwin' }
           - { host: ubuntu-latest, target: x86_64-unknown-linux-gnu, build: 'bun run build:native --target x86_64-unknown-linux-gnu --use-napi-cross' }
           - { host: ubuntu-latest, target: aarch64-unknown-linux-gnu, build: 'bun run build:native --target aarch64-unknown-linux-gnu --use-napi-cross' }
@@ -102,7 +103,13 @@ jobs:
       - name: Publish
         working-directory: packages/engine
         run: |
-          for d in npm/*/; do (cd "$d" && npm publish --access public); done
-          npm publish --access public
+          # Skip versions already on npm, so re-running a tag (or a tag after a manual
+          # publish) succeeds instead of failing on "cannot publish over".
+          publish() {
+            name=$(node -p "require('./package.json').name"); ver=$(node -p "require('./package.json').version")
+            if npm view "$name@$ver" version >/dev/null 2>&1; then echo "skip $name@$ver (already published)"; else npm publish --access public; fi
+          }
+          for d in npm/*/; do (cd "$d" && publish); done
+          publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

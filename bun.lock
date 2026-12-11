@@ -370,7 +370,7 @@
     },
     "packages/adapters": {
       "name": "@termuijs/adapters",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@termuijs/core": "workspace:*",
         "@termuijs/widgets": "workspace:*",
@@ -418,7 +418,7 @@
     },
     "packages/cli": {
       "name": "termuijs",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "bin": {
         "termuijs": "./dist/index.js",
       },
@@ -434,7 +434,7 @@
     },
     "packages/core": {
       "name": "@termuijs/core",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "devDependencies": {
         "@types/node": "^22.19.20",
         "tsup": "^8.3.0",
@@ -443,7 +443,7 @@
     },
     "packages/create-termui-app": {
       "name": "create-termui-app",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "bin": {
         "create-termui-app": "./dist/index.js",
       },
@@ -457,7 +457,7 @@
     },
     "packages/data": {
       "name": "@termuijs/data",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@termuijs/jsx": "workspace:*",
       },
@@ -470,7 +470,7 @@
     },
     "packages/dev-server": {
       "name": "@termuijs/dev-server",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "bin": {
         "termui": "./dist/cli.js",
       },
@@ -485,26 +485,26 @@
     },
     "packages/engine": {
       "name": "@termuijs/engine",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "devDependencies": {
         "@napi-rs/cli": "^3.0.0",
         "@types/node": "^22.19.20",
         "typescript": "^5.7.0",
       },
       "optionalDependencies": {
-        "@termuijs/engine-darwin-arm64": "0.1.7",
-        "@termuijs/engine-darwin-x64": "0.1.7",
-        "@termuijs/engine-linux-arm64-gnu": "0.1.7",
-        "@termuijs/engine-linux-arm64-musl": "0.1.7",
-        "@termuijs/engine-linux-x64-gnu": "0.1.7",
-        "@termuijs/engine-linux-x64-musl": "0.1.7",
-        "@termuijs/engine-win32-arm64-msvc": "0.1.7",
-        "@termuijs/engine-win32-x64-msvc": "0.1.7",
+        "@termuijs/engine-darwin-arm64": "0.2.0",
+        "@termuijs/engine-darwin-x64": "0.2.0",
+        "@termuijs/engine-linux-arm64-gnu": "0.2.0",
+        "@termuijs/engine-linux-arm64-musl": "0.2.0",
+        "@termuijs/engine-linux-x64-gnu": "0.2.0",
+        "@termuijs/engine-linux-x64-musl": "0.2.0",
+        "@termuijs/engine-win32-arm64-msvc": "0.2.0",
+        "@termuijs/engine-win32-x64-msvc": "0.2.0",
       },
     },
     "packages/jsx": {
       "name": "@termuijs/jsx",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@termuijs/core": "workspace:*",
         "@termuijs/motion": "workspace:*",
@@ -517,7 +517,7 @@
     },
     "packages/motion": {
       "name": "@termuijs/motion",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@termuijs/core": "workspace:*",
       },
@@ -528,7 +528,7 @@
     },
     "packages/quick": {
       "name": "@termuijs/quick",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@termuijs/core": "workspace:*",
         "@termuijs/data": "workspace:*",
@@ -546,7 +546,7 @@
     },
     "packages/router": {
       "name": "@termuijs/router",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@termuijs/core": "workspace:*",
         "@termuijs/jsx": "workspace:*",
@@ -561,7 +561,7 @@
     },
     "packages/store": {
       "name": "@termuijs/store",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@termuijs/jsx": "workspace:*",
         "immer": "^11.0.0",
@@ -573,7 +573,7 @@
     },
     "packages/testing": {
       "name": "@termuijs/testing",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@termuijs/core": "workspace:*",
         "@termuijs/jsx": "workspace:*",
@@ -587,7 +587,7 @@
     },
     "packages/tss": {
       "name": "@termuijs/tss",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@termuijs/core": "workspace:*",
         "@termuijs/jsx": "workspace:*",
@@ -600,7 +600,7 @@
     },
     "packages/ui": {
       "name": "@termuijs/ui",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@standard-schema/spec": "^1.1.0",
         "@termuijs/core": "workspace:*",
@@ -618,7 +618,7 @@
     },
     "packages/widgets": {
       "name": "@termuijs/widgets",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "dependencies": {
         "@termuijs/core": "workspace:*",
         "@termuijs/motion": "workspace:*",

@@ -4,7 +4,7 @@ All notable changes to TermUI are documented here. The format is based on [Keep 
 
 ---
 
-## [Unreleased] (0.2.0)
+## [0.2.0] - 2026-12-11
 
 Event-driven rendering, much lower idle and per-update cost, and a cleanup of unused API. See the [migration guide](./docs/migration-0.2.md) for the breaking changes.
 
