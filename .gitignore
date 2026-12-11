@@ -143,3 +143,9 @@ bun-completions/
 # graphify knowledge-graph output (local analysis)
 graphify-out/
 .cloudflare/
+
+# Local AI agent skills and worktrees (not part of the framework)
+.agent/
+.agents/
+.claude/skills/
+.claude/worktrees/
