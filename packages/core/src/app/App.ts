@@ -127,6 +127,10 @@ export class App {
     private _isRenderPending = false;
     /** Screen state right after the last paint that a partial repaint can build on; null = repaint fully. */
     private _lastPaint: { epoch: number; invalidations: number; cols: number; rows: number } | null = null;
+    /** An overlay layer was added, removed or changed since the last paint. */
+    private _layersChanged = false;
+    /** screen.invalidations when the widget tree was last painted; a new invalidation needs a repaint. */
+    private _paintedInvalidations = -1;
     private _tooltipHoverTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(rootWidget: RootWidget, options: AppOptions = {}) {
@@ -372,7 +376,10 @@ export class App {
             // Event-driven rendering: the root widget and overlay layers ask for a
             // frame when they change. No timer runs while the app is idle.
             this._rootWidget.onDirty = () => this.requestRender();
-            this.layers.onDirty = () => this.requestRender();
+            this.layers.onDirty = () => {
+                this._layersChanged = true;
+                this.requestRender();
+            };
             this.renderer.start();
 
             // Mount root widget
@@ -484,7 +491,14 @@ export class App {
             }
 
             try {
-                const shouldRender = this._rootWidget.isDirty !== false;
+                // Layer cells are composited on top of the widget output, so a layer change
+                // (or any frame while layers are shown) needs the widgets under them painted
+                // again: the back buffer does not hold the last frame. The same goes for a
+                // screen invalidation (e.g. after a subprocess used the terminal).
+                const shouldRender = this._rootWidget.isDirty !== false
+                    || this._layersChanged
+                    || this.layers.getSortedLayers().length > 0
+                    || this.screen.invalidations !== this._paintedInvalidations;
 
                 // Skip the full render pass if neither the widget tree, overlay
                 // layers, nor the runtime hit-grid need work. Done inside the
@@ -540,6 +554,8 @@ export class App {
 
                     // Clear dirty flags on the widget tree
                     this._rootWidget.clearDirty?.();
+                    this._layersChanged = false;
+                    this._paintedInvalidations = this.screen.invalidations;
 
                     // Dimming and border merging rewrite cells outside the changed widgets,
                     // so a frame that used them can't be the base of a partial repaint.
