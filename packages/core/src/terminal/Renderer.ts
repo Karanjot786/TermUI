@@ -160,8 +160,10 @@ export class Renderer {
             let output = beginSyncUpdate;
 
             if (this._diffRenderer) {
+                // SGR state persists across cursor moves, so track it for the whole frame
+                // (the previous frame ended with a reset).
+                this._lastStyleState = null;
                 for (let r = 0; r < rows; r++) {
-                    this._lastStyleState = null;
                     output += this._renderDiffLine(r, front, back, cols);
                 }
 
@@ -287,15 +289,29 @@ export class Renderer {
         let seq = '';
 
         if (!this._stylesEqual(cell)) {
-            seq += ansiReset;
-            if (cell.bold) seq += '\x1b[1m';
-            if (cell.dim) seq += '\x1b[2m';
-            if (cell.italic) seq += '\x1b[3m';
-            if (cell.underline) seq += '\x1b[4m';
-            if (cell.strikethrough) seq += '\x1b[9m';
-            if (cell.inverse) seq += '\x1b[7m';
-            seq += colorToAnsiFg(cell.fg, this._colorDepth);
-            seq += colorToAnsiBg(cell.bg, this._colorDepth);
+            // Emit only what changed. A reset is needed only to turn an attribute off
+            // (or when the terminal state is unknown); otherwise add attributes and
+            // switch colors in place instead of resetting before every cell.
+            const last = this._lastStyleState;
+            const reset = !last
+                || (last.bold && !cell.bold) || (last.dim && !cell.dim)
+                || (last.italic && !cell.italic) || (last.underline && !cell.underline)
+                || (last.strikethrough && !cell.strikethrough) || (last.inverse && !cell.inverse);
+            const base = reset ? null : last;
+            if (reset) seq += ansiReset;
+            if (cell.bold && !base?.bold) seq += '\x1b[1m';
+            if (cell.dim && !base?.dim) seq += '\x1b[2m';
+            if (cell.italic && !base?.italic) seq += '\x1b[3m';
+            if (cell.underline && !base?.underline) seq += '\x1b[4m';
+            if (cell.strikethrough && !base?.strikethrough) seq += '\x1b[9m';
+            if (cell.inverse && !base?.inverse) seq += '\x1b[7m';
+            if (!base || !this._colorsEqual(base.fg, cell.fg)) {
+                // After a reset the fg is already default; otherwise switching to 'none' needs 39.
+                seq += cell.fg.type === 'none' ? (base ? '\x1b[39m' : '') : colorToAnsiFg(cell.fg, this._colorDepth);
+            }
+            if (!base || !this._colorsEqual(base.bg, cell.bg)) {
+                seq += cell.bg.type === 'none' ? (base ? '\x1b[49m' : '') : colorToAnsiBg(cell.bg, this._colorDepth);
+            }
             this._lastStyleState = {
                 bold: cell.bold,
                 dim: cell.dim,
@@ -309,7 +325,9 @@ export class Renderer {
         }
 
         // Write the character (sanitized to prevent escape injection)
-        seq += stripAnsiControl(cell.char) || ' ';
+        const ch = cell.char;
+        const code = ch.length === 1 ? ch.charCodeAt(0) : -1;
+        seq += code >= 0x20 && code < 0x7f ? ch : (stripAnsiControl(ch) || ' ');
         return seq;
     }
 
