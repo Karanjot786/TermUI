@@ -5,17 +5,17 @@ File-watching dev server for TermUI apps. Save a file, restart the app. Turnarou
 ## Install
 
 ```bash
-npm install --save-dev @termuijs/dev-server
+bun add -d @termuijs/dev-server
 ```
 
 ## Usage
 
 ```bash
 # If you used create-termui-app, it's already wired up:
-npm run dev
+bun run dev
 
 # Run directly:
-npx termui-dev --entry src/index.tsx
+bun run termui dev --entry src/index.tsx
 ```
 
 ## How it works
@@ -74,7 +74,7 @@ if (process.env.TERMUI_DEV === '1') {
 
 ### Changes are not reloading
 
-- Make sure you started your app with `npm run dev` or `termui-dev`.
+- Make sure you started your app with `bun run dev` or `termui dev`.
 - Verify that the modified files are inside the watched directories.
 - The watcher only reacts to supported source and configuration files.
 
@@ -104,7 +104,7 @@ All new widget types are supported: Grid, Skeleton, Tree, JSONView, DiffView, Co
 You can customize the dev server by specifying your own entry file and debounce interval.
 
 ```bash
-termui-dev --entry src/index.tsx --debounce 300
+termui dev --entry src/index.tsx --debounce 300
 ```
 
 Example programmatic setup:

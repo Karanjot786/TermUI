@@ -34,7 +34,7 @@ Closes #
 - [ ] Tests pass locally: `bun vitest run`
 - [ ] Build passes: `bun run build`
 - [ ] Typecheck passes: `bun run typecheck`
-- [ ] You read [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+- [ ] You read [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 - [ ] Your PR title follows `type: short description`.
 - [ ] Widget state mutators call `markDirty()` (if your change affects rendering).
 - [ ] No new `any` types without an inline comment explaining why.

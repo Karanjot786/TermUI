@@ -16,7 +16,7 @@ Adapters that bridge popular external CLI libraries into TermUI. Each adapter li
 
 - The external library is an optional peer dependency. Add it to `peerDependencies` and mark it optional in `peerDependenciesMeta`. Do not make it a hard runtime dependency.
 - Import the external type with `import type`, so the adapter type-checks without forcing the library on consumers who do not use it.
-- Adapters run on Node 18+ as well as Bun. No Bun-only imports.
+- Adapters run on Node 22+ as well as Bun. No Bun-only imports.
 - Follow `src/commander/index.ts` for the shape: a thin function that takes the external object and returns TermUI-friendly data.
 
 ## Test command

@@ -9,7 +9,7 @@ Before you start, make sure you have:
 | Requirement | Version | Notes |
 |-------------|---------|-------|
 | **Bun** | >= 1.3.0 | [Install Bun](https://bun.sh/docs/installation) — `bun --version` to check |
-| **Node.js** | >= 18.0.0 | Only needed if you consume published `@termuijs/*` packages from npm — [Install Node.js](https://nodejs.org/) |
+| **Node.js** | >= 22 | Only needed if you consume published `@termuijs/*` packages from npm — [Install Node.js](https://nodejs.org/) |
 | **Git** | Latest | `git --version` to check |
 | **Terminal** | — | Must support ANSI escape codes (most modern terminals do) |
 
@@ -23,9 +23,9 @@ bun run build
 bun run test
 ```
 
-You need **Bun 1.3 or newer**. The project is a Bun workspace monorepo with 14 packages under `packages/`. Node 18+ matters only if you consume published `@termuijs/*` packages from npm. Development is Bun-only.
+You need **Bun 1.3 or newer**. The project is a Bun workspace monorepo with 15 packages under `packages/`. Node 22+ matters only if you consume published `@termuijs/*` packages from npm. Development is Bun-only.
 
-For local development setup and workspace commands, see [DEVELOPMENT.md](./DEVELOPMENT.md).
+[DEVELOPMENT.md](./DEVELOPMENT.md) has the longer reference: package layout, command table, coding rules and test patterns. This file covers the contribution process. For how rendering performs and how to measure it, see [docs/performance.md](./docs/performance.md).
 
 
 ## Two-repo layout
@@ -34,7 +34,7 @@ Framework code lives here. Docs site lives in a separate repo.
 
 | Repo | Contents | Where to send your PR |
 |------|----------|------------------------|
-| **TermUI** (this repo) | 14 packages, examples, tests, scaffolding CLI | Bug fixes, new widgets, hooks, refactors, tests |
+| **TermUI** (this repo) | 15 packages, examples, tests, scaffolding CLI | Bug fixes, new widgets, hooks, refactors, tests |
 | **TermUI_Docs** | [termui.io](https://www.termui.io) source: Vite + TanStack + MDX content | Doc typos, new doc pages, website UI changes |
 
 [TermUI_Docs on GitHub](https://github.com/Karanjot786/TermUI_Docs).
@@ -95,7 +95,7 @@ bun install
 bun run build
 ```
 
-Build order matters in a monorepo. Always run `bun run build` from the root — it builds all 14 packages in the correct dependency order automatically.
+Build order matters in a monorepo. Always run `bun run build` from the root — it builds all 15 packages in the correct dependency order automatically.
 
 ### 4. Run the tests
 
@@ -222,7 +222,7 @@ bun run build
 cd packages/core && bun run build
 ```
 
-Each package uses tsup. Output goes to `dist/` with both ESM and CJS formats. Published artifacts run on Node 18+ and Bun.
+Each package uses tsup. Output goes to `dist/` with both ESM and CJS formats. Published artifacts run on Node 22+ and Bun.
 
 ## Pull request process
 

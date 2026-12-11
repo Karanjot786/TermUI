@@ -5,7 +5,6 @@
 - **Date:** 2026-06-01
 - **Target Version:** v0.2.0
 - **Level:** Critical / RFC
-- **Points:** 300–500 (GSSoC 2026)
 
 ---
 
@@ -233,5 +232,5 @@ Upon approval, this RFC will be divided into three independently mergeable sub-i
 ## 6. References
 
 - [opentui `addToHitGrid` / `checkHit` pattern](https://github.com/nicktindall/cyclon.p2p-rtc-client) *(reference implementation)*
-- [GSSoC 2026 — Issue #60](https://github.com/Karanjot786/TermUI/issues/60)
+- [Issue #60](https://github.com/Karanjot786/TermUI/issues/60)
 - TermUI existing `Screen` double-buffer design (`front` / `back` cell grids)
