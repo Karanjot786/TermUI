@@ -10,6 +10,10 @@ export interface NavigationGuardContext {
     isStale: () => boolean;
 }
 
+/**
+ * Guards run synchronously. Returning a Promise (async guard) is an error: the
+ * router emits 'error' and blocks the navigation rather than treating it as allowed.
+ */
 export type BeforeEnterGuard = (to: string, context?: NavigationGuardContext) => boolean | string;
 
 export type AfterEnterGuard = (to: string, context?: NavigationGuardContext) => void;
