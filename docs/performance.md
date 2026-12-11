@@ -24,10 +24,12 @@ From `bun run bench:resource --quick` and the core benchmarks, before and after 
 |---|---|---|
 | Idle wakeups | 59/s | 0.2/s |
 | Idle CPU over 5 s | 33.9 ms | 6.9 ms |
-| Bytes per update (typing, counter) | 2195 | 20 |
+| Bytes per update (typing / counter) | 2103 / 2103 | 33 / 31 |
 | Startup to first frame | 67.5 ms | about 34 ms |
 | Big list, 500 scroll steps (CPU) | 4375 ms | 868 ms |
 | Full repaint, 200x50 colorful | 144 KB | 104 KB |
+
+The bytes-per-update row was first published as 2195 to 20. Those runs rendered a blank screen: a layout bug gave the scenarios' auto-height `Box` a height of 0. The numbers above were measured with the layout fix applied to 0.1.7 and 0.2.0, with the TypeScript renderer, so the text is on screen.
 
 ## How to measure
 
