@@ -48,6 +48,7 @@ export function writeComponentFiles(
 }
 
 function normalizeComponentPath(slug: string, filePath: string): string {
+    filePath = filePath.replace(/\\/g, '/');
     const prefix = `registry/components/${slug}/`;
     if (filePath.startsWith(prefix)) {
         return filePath.slice(prefix.length);

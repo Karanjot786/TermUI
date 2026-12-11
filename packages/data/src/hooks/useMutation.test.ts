@@ -141,4 +141,31 @@ describe('useMutation', () => {
         expect(result.data).toBeNull();
         expect(result.error).toBe(networkError);
     });
+
+    it('only the latest concurrent call updates state', async () => {
+        let resolveOld!: (v: unknown) => void;
+        let resolveNew!: (v: unknown) => void;
+        mockFetch
+            .mockImplementationOnce(() => new Promise(r => { resolveOld = r; }))
+            .mockImplementationOnce(() => new Promise(r => { resolveNew = r; }));
+
+        render(createElement(TestComponent, { url: '/api/test' }));
+        const mutate = (global as any).hookResult.mutate;
+
+        const oldCall = mutate('old');
+        const newCall = mutate('new');
+
+        resolveNew({ ok: true, status: 200, json: async () => 'new-result' });
+        await newCall;
+        await flushPromises();
+        expect((global as any).hookResult.data).toBe('new-result');
+        expect((global as any).hookResult.loading).toBe(false);
+
+        resolveOld({ ok: true, status: 200, json: async () => 'old-result' });
+        await expect(oldCall).resolves.toBe('old-result');
+        await flushPromises();
+
+        expect((global as any).hookResult.data).toBe('new-result');
+        expect((global as any).hookResult.mutationCount).toBe(1);
+    });
 });

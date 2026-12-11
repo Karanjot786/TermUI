@@ -93,13 +93,6 @@ export class MaskedInput extends Widget {
         return this._slots.every((slot) => slot !== null);
     }
 
-    /** Move cursor to the next empty slot, skipping filled ones. Auto-advance on input. */
-    private _advanceToNextEmpty(): void {
-        while (this._cursorSlotIndex < this._slots.length && this._slots[this._cursorSlotIndex] !== null) {
-            this._cursorSlotIndex++;
-        }
-    }
-
     /** Move cursor right to the next slot. */
     private _moveCursorRight(): void {
         if (this._cursorSlotIndex < this._slots.length - 1) {
@@ -114,13 +107,13 @@ export class MaskedInput extends Widget {
         }
     }
 
-    /** Insert a character at the current slot. Auto-advance past filled chars. */
+    /** Insert a character at the current slot and move to the next slot (empty or filled). */
     private _insertChar(char: string): void {
         if (char.length !== 1) return;
         if (this._cursorSlotIndex >= this._slots.length) return; // Already at end
 
         this._slots[this._cursorSlotIndex] = char;
-        this._advanceToNextEmpty();
+        this._cursorSlotIndex++;
         this._onChange?.(this.getValue());
 
         if (this._isComplete()) {

@@ -81,7 +81,12 @@ export class SortPrompt extends Widget {
             case 'enter':
                 this.submit();
                 break;
+
+            default:
+                return;
         }
+        event.preventDefault?.();
+        event.stopPropagation?.();
     }
 
     protected _renderSelf(screen: Screen): void {

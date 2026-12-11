@@ -2,7 +2,7 @@
 // @termuijs/dev-server — Full-screen Error Overlay
 // ─────────────────────────────────────────────────────
 
-import { Screen, type LayoutNode, type RootWidget, stripAnsi, createLayoutNode, defaultStyle } from '@termuijs/core';
+import { Screen, type LayoutNode, type RootWidget, stripAnsi, createLayoutNode, defaultStyle, truncate } from '@termuijs/core';
 
 export interface ParsedError {
     name: string;
@@ -121,6 +121,13 @@ export class ErrorOverlay implements RootWidget {
         const { cols, rows } = screen;
         if (cols <= 0 || rows <= 0) return;
 
+        // Clamp every write to the screen: skip out-of-range offsets and truncate to the remaining width.
+        const put = (x: number, y: number, text: string, style: Parameters<Screen["writeString"]>[3]): void => {
+            if (x < 0 || x >= cols || y < 0 || y >= rows) return;
+            const clipped = truncate(text, cols - x, "");
+            if (clipped.length > 0) screen.writeString(x, y, clipped, style);
+        };
+
         // Clear screen with a consistent background
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
@@ -134,7 +141,7 @@ export class ErrorOverlay implements RootWidget {
 
         // 1. Draw top banner
         const bannerText = '  ❌ DEV-SERVER RUNTIME / COMPILE ERROR  ';
-        screen.writeString(0, 0, bannerText.padEnd(cols, ' '), {
+        put(0, 0, bannerText.padEnd(cols, ' '), {
             fg: { type: 'named', name: 'white' },
             bg: { type: 'named', name: 'red' },
             bold: true,
@@ -142,11 +149,11 @@ export class ErrorOverlay implements RootWidget {
 
         // 2. Draw error header (Name: message)
         let currentLine = 2;
-        screen.writeString(2, currentLine, `${this._error.name}:`, {
+        put(2, currentLine, `${this._error.name}:`, {
             fg: { type: 'named', name: 'red' },
             bold: true,
         });
-        screen.writeString(2 + this._error.name.length + 2, currentLine, this._error.message, {
+        put(2 + this._error.name.length + 2, currentLine, this._error.message, {
             fg: { type: 'named', name: 'white' },
             bold: true,
         });
@@ -155,14 +162,14 @@ export class ErrorOverlay implements RootWidget {
         // 3. Draw primary error location
         if (this._error.file) {
             const locText = `Location: ${this._error.file}:${this._error.line ?? 0}:${this._error.column ?? 0}`;
-            screen.writeString(2, currentLine, locText, {
+            put(2, currentLine, locText, {
                 fg: { type: 'named', name: 'yellow' },
             });
             currentLine += 2;
         }
 
         // 4. Draw stack trace header
-        screen.writeString(2, currentLine, 'Stack Trace:', {
+        put(2, currentLine, 'Stack Trace:', {
             fg: { type: 'named', name: 'brightBlack' },
             underline: true,
         });
@@ -182,12 +189,12 @@ export class ErrorOverlay implements RootWidget {
                 ? { fg: { type: 'named' as const, name: 'brightBlack' as const } }
                 : { fg: { type: 'named' as const, name: 'white' as const } };
 
-            screen.writeString(4, currentLine, line.slice(0, cols - 6), style);
+            put(4, currentLine, line, style);
             currentLine++;
         }
 
         if (this._error.rawStack.length > visibleTrace.length) {
-            screen.writeString(
+            put(
                 4,
                 currentLine,
                 `... and ${this._error.rawStack.length - visibleTrace.length} more frames`,
@@ -197,7 +204,7 @@ export class ErrorOverlay implements RootWidget {
 
         // 6. Draw bottom footer
         const footerText = '  🔄 Watching for changes... (Save a file to auto-reload)  ';
-        screen.writeString(0, rows - 1, footerText.padEnd(cols, ' '), {
+        put(0, rows - 1, footerText.padEnd(cols, ' '), {
             fg: { type: 'named', name: 'black' },
             bg: { type: 'named', name: 'brightBlack' },
             bold: true,

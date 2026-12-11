@@ -4,6 +4,8 @@ let stateValues: unknown[] = [];
 let stateSetters: Array<ReturnType<typeof vi.fn>> = [];
 let effectCb: (() => (() => void) | void) | null = null;
 let stateCallCount = 0;
+let refValues: Array<{ current: unknown }> = [];
+let refCallCount = 0;
 
 vi.mock('@termuijs/jsx', () => ({
     useState: (initial: unknown) => {
@@ -23,6 +25,11 @@ vi.mock('@termuijs/jsx', () => ({
     },
     useEffect: (cb: () => (() => void) | void) => {
         effectCb = cb;
+    },
+    useRef: (initial: unknown) => {
+        const id = refCallCount++;
+        if (!refValues[id]) refValues[id] = { current: initial };
+        return refValues[id];
     },
     useInterval: vi.fn(),
 }));
@@ -63,6 +70,8 @@ describe('useSSE', () => {
         stateValues = [];
         stateSetters = [];
         stateCallCount = 0;
+        refValues = [];
+        refCallCount = 0;
         effectCb = null;
         activeSources = [];
         vi.stubGlobal('EventSource', MockEventSource);
@@ -131,5 +140,39 @@ describe('useSSE', () => {
         expect(stateValues[1]).toBeInstanceOf(Error);
         expect((stateValues[1] as Error).message).toBe('SSE connection error');
         expect(stateValues[2]).toBe(false);
+    });
+
+    it('uses the latest parse function without resubscribing', () => {
+        useSSE('https://example.com/events', (raw) => `a:${raw}`);
+        effectCb!();
+        const source = activeSources[0];
+
+        // Re-render with a different parse; the effect (deps [url]) does not re-run.
+        stateCallCount = 0;
+        refCallCount = 0;
+        useSSE('https://example.com/events', (raw) => `b:${raw}`);
+
+        source.triggerMessage('x');
+        expect(stateValues[0]).toBe('b:x');
+        expect(activeSources).toHaveLength(1);
+    });
+
+    it('resets data, error and loading when the url changes', () => {
+        useSSE('https://example.com/a');
+        effectCb!();
+        activeSources[0].triggerMessage('old');
+        activeSources[0].onerror?.({});
+        stateValues[0] = 'old';
+        stateValues[2] = false;
+
+        stateCallCount = 0;
+        refCallCount = 0;
+        useSSE('https://example.com/b');
+        effectCb!();
+
+        expect(stateValues[0]).toBeNull();
+        expect(stateValues[1]).toBeNull();
+        expect(stateValues[2]).toBe(true);
+        expect(activeSources[1].url).toBe('https://example.com/b');
     });
 });

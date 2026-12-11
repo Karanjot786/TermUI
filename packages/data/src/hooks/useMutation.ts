@@ -1,6 +1,6 @@
 // Mutation
 
-import { useCallback, useState } from "@termuijs/jsx";
+import { useCallback, useRef, useState } from "@termuijs/jsx";
 
 export type HttpMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
@@ -29,7 +29,11 @@ export function useMutation<T = unknown>(url: string, method: HttpMethod = 'POST
     const [data, setData] = useState<T | null>(null)
     const [mutationCount, setMutationCount] = useState<number>(0)
 
+    const latestCallRef = useRef(0)
+
     const mutate = useCallback(async (payload: unknown): Promise<T> => {
+        const callId = ++latestCallRef.current
+        const isLatest = () => callId === latestCallRef.current
         setLoading(true)
         setError(null)
 
@@ -48,21 +52,24 @@ export function useMutation<T = unknown>(url: string, method: HttpMethod = 'POST
 
             // 204/empty bodies (e.g. a successful DELETE) have no JSON to parse.
             const result = (response.status === 204 ? null : await response.json().catch(() => null)) as T
-            setData(result)
-            setMutationCount((c)=> c+1)
+            if (isLatest()) {
+                setData(result)
+                setMutationCount((c)=> c+1)
+            }
             return result;
 
         } catch (err) {
             const errorObj = err instanceof Error ? err : new Error('Mutation failed');
-            setError(errorObj);
+            if (isLatest()) setError(errorObj);
             throw errorObj;
         } finally {
-            setLoading(false)
+            if (isLatest()) setLoading(false)
         }
 
     }, [url, method])
 
     const reset = useCallback(() => {
+    latestCallRef.current++
     setData(null)
     setError(null)
     setLoading(false)

@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────
 
 import type { Options } from 'execa';
-import { execa } from 'execa';
+import type { execa } from 'execa';
 
 export interface UseExecaResult {
   run(

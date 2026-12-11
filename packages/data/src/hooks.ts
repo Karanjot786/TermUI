@@ -204,6 +204,7 @@ export function useHttpHealth(
     useEffect(() => {
         const controller = new AbortController();
         let mounted = true;
+        setResults([]);
 
         const check = async () => {
             try {
@@ -265,6 +266,7 @@ export function useWebSocket(url: string): UseWebSocketReturn {
         let isMounted = true;
         const thisGeneration = ++generationRef.current;
         retryCountRef.current = 0;
+        setMessage(null);
 
         function connect() {
             if (socketRef.current) {
@@ -492,6 +494,9 @@ export function useFetch<T = unknown>(url: string, options?: UseFetchOptions): U
             }
         }
 
+        // Don't show the previous url's data/error while the new one loads.
+        setData(null);
+        setError(null);
         setLoading(true);
 
         const controller = acquireAbortController(cacheKey);
@@ -617,6 +622,8 @@ export function useInfiniteQuery<T, P = number>(
         // Invalidate any in-flight fetchNextPage from the old generation.
         generationRef.current += 1;
 
+        setPages([]);
+        setError(null);
         setLoading(true);
         loadingRef.current = true;
 
