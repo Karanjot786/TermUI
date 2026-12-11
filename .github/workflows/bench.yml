@@ -3,8 +3,22 @@ name: Bench
 on:
   pull_request:
     branches: [main]
+    # Skip docs-only changes: the bench only runs when code or build config changes.
+    paths:
+      - 'packages/**'
+      - 'bench/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'bun.lock'
+      - 'turbo.json'
+      - 'tsconfig*.json'
+      - 'vitest.config.ts'
+      - '.github/workflows/bench.yml'
 
-# Skip on docs-only PRs to avoid slowing them down.
+concurrency:
+  group: bench-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pull-requests: write

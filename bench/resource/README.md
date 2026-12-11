@@ -7,6 +7,7 @@ bytes written per frame, startup time and install size.
 bun run bench:resource            # full run (soak 60s)
 bun run bench:resource --quick    # soak 10s, for CI
 bun run bench:resource --only=idle,startup
+bun run bench:resource --check    # CI budget gate, see below
 bun run bench:resource --soak=120 --out=/tmp/x.json
 ```
 
@@ -36,3 +37,19 @@ containing the synchronized-output end marker `ESC[?2026l`.
 Notes: ms/step includes waiting for the next 30fps frame tick (~33ms floor), so it measures
 update-to-pixels latency, not pure CPU. `cpuMs` is the pure CPU figure. `noFrameSteps` counts steps
 where no frame was flushed within 250ms.
+
+## Budget gate (`--check`)
+
+`--check` implies `--quick` and runs only idle, jsx-typing, counter-tick and startup, then exits 1 if
+any budget is exceeded. CI runs it as the `resource-budget` job in `.github/workflows/ci.yml`.
+
+| Metric | Budget | Typical local value | Why this limit |
+|---|---|---|---|
+| idle `totalWakeupsPerSec` | <= 2 | ~0.2 | An idle app must not poll. A regression to a render timer shows as 30+ |
+| jsx-typing `bytesPerStepP50` | <= 200 | ~20 | Diffed updates; a full repaint is ~2000+ bytes |
+| counter-tick `bytesPerStepP50` | <= 200 | ~20 | Same, for a tiny counter among static rows |
+| startup `processStartToFirstFrameMs` | <= 150 | ~70 | Median of 5 runs; about 2x headroom for slow shared runners |
+
+Wakeups and bytes are deterministic counts, so their limits sit 10x above normal and only trip on real
+regressions. Startup is the only timing metric, hence the wide margin. Change the limits in the
+`budgets` array at the bottom of `run.ts`.
