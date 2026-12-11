@@ -1,6 +1,7 @@
 /** @jsxImportSource @termuijs/jsx */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render } from '@termuijs/testing'
+import { useState } from '@termuijs/jsx'
 import { useWebSocket } from './hooks.js'
 
 
@@ -178,5 +179,26 @@ describe('useWebSocket hook', () => {
         // Should have scheduled a reconnect
         vi.advanceTimersByTime(1000)
         expect(activeSockets.length).toBe(2)
+    })
+
+    it('clears the previous message when the url changes', async () => {
+        function Stateful() {
+            const [url, setUrl] = useState('wss://a.com')
+            ;(global as any).setUrl = setUrl
+            ;(global as any).hookResult = useWebSocket(url)
+            return null
+        }
+        render(<Stateful />)
+        activeSockets[0].onopen?.()
+        activeSockets[0].onmessage?.({ data: 'from-a' })
+        await Promise.resolve()
+        expect((global as any).hookResult.message).toBe('from-a')
+
+        ;(global as any).setUrl('wss://b.com')
+        await Promise.resolve()
+        await Promise.resolve()
+
+        expect(activeSockets[activeSockets.length - 1].url).toBe('wss://b.com')
+        expect((global as any).hookResult.message).toBeNull()
     })
 })
