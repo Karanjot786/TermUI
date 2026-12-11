@@ -1,0 +1,29 @@
+{
+  "name": "@termuijs/engine-linux-arm64-musl",
+  "version": "0.1.7",
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "main": "termui-engine.linux-arm64-musl.node",
+  "files": [
+    "termui-engine.linux-arm64-musl.node"
+  ],
+  "description": "Prebuilt native binary for @termuijs/engine",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Karanjot786/TermUI"
+  },
+  "libc": [
+    "musl"
+  ]
+}
