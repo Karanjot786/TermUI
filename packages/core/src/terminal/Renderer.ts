@@ -29,11 +29,13 @@ export class Renderer {
     private _terminal: Terminal;
     private _screen: Screen;
     private _fps: number;
-    private _frameTimer: ReturnType<typeof setInterval> | null = null;
+    /** Pending one-shot frame timer; null when idle (no timer runs while idle). */
+    private _frameTimer: ReturnType<typeof setTimeout> | null = null;
+    private _running = false;
+    private _lastFlushAt = 0;
     private _renderRequested = false;
     private _colorDepth: ColorDepth;
     private _diffRenderer: boolean;
-    private _onTick: (() => void) | null = null;
     private _callbacks = new Set<(stats: FrameStats) => void>();
     
     /** The stdout interceptor hook for buffering external logs */
@@ -51,37 +53,44 @@ export class Renderer {
     /** Change the rendering frame rate cap */
     setFPS(fps: number): void {
         this._fps = fps;
-        if (this._frameTimer) {
-            this.stop();
-            this.start(this._onTick ?? undefined);
-        }
     }
 
-    /** Start the render loop */
-    start(onTick?: () => void): void {
-        if (this._frameTimer) return;
-        this._onTick = onTick ?? null;
-        const interval = Math.floor(1000 / this._fps);
-        this._frameTimer = setInterval(() => {
-            if (this._renderRequested) {
-                this._renderRequested = false;
-                this._flush();
-            }
-            this._onTick?.();
-        }, interval);
+    /**
+     * Start rendering. Frames are scheduled on demand by requestFrame(), capped
+     * at the configured fps; no timer runs while nothing is requested.
+     */
+    start(): void {
+        this._running = true;
+        if (this._renderRequested) this._schedule();
     }
 
-    /** Stop the render loop */
+    /** Stop rendering and cancel any pending frame. */
     stop(): void {
+        this._running = false;
         if (this._frameTimer) {
-            clearInterval(this._frameTimer);
+            clearTimeout(this._frameTimer);
             this._frameTimer = null;
         }
+    }
+
+    /** Arm a single frame timer, respecting the fps cap. */
+    private _schedule(): void {
+        if (!this._running || this._frameTimer) return;
+        const interval = 1000 / this._fps;
+        const wait = Math.max(0, this._lastFlushAt + interval - performance.now());
+        this._frameTimer = setTimeout(() => {
+            this._frameTimer = null;
+            if (!this._renderRequested) return;
+            this._renderRequested = false;
+            this._lastFlushAt = performance.now();
+            this._flush();
+        }, wait);
     }
 
     /** Request a render on the next frame */
     requestFrame(): void {
         this._renderRequested = true;
+        this._schedule();
     }
 
     /** Force an immediate render (bypass frame rate) */
@@ -191,8 +200,9 @@ export class Renderer {
             // Reset flushEpoch so the next render attempt isn't skipped by the epoch guard
             // (a throwing flush must not permanently freeze rendering).
             this._screen.flushEpoch = -1;
-            // Re-request render so the next frame tick retries.
+            // Re-request render so the next frame retries (fps-capped).
             this._renderRequested = true;
+            this._schedule();
             // Reset style state to prevent color bleed on retry.
             this._lastStyleState = null;
         }

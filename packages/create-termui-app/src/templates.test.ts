@@ -141,9 +141,11 @@ it('ai-assistant template generates files and contains dependencies', () => {
     const parsed = JSON.parse(pkg.content)
     expect(parsed.dependencies['@termuijs/adapters']).toBe('latest')
     expect(parsed.dependencies['@termuijs/ui']).toBe('latest')
+    expect(parsed.dependencies['@anthropic-ai/sdk']).toBe('latest')
 
     const indexFile = files.find((f) => f.path === 'src/index.tsx')!
-    expect(indexFile.content).toContain('ClaudeAdapter')
+    expect(indexFile.content).toContain("useAI('anthropic'")
+    expect(indexFile.content).not.toContain('ClaudeAdapter')
     expect(indexFile.content).toContain('ChatThread')
     expect(indexFile.content).toContain('TokenUsage')
 })

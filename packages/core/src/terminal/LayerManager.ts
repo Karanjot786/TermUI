@@ -65,6 +65,12 @@ export class LayerManager {
     private _hitWidgetGrid!: (string | null)[][];
     private _hitZGrid!: number[][];
 
+    /**
+     * Called when a layer gains new content or is removed, so the owner can
+     * schedule a frame. Rendering is event-driven: nothing polls for dirty layers.
+     */
+    onDirty: (() => void) | null = null;
+
     constructor(cols: number, rows: number) {
         this._cols = cols;
         this._rows = rows;
@@ -100,7 +106,7 @@ export class LayerManager {
      * Remove an overlay layer and clean up its resources.
      */
     removeLayer(id: string): void {
-        this._layers.delete(id);
+        if (this._layers.delete(id)) this.onDirty?.();
     }
 
     /**
@@ -203,6 +209,7 @@ export class LayerManager {
             }
         }
         layer.dirtyRegion = { x: 0, y: 0, width: this._cols, height: this._rows };
+        this.onDirty?.();
     }
 
     /**
@@ -355,6 +362,8 @@ export class LayerManager {
     private _expandDirty(layer: Layer, col: number, row: number): void {
         if (!layer.dirtyRegion) {
             layer.dirtyRegion = { x: col, y: row, width: 1, height: 1 };
+            // First change since the last composite: ask for a frame once.
+            this.onDirty?.();
             return;
         }
 
