@@ -630,7 +630,12 @@ function isFlowChild(child: LayoutNode): boolean {
     return !(s.x instanceof Pos || s.y instanceof Pos || s.width instanceof Dim || s.height instanceof Dim || s.groupId != null);
 }
 
-function boxExtras(style: Style): { h: number; v: number } {
+const NO_EXTRAS = { h: 0, v: 0 } as const;
+const NO_MARGIN = { top: 0, right: 0, bottom: 0, left: 0 } as const;
+
+function boxExtras(style: Style): { readonly h: number; readonly v: number } {
+    // Fast path: most nodes have no padding and no border (avoids allocations).
+    if (!style.padding && (!style.border || style.border === 'none')) return NO_EXTRAS;
     const padding = normalizeEdges(style.padding);
     const border = borderSize(style.border ?? 'none');
     return {
@@ -651,6 +656,8 @@ function isFlexContainer(node: LayoutNode): boolean {
  * percentages and for wrapping measurement.
  */
 function measureWidth(node: LayoutNode, availWidth: number): number {
+    // Plain leaf: just its padding + border, no memo needed.
+    if (!node.measure && node.children.length === 0) return boxExtras(node.style).h;
     if (node._mwKey === availWidth && (node._mwEpoch === _layoutEpoch || !node._dirty)) {
         return node._mwVal ?? 0;
     }
@@ -665,7 +672,7 @@ function measureWidth(node: LayoutNode, availWidth: number): number {
         let count = 0;
         for (const child of node.children) {
             if (!isFlowChild(child)) continue;
-            const m = normalizeEdges(child.style.margin);
+            const m = child.style.margin ? normalizeEdges(child.style.margin) : NO_MARGIN;
             const mh = m.left + m.right;
             let w = resolveSize(child.style.width, inner) ?? measureWidth(child, Math.max(0, inner - mh));
             w = clampSize(w, child.style.minWidth, child.style.maxWidth) + mh;
@@ -687,6 +694,7 @@ function measureWidth(node: LayoutNode, availWidth: number): number {
  * percentage of an indefinite height), so the result depends on `width` alone.
  */
 function measureHeight(node: LayoutNode, width: number): number {
+    if (!node.measure && node.children.length === 0) return boxExtras(node.style).v;
     if (node._mhKey === width && (node._mhEpoch === _layoutEpoch || !node._dirty)) {
         return node._mhVal ?? 0;
     }
@@ -701,7 +709,7 @@ function measureHeight(node: LayoutNode, width: number): number {
         let count = 0;
         for (const child of node.children) {
             if (!isFlowChild(child)) continue;
-            const m = normalizeEdges(child.style.margin);
+            const m = child.style.margin ? normalizeEdges(child.style.margin) : NO_MARGIN;
             const mh = m.left + m.right;
             const mv = m.top + m.bottom;
             // Width the child would get: explicit, else stretched (column) or its
