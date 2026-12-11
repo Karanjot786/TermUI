@@ -82,6 +82,7 @@ export class StreamingText extends Widget {
         super.mount();
         if (prefersReducedMotion()) {
             this._cursorVisible = false;  // Don't show cursor in reduced-motion
+            this.markDirty();
             return;
         }
         this._blinkUnsub = timerPoolSubscribe(this._blinkInterval, () => {

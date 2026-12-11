@@ -32,7 +32,12 @@ export class Modal extends Widget {
     show(): void { this._visible = true; this.markDirty(); }
     hide(): void { this._visible = false; this.markDirty(); }
     toggle(): void { this._visible = !this._visible; this.markDirty(); }
-    setContent(content: Widget): void { this._content = content; this.markDirty(); }
+    setContent(content: Widget): void {
+        this._content = content;
+        // Content is painted by hand, not a child; the parent link lets its markDirty() reach the Modal.
+        content.parent = this;
+        this.markDirty();
+    }
 
     protected _renderSelf(screen: Screen): void {
         if (!this._visible) return;

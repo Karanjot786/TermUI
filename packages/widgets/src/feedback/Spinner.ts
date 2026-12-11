@@ -238,6 +238,7 @@ export class Spinner extends Widget {
 
         this._elapsed += deltaMs;
         this._frameIndex = Math.floor(this._elapsed / this._interval) % this._frames.length;
+        this.markDirty();
     }
 
     /** Lifecycle: start the frame-advance timer or pulse animation (only when motion is enabled). */
