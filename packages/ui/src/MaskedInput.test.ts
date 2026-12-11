@@ -982,4 +982,17 @@ describe('MaskedInput (original tests)', () => {
         // The behavior here depends on how end is interpreted
         expect(input.getValue().length).toBeGreaterThan(0);
     });
+
+describe('MaskedInput — mid-mask editing', () => {
+    it('cursor moves to the next slot after an edit, not the end', () => {
+        const input = new MaskedInput({}, { mask: '(___) ___-____' });
+        typeDigits(input, '5551234567');
+        press(input, 'home');
+        press(input, 'right'); // slot 1
+        press(input, '9');
+        expect(input.getValue()).toBe('(595) 123-4567');
+        press(input, '8'); // lands in slot 2, not at the end
+        expect(input.getValue()).toBe('(598) 123-4567');
+    });
+});
 });
