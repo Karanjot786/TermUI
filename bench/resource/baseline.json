@@ -1,0 +1,212 @@
+{
+  "timestamp": "2026-12-11T08:41:37.325Z",
+  "quick": true,
+  "soakSec": 10,
+  "runtime": "bun 1.3.14",
+  "platform": "darwin-arm64",
+  "results": {
+    "idle": {
+      "windowSec": 5,
+      "intervalWakeupsPerSec": 29.4,
+      "timeoutWakeupsPerSec": 0.2,
+      "immediateWakeupsPerSec": 29.4,
+      "totalWakeupsPerSec": 59,
+      "bytesWritten": 0,
+      "writes": 0,
+      "framesFlushed": 0,
+      "cpuMs": 33.9,
+      "cpuPct": 0.68,
+      "rssMB": 37,
+      "heapUsedMB": 3.5
+    },
+    "jsx-typing": {
+      "steps": 200,
+      "noFrameSteps": 0,
+      "msP50": 34.52,
+      "msP95": 35.53,
+      "bytesPerStepP50": 2195,
+      "bytesPerStepP95": 2195,
+      "bytesPerStepMean": 2195,
+      "cpuMs": 1138.38,
+      "rssMB": 80.7,
+      "heapUsedMB": 21.3
+    },
+    "counter-tick": {
+      "steps": 60,
+      "noFrameSteps": 0,
+      "msP50": 34.5,
+      "msP95": 35.58,
+      "bytesPerStepP50": 2195,
+      "bytesPerStepP95": 2195,
+      "bytesPerStepMean": 2195,
+      "cpuMs": 371.74,
+      "rssMB": 71.7,
+      "heapUsedMB": 9.1
+    },
+    "big-list": {
+      "steps": 500,
+      "noFrameSteps": 0,
+      "msP50": 34.59,
+      "msP95": 35.37,
+      "bytesPerStepP50": 304,
+      "bytesPerStepP95": 340,
+      "bytesPerStepMean": 300,
+      "cpuMs": 3495.31,
+      "finalSelected": 500,
+      "rssMB": 61.2,
+      "heapUsedMB": 7.2
+    },
+    "startup": {
+      "processStartToFirstFrameMs": 67.5,
+      "importAndMountMs": 53.3,
+      "rssMB": 46.2,
+      "heapUsedMB": 3.4,
+      "runs": 5,
+      "imports": {
+        "core": {
+          "importMs": 5.4,
+          "rssMB": 37.5,
+          "heapUsedMB": 0.2,
+          "runs": 5
+        },
+        "widgets": {
+          "importMs": 12.7,
+          "rssMB": 41.6,
+          "heapUsedMB": 0.2,
+          "runs": 5
+        },
+        "ui": {
+          "importMs": 20.5,
+          "rssMB": 45.4,
+          "heapUsedMB": 0.2,
+          "runs": 5
+        },
+        "jsx": {
+          "importMs": 13.7,
+          "rssMB": 42.3,
+          "heapUsedMB": 0.2,
+          "runs": 5
+        }
+      }
+    },
+    "soak": {
+      "durationSec": 10,
+      "updates": 99,
+      "rssSlopeMBPerMin": 2.2,
+      "samples": [
+        {
+          "tSec": 1,
+          "rssMB": 56,
+          "heapUsedMB": 4.6
+        },
+        {
+          "tSec": 2,
+          "rssMB": 44.3,
+          "heapUsedMB": 5.1
+        },
+        {
+          "tSec": 3,
+          "rssMB": 44.6,
+          "heapUsedMB": 5.1
+        },
+        {
+          "tSec": 4,
+          "rssMB": 53.6,
+          "heapUsedMB": 5.2
+        },
+        {
+          "tSec": 5,
+          "rssMB": 56.4,
+          "heapUsedMB": 5.3
+        },
+        {
+          "tSec": 6,
+          "rssMB": 56.6,
+          "heapUsedMB": 4.6
+        },
+        {
+          "tSec": 7,
+          "rssMB": 50.6,
+          "heapUsedMB": 4.6
+        },
+        {
+          "tSec": 8,
+          "rssMB": 50.3,
+          "heapUsedMB": 4.6
+        },
+        {
+          "tSec": 9,
+          "rssMB": 50.4,
+          "heapUsedMB": 4.6
+        },
+        {
+          "tSec": 10,
+          "rssMB": 43.6,
+          "heapUsedMB": 4.5
+        }
+      ]
+    },
+    "dist": {
+      "adapters": {
+        "bytes": 178977,
+        "bytesNoMaps": 64552
+      },
+      "cli": {
+        "bytes": 37017,
+        "bytesNoMaps": 12474
+      },
+      "core": {
+        "bytes": 1484482,
+        "bytesNoMaps": 576870
+      },
+      "create-termui-app": {
+        "bytes": 132540,
+        "bytesNoMaps": 50209
+      },
+      "data": {
+        "bytes": 470082,
+        "bytesNoMaps": 167428
+      },
+      "dev-server": {
+        "bytes": 290249,
+        "bytesNoMaps": 99693
+      },
+      "jsx": {
+        "bytes": 591058,
+        "bytesNoMaps": 201667
+      },
+      "motion": {
+        "bytes": 124774,
+        "bytesNoMaps": 46978
+      },
+      "quick": {
+        "bytes": 184241,
+        "bytesNoMaps": 64592
+      },
+      "router": {
+        "bytes": 152435,
+        "bytesNoMaps": 57107
+      },
+      "store": {
+        "bytes": 141999,
+        "bytesNoMaps": 48277
+      },
+      "testing": {
+        "bytes": 203689,
+        "bytesNoMaps": 73461
+      },
+      "tss": {
+        "bytes": 463137,
+        "bytesNoMaps": 169534
+      },
+      "ui": {
+        "bytes": 1960808,
+        "bytesNoMaps": 722640
+      },
+      "widgets": {
+        "bytes": 3347533,
+        "bytesNoMaps": 1227419
+      }
+    }
+  }
+}
