@@ -76,6 +76,9 @@ export class Table extends Widget {
     protected _resizable: boolean;
     protected _columnWidths: number[] = [];
     private _lastWidth = -1;
+    private _rowsVersion = 0;
+    private _heightsCache: { rows: TableRow[]; version: number; key: string; heights: number[] } | null = null;
+    private _flexCache: { total: number; widths: number[] } | null = null;
     private _isDragging = false;
     private _dragColIndex = -1;
     
@@ -149,6 +152,7 @@ export class Table extends Widget {
 
     setRows(rows: TableRow[]): void {
         this._rows = rows;
+        this._rowsVersion++;
         this._clampSelectedRow();
         this._clampScroll();
         this.markDirty();
@@ -161,6 +165,7 @@ export class Table extends Widget {
             this._sortState = { colIndex, direction };
         }
 
+        this._rowsVersion++;
         this._rows.sort((a, b) => {
             const cmp = String(a[columnKey] ?? '').localeCompare(String(b[columnKey] ?? ''));
             return direction === 'asc' ? cmp : -cmp;
@@ -302,6 +307,18 @@ export class Table extends Widget {
         this._selectedRow = Math.max(minRow, Math.min(this._selectedRow, maxRow));
     }
     
+    /** Row heights, cached until rows or the effective column widths change. */
+    private _getRowHeights(colWidths: number[]): number[] {
+        const key = colWidths.join(',');
+        const c = this._heightsCache;
+        if (c && c.rows === this._rows && c.version === this._rowsVersion && c.key === key && c.heights.length === this._rows.length) {
+            return c.heights;
+        }
+        const heights = this._computeRowHeights(colWidths);
+        this._heightsCache = { rows: this._rows, version: this._rowsVersion, key, heights };
+        return heights;
+    }
+
     protected _computeRowHeights(colWidths: number[]): number[] {
         return this._rows.map(row => {
             let maxLines = 1;
@@ -327,7 +344,7 @@ export class Table extends Widget {
 
         const sepWidth = stringWidth(this._separator);
         const colWidths = this._getColWidths(rect.width, sepWidth);
-        const sizes = this._computeRowHeights(colWidths);
+        const sizes = this._getRowHeights(colWidths);
 
         let selectedTop = 0;
         for (let i = 0; i < this._selectedRow; i++) {
@@ -399,7 +416,7 @@ export class Table extends Widget {
         const dataHeight = height - headerOffset;
         if (dataHeight <= 0) return;
 
-        const sizes = this._computeRowHeights(colWidths);
+        const sizes = this._getRowHeights(colWidths);
         // Use the virtualization engine with variable heights
         const range = computeVariableRange(this._scrollOffset, dataHeight, sizes, 0);
 
@@ -468,7 +485,11 @@ export class Table extends Widget {
 
     private _getColWidths(rectWidth: number, sepWidth: number): number[] {
         if (!this._resizable) {
-            return this._computeColumnWidths(Math.max(0, rectWidth - (this._columns.length - 1) * sepWidth));
+            const total = Math.max(0, rectWidth - (this._columns.length - 1) * sepWidth);
+            if (this._flexCache?.total !== total) {
+                this._flexCache = { total, widths: this._computeColumnWidths(total) };
+            }
+            return this._flexCache.widths;
         }
         
         if (this._columnWidths.length !== this._columns.length || this._lastWidth !== rectWidth) {
