@@ -3,7 +3,7 @@
     "version": "0.1.0",
     "private": true,
     "type": "module",
-    "description": "JSON explorer example app — browse any JSON file as a collapsible tree",
+    "description": "JSON explorer example app \u2014 browse any JSON file as a collapsible tree",
     "scripts": {
         "start": "bun src/index.tsx",
         "dev": "bun --watch src/index.tsx",
@@ -13,7 +13,8 @@
     "dependencies": {
         "@termuijs/core": "workspace:*",
         "@termuijs/widgets": "workspace:*",
-        "@termuijs/ui": "workspace:*"
+        "@termuijs/ui": "workspace:*",
+        "@termuijs/jsx": "workspace:*"
     },
     "devDependencies": {
         "typescript": "^5.9.3"
