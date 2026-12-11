@@ -38,6 +38,18 @@ describe('LayerManager layer lifecycle', () => {
         expect(lm.hasDirtyLayers()).toBe(true);
     });
 
+    it('showing or hiding a layer asks for a frame, once per change', () => {
+        const lm = new LayerManager(4, 2);
+        const layer = lm.createLayer('o', 1);
+        const dirty = vi.fn();
+        lm.onDirty = dirty;
+        layer.visible = false;
+        layer.visible = false; // unchanged
+        expect(dirty).toHaveBeenCalledTimes(1);
+        layer.visible = true;
+        expect(dirty).toHaveBeenCalledTimes(2);
+    });
+
     it('hasDirtyLayers ignores invisible layers', () => {
         const lm = new LayerManager(5, 2);
         const layer = lm.createLayer('o', 1);

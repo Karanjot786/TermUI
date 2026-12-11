@@ -45,6 +45,7 @@ export class List extends Widget {
     private _mouseDownValid = false;
     private _onSelect?: (item: ListItem, index: number) => void;
     private _state?: ListState;
+    private _unsubState?: () => void;
     private _onStateChange?: (state: ListState) => void;
     private _emptyMessage?: string;
     private _reorderable = false;
@@ -77,6 +78,8 @@ export class List extends Widget {
             if (props.state) {
                 this._selectedIndex = props.state.selectedIndex;
                 this._scrollOffset = props.state.scrollOffset;
+                // Changes made through the state's methods repaint this list.
+                this._unsubState = props.state.subscribe?.(() => this._pullState());
             }
         }
 
@@ -157,6 +160,23 @@ export class List extends Widget {
     }
 
     // ── External state sync ───────────────────────────
+
+    /** Take items, selection and scroll from the external state after it changed. */
+    private _pullState(): void {
+        const s = this._state;
+        if (!s) return;
+        this._items = s.items;
+        this._selectedIndex = Math.min(s.selectedIndex, Math.max(0, s.items.length - 1));
+        this._scrollOffset = s.scrollOffset;
+        this._clampScroll();
+        this.markDirty();
+    }
+
+    override destroy(): void {
+        this._unsubState?.();
+        this._unsubState = undefined;
+        super.destroy();
+    }
 
     private _pushState(): void {
         if (this._state) {

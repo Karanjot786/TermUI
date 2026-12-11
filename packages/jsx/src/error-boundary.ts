@@ -56,6 +56,8 @@ export function hasWidgetRenderError(widget: Widget): Error | null {
 export function clearWidgetRenderError(widget: Widget): void {
     if ((widget as any)._renderError) {
         (widget as any)._renderError = null;
+        // Repaint it: partial repaints only redraw widgets marked dirty.
+        widget.markDirty();
     }
     const children: Widget[] = (widget as any)._children ?? [];
     for (const child of children) {

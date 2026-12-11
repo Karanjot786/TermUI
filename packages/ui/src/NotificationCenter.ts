@@ -71,8 +71,14 @@ export class NotificationStore {
 
     reset(): void {
         this._clearAllDismissTimers();
+        const hadNotifications = this._notifications.length > 0;
         this._notifications = [];
-        this._subs.clear();
+        try {
+            // Let live NotificationCenters empty themselves before they are dropped.
+            if (hadNotifications) this._emit();
+        } finally {
+            this._subs.clear();
+        }
     }
 
     subscribe(fn: (notifications: Notification[]) => void): () => void {
