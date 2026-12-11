@@ -51,7 +51,13 @@ export class Router {
     private _navigationId = 0;
     private _activeNavigationId = 0;
     private _activeNavigationController: AbortController | null = null;
-    public autoUnmount = true;
+    /**
+     * Destroy every mounted component (unmountAll) on each navigation. Off by default:
+     * when the component showing the screen re-renders with the new one, the reconciler
+     * already destroys the old screen's components, and a global unmount would also
+     * destroy the app's own state. RouterView manages this itself.
+     */
+    public autoUnmount = false;
     readonly events = new EventEmitter<RouterEvents>();
 
     constructor(options: RouterOptions = {}) {
