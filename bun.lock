@@ -27,19 +27,6 @@
         "typescript": "^5.9.3",
       },
     },
-    "examples/02-simple-button": {
-      "name": "@termuijs/example-simple-button",
-      "version": "0.1.0",
-      "dependencies": {
-        "@termuijs/core": "workspace:*",
-        "@termuijs/jsx": "workspace:*",
-        "@termuijs/ui": "workspace:*",
-        "@termuijs/widgets": "workspace:*",
-      },
-      "devDependencies": {
-        "typescript": "^5.9.3",
-      },
-    },
     "examples/03-form-inputs": {
       "name": "@termuijs/example-form-inputs",
       "version": "0.1.0",
@@ -91,32 +78,6 @@
         "typescript": "^5.9.3",
       },
     },
-    "examples/calculator": {
-      "name": "@termuijs/example-calculator",
-      "version": "0.1.0",
-      "dependencies": {
-        "@termuijs/core": "workspace:*",
-        "@termuijs/jsx": "workspace:*",
-        "@termuijs/ui": "workspace:*",
-        "@termuijs/widgets": "workspace:*",
-      },
-      "devDependencies": {
-        "typescript": "^5.9.3",
-      },
-    },
-    "examples/chat-app": {
-      "name": "@termuijs/example-chat-app",
-      "version": "0.1.0",
-      "dependencies": {
-        "@termuijs/core": "workspace:*",
-        "@termuijs/jsx": "workspace:*",
-        "@termuijs/ui": "workspace:*",
-        "@termuijs/widgets": "workspace:*",
-      },
-      "devDependencies": {
-        "typescript": "^5.9.3",
-      },
-    },
     "examples/cli-wrapper-live": {
       "name": "@termuijs/example-cli-wrapper-live",
       "version": "0.1.0",
@@ -136,14 +97,6 @@
       "dependencies": {
         "@termuijs/core": "workspace:*",
         "@termuijs/data": "workspace:*",
-        "@termuijs/widgets": "workspace:*",
-      },
-    },
-    "examples/data-grid": {
-      "name": "data-grid-example",
-      "version": "0.0.1",
-      "dependencies": {
-        "@termuijs/jsx": "workspace:*",
         "@termuijs/widgets": "workspace:*",
       },
     },
@@ -836,10 +789,6 @@
 
     "@termuijs/example-auth-flow": ["@termuijs/example-auth-flow@workspace:examples/auth-flow"],
 
-    "@termuijs/example-calculator": ["@termuijs/example-calculator@workspace:examples/calculator"],
-
-    "@termuijs/example-chat-app": ["@termuijs/example-chat-app@workspace:examples/chat-app"],
-
     "@termuijs/example-cli-wrapper-live": ["@termuijs/example-cli-wrapper-live@workspace:examples/cli-wrapper-live"],
 
     "@termuijs/example-dashboard": ["@termuijs/example-dashboard@workspace:examples/dashboard"],
@@ -881,8 +830,6 @@
     "@termuijs/example-rss-reader": ["@termuijs/example-rss-reader@workspace:examples/rss-reader"],
 
     "@termuijs/example-showcase": ["@termuijs/example-showcase@workspace:examples/showcase"],
-
-    "@termuijs/example-simple-button": ["@termuijs/example-simple-button@workspace:examples/02-simple-button"],
 
     "@termuijs/example-snake-game": ["@termuijs/example-snake-game@workspace:examples/snake-game"],
 
@@ -987,8 +934,6 @@
     "create-termui-app": ["create-termui-app@workspace:packages/create-termui-app"],
 
     "cross-spawn": ["cross-spawn@7.0.6", "", { "dependencies": { "path-key": "^3.1.0", "shebang-command": "^2.0.0", "which": "^2.0.1" } }, "sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA=="],
-
-    "data-grid-example": ["data-grid-example@workspace:examples/data-grid"],
 
     "debounce-fn": ["debounce-fn@4.0.0", "", { "dependencies": { "mimic-fn": "^3.0.0" } }, "sha512-8pYCQiL9Xdcg0UPSD3d+0KMlOjp+KGU5EPwYddgzQ7DATsg4fuUDjQtsYLmWjnk2obnNHgV3vE2Y4jejSOJVBQ=="],
 
