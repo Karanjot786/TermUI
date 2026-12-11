@@ -286,7 +286,11 @@ export class LayerManager {
 
     /** Reset the hit grid. Call once at the start of each frame. */
     clearHitGrid(): void {
-        this._allocateHitGrids();
+        // Reuse the rows instead of reallocating both full-screen grids every rebuild.
+        for (let r = 0; r < this._hitWidgetGrid.length; r++) {
+            this._hitWidgetGrid[r].fill(null);
+            this._hitZGrid[r].fill(-Infinity);
+        }
     }
 
     /**

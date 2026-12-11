@@ -179,7 +179,8 @@ export class Renderer {
                 const ansiQueue = this._screen.drainAnsiQueue();
                 if (ansiQueue) this._terminal.writeSync(ansiQueue);
 
-                this._screen.saveLines();
+                // No saveLines() here: only the non-diff path below reads saved lines,
+                // and building a string per row every frame was ~20% of update CPU.
                 this._emitStats(start, bufferedLogs, output);
                 this._screen.swap();
                 this._failing = false;
