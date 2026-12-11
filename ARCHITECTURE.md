@@ -8,7 +8,7 @@ TermUI is a high-performance TypeScript framework designed for constructing rich
 It operates strictly as a CLI library rather than a web application. Because there is no DOM, browser environment, or React runtime, applications render efficiently through a terminal cell grid using ANSI escape codes.
 
 
-The repository is a Bun workspace monorepo containing 14 packages under `packages/`. Each package is published as `@termuijs/<name>`.
+The repository is a Bun workspace monorepo containing 15 packages under `packages/`. Each package is published as `@termuijs/<name>`.
 
 ---
 

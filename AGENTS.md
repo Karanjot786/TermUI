@@ -8,7 +8,7 @@ Read this file fully before writing code. Read the issue fully before writing co
 
 TermUI is a TypeScript framework for building terminal apps. It is a CLI library, not a web app. There is no DOM, no browser, no React. Output goes to a terminal through a cell grid and ANSI escape codes.
 
-It is a Bun workspace monorepo with 14 packages under `packages/`. Each package publishes as `@termuijs/<name>`.
+It is a Bun workspace monorepo with 15 packages under `packages/`. Each package publishes as `@termuijs/<name>`.
 
 ## Commands
 
@@ -18,7 +18,6 @@ Run all commands from the repo root. Use Bun. Never use npm, yarn, or npx.
 bun install                          # install dependencies
 bun run build                        # build all packages
 bun run typecheck                    # type check all packages
-bun run lint                         # lint all packages
 bun vitest run packages/<name>       # test one package (use this while iterating)
 bun vitest run                       # test everything
 ```
@@ -128,7 +127,7 @@ Do not write `caps.unicode = false`. It mutates shared state and leaks across te
 - Edit `bun.lock` by hand. If your change needs a dependency, add it to the package `package.json` and run `bun install`. Do not hand-edit lockfile entries, and do not commit unrelated lockfile churn (turbo version bumps, removed packages, blank-line shuffles). If `bun.lock` shows changes unrelated to your work, revert it: `git checkout origin/main -- bun.lock`.
 - Touch files outside the package scope the issue states.
 - Bundle refactors, formatting, or "while I was here" changes into a feature PR. One change per PR.
-- Import Bun-only types like `Timer` or `import ... from 'bun'`. Published packages run on Node 18+. Use `ReturnType<typeof setTimeout>` instead of `Timer`.
+- Import Bun-only types like `Timer` or `import ... from 'bun'`. Published packages run on Node 22+. Use `ReturnType<typeof setTimeout>` instead of `Timer`.
 - Commit with failing tests or TypeScript errors.
 - Leave placeholder tests.
 

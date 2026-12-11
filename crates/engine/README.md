@@ -1,6 +1,6 @@
-# termui-engine (prototype)
+# termui-engine (experimental)
 
-Native render core for TermUI, in Rust via napi. Not wired into the packages yet.
+Native render core for TermUI, in Rust via napi. Experimental. Opt in with `Renderer.setNativeEngine()`; see [docs/performance.md](../../docs/performance.md).
 
 - Cells are shared `Uint32Array`s owned by JS (zero-copy), 4 x u32 per cell:
   glyph, fg, bg, attrs (see `src/lib.rs`).

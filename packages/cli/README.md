@@ -47,7 +47,7 @@ Prints every component the registry knows about.
 A dry run is the quickest way to see what `add` will touch before it touches it:
 
 ```bash
-npx termuijs add data-grid --dry-run
+npx termuijs add spinner --dry-run
 ```
 
 If a component folder already exists, `add` stops and tells you. Re-run with `--yes` to overwrite it.

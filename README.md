@@ -61,7 +61,6 @@ A powerful TypeScript and JavaScript framework tailored for building rich termin
 - `dev` → Runs the development server
 - `build` → Builds the project for production
 - `test` → Runs test cases (if available)
-- `lint` → Runs code linter to check errors and style issues
 
 ## What is TermUI?
 
@@ -78,7 +77,7 @@ bun install
 bun run dev
 ```
 
-Requires [Bun](https://bun.sh) 1.3.0 or newer and [Node.js](https://nodejs.org/) 18.0.0 or newer.
+Requires [Bun](https://bun.sh) 1.3.0 or newer and [Node.js](https://nodejs.org/) 22 or newer.
 
 ## Manual Setup
 
@@ -440,6 +439,25 @@ bun run dev
 | Widget Gallery | All widgets in one place | Comprehensive widget showcase | [`examples/widget-gallery`](./examples/widget-gallery) |
 | CLI Wrapper | Live log streaming | Subprocesses, streaming output | [`examples/cli-wrapper-live`](./examples/cli-wrapper-live) |
 | AI Assistant | Interactive AI chat with streaming | ChatMessage, StreamingText, ToolCall, ToolApproval, useAI, dual-mode operation | [`examples/ai-assistant`](./examples/ai-assistant) |
+| Hello World | Smallest app | Basic text display | [`examples/01-hello-world`](./examples/01-hello-world) |
+| Form Inputs | Text input with live display | Inputs, state | [`examples/03-form-inputs`](./examples/03-form-inputs) |
+| AI Streaming | Mock AI chat | StreamingText, ChatMessage, ToolCall | [`examples/ai-streaming`](./examples/ai-streaming) |
+| DB Browser | SQLite browser | Tables, queries | [`examples/db-browser`](./examples/db-browser) |
+| File Manager | Browse files | Lists, previews | [`examples/file-manager`](./examples/file-manager) |
+| Flashcard App | Study flashcards | Widgets, state | [`examples/flashcard-app`](./examples/flashcard-app) |
+| Git Client | Git status and log | Subprocesses, lists | [`examples/git-client`](./examples/git-client) |
+| JSON Explorer | Browse JSON | Tree views | [`examples/json-explorer`](./examples/json-explorer) |
+| Kanban Board | Task board | Columns, keyboard input | [`examples/kanban-board`](./examples/kanban-board) |
+| Log Viewer | Realtime logs with filtering | Streaming, filters | [`examples/log-viewer`](./examples/log-viewer) |
+| Markdown Editor | Edit markdown | Text editing | [`examples/markdown-editor`](./examples/markdown-editor) |
+| Markdown Viewer | Scrollable markdown reader | Scrolling, rendering | [`examples/markdown-viewer`](./examples/markdown-viewer) |
+| Pomodoro Timer | Work timer | Timers, state | [`examples/pomodoro-timer`](./examples/pomodoro-timer) |
+| Process Monitor | Live process list | Charts, data hooks | [`examples/process-monitor`](./examples/process-monitor) |
+| Quiz App | Multiple-choice quiz | Widgets, state | [`examples/quiz-app`](./examples/quiz-app) |
+| REST Client | Postman-style client | Inputs, HTTP | [`examples/rest-client`](./examples/rest-client) |
+| RSS Reader | Read feeds | Lists, fetch | [`examples/rss-reader`](./examples/rss-reader) |
+| Snake Game | Classic game | Timers, key input | [`examples/snake-game`](./examples/snake-game) |
+| Weather | Weather display | Fetch, layout | [`examples/weather`](./examples/weather) |
 
 ## Project structure
 
@@ -457,19 +475,41 @@ packages/
   data/              System data providers and hooks
   dev-server/        Hot-reload dev server
   quick/             Fluent builder API
+  adapters/          AI, storage and text adapters
+  cli/               `termuijs add` component installer
   create-termui-app/ Project scaffolding CLI
 examples/
-  ai-streaming/          Mock AI chat with StreamingText, ChatMessage, ToolCall
-  auth-flow/            Authentication flow example
-  cli-wrapper-live/     Live subprocess log streaming
-  dashboard/            Real-time system monitor
-  forms-and-validation/ Multi-field form with validation
-  jsx-dashboard/        JSX-based dashboard
-  multi-screen-router/  Multi-screen router example
-  showcase/             Widget gallery
-  system-monitor/       Advanced monitor
-  todo-app/             Interactive todo list
-  widget-gallery/       All widgets in one place
+  01-hello-world/
+  03-form-inputs/
+  ai-assistant/
+  ai-streaming/
+  auth-flow/
+  cli-wrapper-live/
+  dashboard/
+  db-browser/
+  file-manager/
+  flashcard-app/
+  forms-and-validation/
+  git-client/
+  json-explorer/
+  jsx-dashboard/
+  kanban-board/
+  log-viewer/
+  markdown-editor/
+  markdown-viewer/
+  multi-screen-router/
+  pomodoro-timer/
+  process-monitor/
+  quiz-app/
+  rest-client/
+  rss-reader/
+  showcase/
+  snake-game/
+  system-monitor/
+  todo-app/
+  weather/
+  widget-gallery/
+  (plus a few single-file demos)
 ```
 
 ## Development
@@ -479,7 +519,7 @@ examples/
 
 ```bash
 bun install
-bun run build      # Build all 14 packages
+bun run build      # Build all 15 packages
 bun run test        # Run all 5018 tests
 bun run coverage    # Generate test coverage report
 bun run typecheck  # Type-check all packages
@@ -491,7 +531,7 @@ See [DEVELOPMENT.md](./DEVELOPMENT.md) for local setup, build commands, testing,
 ## Requirements
 
 - [Bun](https://bun.sh) 1.3.0 or newer for development
-- Node.js 18+ to run published `@termuijs/*` packages from npm
+- Node.js 22+ to run published `@termuijs/*` packages from npm
 - A terminal with TTY support (256-color or truecolor recommended)
 
 ## Roadmap
