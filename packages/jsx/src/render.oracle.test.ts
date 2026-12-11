@@ -1,0 +1,173 @@
+/**
+ * Terminal oracle: replays the renderer's real output bytes through a minimal
+ * terminal emulator and checks the emulated screen matches what the renderer
+ * believes is on screen (its front buffer). A mismatch means the diff renderer
+ * left stale cells behind — the bug that `screen.invalidate()` in render.ts papers over.
+ */
+import { describe, it, expect } from 'vitest';
+import { EventEmitter } from 'node:events';
+import { App, stringWidth } from '@termuijs/core';
+import { Box } from '@termuijs/widgets';
+import { createElement } from './createElement.js';
+import { reconcile } from './reconciler.js';
+
+const COLS = 30;
+const ROWS = 6;
+
+/** Minimal VT emulator: cursor moves, text, erase; ignores styles and modes. */
+class VirtualTerminal {
+    grid: string[][] = Array.from({ length: ROWS }, () => Array(COLS).fill(' '));
+    row = 0;
+    col = 0;
+
+    feed(data: string): void {
+        const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+        let i = 0;
+        while (i < data.length) {
+            const ch = data[i];
+            if (ch === '\x1b') {
+                i = this._escape(data, i);
+                continue;
+            }
+            if (ch === '\r') { this.col = 0; i++; continue; }
+            if (ch === '\n') { this.row = Math.min(ROWS - 1, this.row + 1); i++; continue; }
+            // take one grapheme
+            const g = seg.segment(data.slice(i, i + 16))[Symbol.iterator]().next().value!.segment;
+            const w = stringWidth(g);
+            if (this.row < ROWS && this.col < COLS) {
+                this.grid[this.row][this.col] = g;
+                if (w === 2 && this.col + 1 < COLS) this.grid[this.row][this.col + 1] = '';
+            }
+            this.col += Math.max(1, w);
+            i += g.length;
+        }
+    }
+
+    private _escape(s: string, i: number): number {
+        const next = s[i + 1];
+        if (next === '[') {
+            let j = i + 2;
+            while (j < s.length && /[0-9;?<=>]/.test(s[j])) j++;
+            const params = s.slice(i + 2, j);
+            const final = s[j];
+            const nums = params.replace(/^\?/, '').split(';').map((n) => parseInt(n, 10));
+            if (final === 'H' || final === 'f') {
+                this.row = (nums[0] || 1) - 1;
+                this.col = (nums[1] || 1) - 1;
+            } else if (final === 'J' && nums[0] === 2) {
+                for (const r of this.grid) r.fill(' ');
+            } else if (final === 'K') {
+                for (let c = this.col; c < COLS; c++) this.grid[this.row][c] = ' ';
+            } else if (final === 'C') this.col += nums[0] || 1;
+            else if (final === 'D') this.col = Math.max(0, this.col - (nums[0] || 1));
+            else if (final === 'A') this.row = Math.max(0, this.row - (nums[0] || 1));
+            else if (final === 'B') this.row = Math.min(ROWS - 1, this.row + (nums[0] || 1));
+            else if (final === 'G') this.col = (nums[0] || 1) - 1;
+            return j + 1;
+        }
+        if (next === ']') {
+            let j = i + 2;
+            while (j < s.length && s[j] !== '\x07' && !(s[j] === '\x1b' && s[j + 1] === '\\')) j++;
+            return s[j] === '\x07' ? j + 1 : j + 2;
+        }
+        return i + 2;
+    }
+
+    text(): string[] {
+        return this.grid.map((r) => r.join('').replace(/\s+$/, ''));
+    }
+}
+
+function frontText(app: App): string[] {
+    const front = (app.screen as any).front as { char: string; width?: number }[][];
+    return front.map((row) => row.map((c) => (c.width === 0 ? '' : c.char || ' ')).join('').replace(/\s+$/, ''));
+}
+
+async function settle(): Promise<void> {
+    await new Promise((r) => setTimeout(r, 60));
+}
+
+async function run(frames: ReturnType<typeof createElement>[]): Promise<{ vt: string[]; front: string[] }[]> {
+    const vt = new VirtualTerminal();
+    const stdin: any = Object.assign(new EventEmitter(), {
+        isTTY: true, isRaw: false, setRawMode() {}, resume() {}, pause() {},
+    });
+    const stdout: any = {
+        columns: COLS, rows: ROWS, isTTY: true,
+        write: (d: string | Uint8Array) => { vt.feed(typeof d === 'string' ? d : Buffer.from(d).toString('utf8')); return true; },
+        on() {}, off() {}, once() {},
+    };
+    const rootBox = new Box({ flexDirection: 'column', width: '100%', height: '100%' });
+    rootBox.addChild(reconcile(frames[0]));
+    const app = new App(rootBox, { screenMode: 'alternate', skipFallback: true, forceFallback: false, stdout, stdin } as any);
+    // Terminal.writeSync goes through stdout.write in this harness
+    (app.terminal as any).writeSync = (d: string) => stdout.write(d);
+    const mounted = app.mount();
+    await settle();
+
+    const results = [{ vt: vt.text(), front: frontText(app) }];
+    for (const el of frames.slice(1)) {
+        // Mirror render.ts: replace the root's child and request a frame — but NO screen.invalidate().
+        rootBox.clearChildren();
+        rootBox.addChild(reconcile(el));
+        rootBox.markDirty();
+        app.requestRender();
+        await settle();
+        results.push({ vt: vt.text(), front: frontText(app) });
+    }
+    app.exit(0);
+    await mounted.catch(() => {});
+    return results;
+}
+
+const text = (s: string) => createElement('text', null, s);
+const box = (props: Record<string, unknown>, ...children: any[]) =>
+    createElement('box', { flexGrow: 1, flexDirection: 'column', ...props }, ...children);
+
+describe('terminal oracle: diff renderer leaves no stale cells', () => {
+    it('long text replaced by short text', async () => {
+        const frames = await run([
+            box({ flexDirection: 'column' }, text('AAAAAAAAAAAAAAAAAAAA'), text('BBBBBBBBBBBBBBB')),
+            box({ flexDirection: 'column' }, text('x')),
+        ]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
+        expect(frames[1].vt[0]).toBe('x');
+        expect(frames[1].vt[1]).toBe('');
+    });
+
+    it('wide characters replaced by ASCII', async () => {
+        const frames = await run([
+            box({}, text('日本語テキスト')),
+            box({}, text('ab')),
+            box({}, text('漢字')),
+        ]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
+        expect(frames[1].vt[0]).toBe('ab');
+    });
+
+    it('switching tabs back and forth leaves no stale content', async () => {
+        const tab = (active: string, body: any) => box({},
+            box({ flexDirection: 'row', height: 1, flexGrow: 0 }, text(active === 'a' ? '[A] B  C' : active === 'b' ? ' A [B] C' : ' A  B [C]')),
+            body,
+        );
+        const frames = await run([
+            tab('a', box({ border: 'single', padding: 1 }, text('Alpha content line'), text('second'))),
+            tab('b', box({}, text('日本語 beta'))),
+            tab('c', box({ border: 'double', width: 12 }, text('c'))),
+            tab('a', box({ border: 'single', padding: 1 }, text('Alpha content line'), text('second'))),
+            tab('b', box({}, text('short'))),
+        ]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
+        expect(frames[4].vt[1]).toBe('short');
+        expect(frames[4].vt.slice(2).every((r) => r === '')).toBe(true);
+    });
+
+    it('bordered box swapped for plain text', async () => {
+        const frames = await run([
+            box({ border: 'single', width: 20, height: 4 }, text('inside')),
+            box({}, text('plain')),
+        ]);
+        for (const f of frames) expect(f.vt).toEqual(f.front);
+        expect(frames[1].vt.slice(1).every((r) => r === '')).toBe(true);
+    });
+});

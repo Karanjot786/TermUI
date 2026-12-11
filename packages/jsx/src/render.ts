@@ -107,11 +107,10 @@ export async function render(
 
         rootWidget = newRoot;
 
-        // Invalidate front buffer so _flush() outputs ALL cells on next tick.
-        // Without this, the differential renderer skips cells that match the
-        // front buffer from the previous frame, leaving old tab content visible
-        // (overlay) when switching between tabs with different layouts.
-        appInstance.screen.invalidate();
+        // No screen.invalidate(): the App clears the back buffer and re-renders the
+        // whole tree into it, so the diff renderer writes only cells that changed.
+        // render.oracle.test.ts replays the real output through a terminal emulator
+        // to prove no stale cells survive (including tab switches).
 
         // Request a render cycle
         appInstance.requestRender();
