@@ -8,11 +8,19 @@ export default defineConfig({
         jsx: 'automatic',
         jsxImportSource: '@termuijs/jsx',
     },
-    resolve: {
-        // registry/ is not a workspace member; resolve @termuijs/* to the package
-        // folders (same package.json entry points workspace links use).
-        alias: [{ find: /^@termuijs\/([a-z-]+)$/, replacement: `${pkgs}$1` }],
-    },
+    plugins: [
+        {
+            // registry/ is not a workspace member, so its files can't resolve
+            // @termuijs/*. Resolve those imports as if made from inside a workspace
+            // package. Scoped to registry/ so package tests resolve exactly as before.
+            name: 'registry-workspace-resolve',
+            enforce: 'pre',
+            async resolveId(id, importer) {
+                if (!importer || !id.startsWith('@termuijs/') || !importer.includes('/registry/')) return null;
+                return this.resolve(id, `${pkgs}ui/src/index.ts`, { skipSelf: true });
+            },
+        },
+    ],
     test: {
         globals: true,
         environment: 'node',
