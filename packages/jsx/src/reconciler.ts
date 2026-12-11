@@ -43,6 +43,13 @@ let _parentFiber: Fiber | undefined = undefined;
 
 // ── Intrinsic element mapping ──
 
+/** Plain text of a child of <Text>: nested elements/fragments contribute their own text. */
+function textContent(c: VNode): string {
+    if (c == null || typeof c === 'boolean') return '';
+    if (typeof c === 'object') return (c.children ?? []).map(textContent).join('');
+    return String(c);
+}
+
 /**  Map a string tag name to a Widget constructor call */
 function createIntrinsicWidget(tag: string, props: Record<string, any>, children: VNode[]): Widget {
     const style = extractStyle(props);
@@ -58,9 +65,7 @@ function createIntrinsicWidget(tag: string, props: Record<string, any>, children
 
         case 'text': {
             // Children of Text are concatenated as content
-            const content = children
-                .map(c => (c == null || typeof c === 'boolean') ? '' : String(c))
-                .join('');
+            const content = children.map(textContent).join('');
             return new Text(content, {
                 height: props.height ?? 1,
                 ...style,

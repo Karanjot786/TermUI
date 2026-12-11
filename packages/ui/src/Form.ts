@@ -31,7 +31,7 @@ export class Form extends Widget {
     private readonly _keyHandler = (event: KeyEvent): void => this.handleKey(event);
 
     constructor(fields: FormField[], options: FormOptions = {}) {
-        super(mergeStyles(defaultStyle(), { height: fields.length * 2 + 1, flexGrow: 1 }));
+        super(mergeStyles(defaultStyle(), { height: fields.length * 2 + 1, flexGrow: 1, focusRingStyle: 'none' }));
         this._fields = fields;
         this._labelColor = options.labelColor ?? { type: 'named', name: 'cyan' };
         this._errorColor = options.errorColor ?? { type: 'named', name: 'red' };
