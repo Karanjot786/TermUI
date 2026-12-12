@@ -531,7 +531,7 @@ See [DEVELOPMENT.md](./DEVELOPMENT.md) for local setup, build commands, testing,
 ## Requirements
 
 - [Bun](https://bun.sh) 1.3.0 or newer for development
-- Node.js 22+ to run published `@termuijs/*` packages from npm
+- Node.js 22.3+ to run published `@termuijs/*` packages from npm
 - A terminal with TTY support (256-color or truecolor recommended)
 
 ## Roadmap

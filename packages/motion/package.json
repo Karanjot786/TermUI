@@ -48,6 +48,6 @@
   "license": "MIT",
   "engines": {
     "bun": ">=1.3.0",
-    "node": ">=22"
+    "node": ">=22.3"
   }
 }

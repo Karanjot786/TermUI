@@ -4,6 +4,17 @@ All notable changes to TermUI are documented here. The format is based on [Keep 
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- jsx: keys reach components when the root element passed to `render()` is a host element. `render(<box><Counter /></box>)` used to ignore every key, because input handlers were only collected from a root component. New `collectRootInputHandlers()` walks a host root down to its top-most components. `@termuijs/testing` `fireKey()` uses the same routing.
+- create-termui-app: the generated `src/index.test.tsx` typechecks (it used the widgets `Text` class as a JSX element).
+- `engines` is `>=22.3` in every package. Core needs `process.getBuiltinModule`, which Node added in 22.3, so 22.0 to 22.2 installed and then failed at runtime.
+- docs/migration-0.2.md: the `@termuijs/tss` sample passes tokens to `parse()`.
+
+---
+
 ## [0.3.0] - 2026-12-11
 
 Partial repaints, the native engine on by default, a layout fix for apps that rendered blank, and a cleanup of unused components. See the [migration guide](./docs/migration-0.3.md) for every removal and its replacement.

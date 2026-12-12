@@ -2,12 +2,12 @@
 
 0.2.0 removes unused modules, raises the Node floor, and changes one router default. This page lists every breaking change with before and after.
 
-## Node 22 or newer
+## Node 22.3 or newer
 
-Node 18 and 20 are end of life. Core loads `fs`, `path` and `os` on demand with `process.getBuiltinModule`, which needs Node 22.3 or newer. Every package now declares `"node": ">=22"` in `engines`.
+Node 18 and 20 are end of life. Core loads `fs`, `path` and `os` on demand with `process.getBuiltinModule`, which needs Node 22.3 or newer. Every package declares `"node": ">=22.3"` in `engines` (0.3.1 tightened this from `>=22`, which let Node 22.0 to 22.2 install and then fail).
 
 Before: Node 18 and 20 worked.
-After: use Node 22 or newer, or Bun 1.3 or newer.
+After: use Node 22.3 or newer, or Bun 1.3 or newer.
 
 ## `@termuijs/core`: removed exports
 
@@ -67,12 +67,13 @@ The importer module was unused and undocumented. `resolveImports(source, basePat
 
 ```ts
 // before
-import { parse, resolveImports } from '@termuijs/tss'
-const sheet = parse(resolveImports(source, basePath))
+import { parse, tokenize, resolveImports } from '@termuijs/tss'
+const sheet = parse(tokenize(resolveImports(source, basePath)))
 
 // after
-import { parse } from '@termuijs/tss'
-const sheet = parse([readFileSync(basePartPath, 'utf8'), source].join('\n'))
+import { readFileSync } from 'node:fs'
+import { parse, tokenize } from '@termuijs/tss'
+const sheet = parse(tokenize([readFileSync('styles/base.tss', 'utf8'), source].join('\n')))
 ```
 
 ## `@termuijs/router`: `autoUnmount` defaults to false
