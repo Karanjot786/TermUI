@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-testing@2x.png" alt="@termuijs/testing: Test renderer for TermUI. Draw a component into an in-memory screen with the real layout engine and assert on what the user sees." width="100%"></a>
+</p>
+
 # @termuijs/testing
 
 Test renderer for TermUI components. Renders your JSX tree into an in-memory screen buffer, then gives you methods to query the output, simulate key presses, and check what's on screen. No real terminal needed.

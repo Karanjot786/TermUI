@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner@2x.png" alt="TermUI: TypeScript framework for terminal UIs. JSX and hooks, without React." width="100%"></a>
+</p>
+
 # TermUI
 
 TermUI is an open-source TypeScript framework for building terminal user interfaces (TUIs) and CLI apps with JSX and hooks, without React. It has 120 widgets and 55 UI components, a component registry (`npx termuijs add <name>`), flexbox layout and a test renderer. It repaints only the cells that change, and an optional Rust engine makes terminal flush 2.8 to 4.8 times faster. It runs on Node.js 22.3+ and Bun 1.3+. Numbers and methods: [termui.io/benchmarks](https://www.termui.io/benchmarks).

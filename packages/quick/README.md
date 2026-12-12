@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-quick@2x.png" alt="@termuijs/quick: Fluent builder API for TermUI: gauges, tables, and dashboards in ~20 lines" width="100%"></a>
+</p>
+
 # @termuijs/quick
 
 Build terminal apps in around 20 lines. A fluent builder API on top of the TermUI stack. Layout, data binding, theming, and the render loop are handled for you.

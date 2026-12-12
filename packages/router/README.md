@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-router@2x.png" alt="@termuijs/router: File-based screen routing for TermUI with typed params and navigation guards" width="100%"></a>
+</p>
+
 # @termuijs/router
 
 Routing utilities for terminal applications.

@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-data@2x.png" alt="@termuijs/data: System data providers for TermUI: CPU, memory, disk, processes, network" width="100%"></a>
+</p>
+
 # @termuijs/data
 
 Real-time system metrics for TermUI. CPU, memory, disk, network, processes, and HTTP health; available as raw function calls or as reactive hooks for JSX components.

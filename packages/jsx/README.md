@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-jsx@2x.png" alt="@termuijs/jsx: JSX runtime and hooks for TermUI terminal UIs in TypeScript, without React: useState, useEffect, useContext, useAsync, memo()." width="100%"></a>
+</p>
+
 # @termuijs/jsx
 
 Write terminal apps with JSX and React-style hooks. This package is the TSX runtime for TermUI. It handles component lifecycle, reconciliation, hooks, focus management, and error handling.

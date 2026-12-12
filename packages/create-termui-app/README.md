@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-create-termui-app@2x.png" alt="create-termui-app: Scaffold a TermUI app, a TypeScript framework for terminal UIs and CLI apps with JSX and hooks, without React." width="100%"></a>
+</p>
+
 # create-termui-app
 
 Scaffold a new TermUI project. Pick a template, pick a theme, run `npm run dev`.

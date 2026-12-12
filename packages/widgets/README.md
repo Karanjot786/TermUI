@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-widgets@2x.png" alt="@termuijs/widgets: 120 terminal widgets for TermUI, including Box, Text, Table, ProgressBar, Spinner, Gauge and VirtualList." width="100%"></a>
+</p>
+
 # @termuijs/widgets
 
 The building blocks for terminal UIs. Display, layout, data, charts, and feedback widgets. Every widget extends the base `Widget` class, manages its own render rectangle, and only repaints when something changes.

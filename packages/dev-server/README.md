@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-dev-server@2x.png" alt="@termuijs/dev-server: File-watching dev server for TermUI that restarts your app on save" width="100%"></a>
+</p>
+
 # @termuijs/dev-server
 
 File-watching dev server for TermUI apps. Save a file, restart the app. Turnaround is under 200ms in most cases.

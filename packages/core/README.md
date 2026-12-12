@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-core@2x.png" alt="@termuijs/core: Core of TermUI, a TypeScript framework for terminal UIs: screen buffer, flexbox layout, input parser and a renderer that repaints only changed cells." width="100%"></a>
+</p>
+
 # @termuijs/core
 
 The rendering engine at the bottom of the TermUI stack. Screen buffers, flexbox layout, input parsing, events, styling, string utilities, and capability flags. Everything else in the framework builds on this.

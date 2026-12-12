@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-ui@2x.png" alt="@termuijs/ui: High-level UI components for TermUI terminal apps: Modal, Select, Tabs, Toast, Form, Tree and CommandPalette." width="100%"></a>
+</p>
+
 # @termuijs/ui
 
 High-level interactive components built on `@termuijs/widgets`. Modals, selects, tabs, toasts, prompts, notification center, and specialized inputs.

@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-tss@2x.png" alt="@termuijs/tss: TSS, the stylesheet language for TermUI: themes, variables and light or dark auto-detection for terminal UIs." width="100%"></a>
+</p>
+
 # @termuijs/tss
 
 Terminal Style Sheets. A CSS-like styling system for terminal apps with variables, selectors, theme tokens, and an automatic theme provider.

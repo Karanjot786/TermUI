@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-engine@2x.png" alt="@termuijs/engine: Optional Rust render engine for TermUI. Terminal flush is 2.8 to 4.8 times faster, with prebuilt binaries." width="100%"></a>
+</p>
+
 # @termuijs/engine
 
 Optional native (Rust) render engine for TermUI. Prebuilt binaries ship as

@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-store@2x.png" alt="@termuijs/store: Global state management for TermUI with selectors and subscribe" width="100%"></a>
+</p>
+
 # @termuijs/store
 
 Global state management for TermUI apps. Create a store with a creator function, use it inside components with an optional selector, and read or write state from anywhere.

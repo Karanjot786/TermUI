@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-motion@2x.png" alt="@termuijs/motion: Spring physics and easing animations for TermUI" width="100%"></a>
+</p>
+
 # @termuijs/motion
 
 Animation utilities for terminal interfaces.

@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.termui.io"><img src="https://www.termui.io/brand/banner-cli@2x.png" alt="termuijs: TermUI CLI. Add components from the TermUI registry to your project with `npx termuijs add <name>`." width="100%"></a>
+</p>
+
 # termuijs
 
 Copy TermUI components into your project. No install, no wrapper package — you get the actual source files in your repo, and you own them from there.
