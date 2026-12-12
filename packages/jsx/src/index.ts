@@ -85,7 +85,7 @@ export type { RenderOptions } from './render.js';
 export { getCurrentApp } from './runtime.js';
 
 // ── Reconciler (internal, but useful for testing) ──
-export { reconcile, reRenderComponent, rerenderDirtyFibers, unmountAll } from './reconciler.js';
+export { reconcile, reRenderComponent, rerenderDirtyFibers, collectRootInputHandlers, unmountAll } from './reconciler.js';
 
 // ── Internal — used by @termuijs/testing ──
 export { setRequestRender, getRequestRender, setInsertBefore, collectInputHandlers, destroyFiber, resetHooksGlobals, registerCleanup, flushPendingUpdates } from './hooks.js';

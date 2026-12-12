@@ -16,7 +16,7 @@ import {
     unmountAll,
     setRequestRender,
     getRequestRender,
-    collectInputHandlers,
+    collectRootInputHandlers,
     destroyFiber,
     resetHooksGlobals,
     type VNode,
@@ -474,19 +474,14 @@ export function render(
 
         
 
-            const instances: Map<Widget, any> = (globalThis as any)
-                .__termuijs_instances;
-            const rootInstance = instances?.get(rootWidget);
-            if (rootInstance?.fiber) {
-                for (const handler of collectInputHandlers(
-                    rootInstance.fiber,
-                )) {
-                    handler(event);
-                }
-                // Flush the state updates the handlers scheduled, synchronously, through
-                // the same (targeted) re-render path a real app uses.
-                flushPendingUpdates();
+            // Same routing as @termuijs/jsx render(): a host root (a <box>) has no
+            // fiber, so handlers come from the top-most components below it.
+            for (const handler of collectRootInputHandlers(rootWidget)) {
+                handler(event);
             }
+            // Flush the state updates the handlers scheduled, synchronously, through
+            // the same (targeted) re-render path a real app uses.
+            flushPendingUpdates();
         },
 
         pressKey(key: string, modifiers?: { ctrl?: boolean; shift?: boolean; alt?: boolean }): void {

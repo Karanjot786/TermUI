@@ -11,14 +11,14 @@ import {
     StatusMessage, Banner, Card, KeyValue, Center, ScrollView, Sidebar,
     Spinner,
 } from '@termuijs/widgets';
-import type { Style, Color } from '@termuijs/core';
+import type { Style, Color, KeyEvent } from '@termuijs/core';
 import { parseColor, invalidateLayout } from '@termuijs/core';
 import type { VNode, VElement, FC } from './vnode.js';
 import { isVElement, isVFragment, Fragment, flattenChildren } from './vnode.js';
 import { applyDelegatedEvents } from './event-system.js';
 import {
     createFiber, setCurrentFiber, clearCurrentFiber,
-    runEffects, runLayoutEffects, destroyFiber, type Fiber,
+    runEffects, runLayoutEffects, destroyFiber, collectInputHandlers, type Fiber,
 } from './hooks.js';
 import { ErrorBoundary } from './error-boundary.js';
 import { Suspense } from './Suspense.js';
@@ -736,6 +736,25 @@ export function rerenderDirtyFibers(dirty: ReadonlySet<Fiber>, rootWidget: Widge
         if (next !== widget && !parent.replaceChild(widget, next)) return false;
     }
     return true;
+}
+
+/**
+ * Collect every useInput handler under the root widget. A root component's fiber
+ * covers its whole subtree. A host root, such as a <box> passed to render(), has
+ * no fiber, so walk its widgets down to the top-most components.
+ */
+export function collectRootInputHandlers(rootWidget: Widget): Array<(event: KeyEvent) => void> {
+    const handlers: Array<(event: KeyEvent) => void> = [];
+    const visit = (widget: Widget): void => {
+        const fiber = instanceMap.get(widget)?.fiber;
+        if (fiber) {
+            for (const handler of collectInputHandlers(fiber)) handlers.push(handler);
+            return;
+        }
+        for (const child of widget.children) visit(child);
+    };
+    visit(rootWidget);
+    return handlers;
 }
 
 /**

@@ -2,8 +2,8 @@ import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { Box, Text } from '@termuijs/widgets';
 import { Screen } from '@termuijs/core';
 import type { VNode } from './vnode.js';
-import { reconcile, reRenderComponent, unmountAll, _pruneInstancesForWidget } from './reconciler.js';
-import { destroyFiber } from './hooks.js';
+import { reconcile, reRenderComponent, unmountAll, _pruneInstancesForWidget, collectRootInputHandlers } from './reconciler.js';
+import { destroyFiber, useInput } from './hooks.js';
 import { instanceMap } from './globals.js';
 
 // ── Helper: make a functional component VNode ──
@@ -236,5 +236,33 @@ describe('ref prop', () => {
         expect(ref.current).toBe(widget);
         expect(widget.style.width).toBe(15);
         expect('ref' in widget.style).toBe(false);
+    });
+});
+
+describe('collectRootInputHandlers', () => {
+    afterEach(() => {
+        unmountAll();
+    });
+
+    function Listener({ id, log }: { id: string; log: string[] }): VNode {
+        useInput(() => { log.push(id); });
+        return h('text', {}, [id]);
+    }
+
+    it('collects handlers from a component root', () => {
+        const log: string[] = [];
+        const root = reconcile(h(Listener, { id: 'a', log }));
+        for (const handler of collectRootInputHandlers(root)) handler({ key: 'x' } as any);
+        expect(log).toEqual(['a']);
+    });
+
+    it('collects handlers from components under a host root', () => {
+        const log: string[] = [];
+        const root = reconcile(h('box', {}, [
+            h(Listener, { id: 'a', log }),
+            h('box', {}, [h(Listener, { id: 'b', log })]),
+        ]));
+        for (const handler of collectRootInputHandlers(root)) handler({ key: 'x' } as any);
+        expect(log).toEqual(['a', 'b']);
     });
 });

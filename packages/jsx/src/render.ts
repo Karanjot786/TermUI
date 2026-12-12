@@ -9,8 +9,8 @@
 import { App, type KeyEvent } from '@termuijs/core';
 import { Box, Widget } from '@termuijs/widgets';
 import type { VNode, FC } from './vnode.js';
-import { reconcile, unmountAll, reRenderComponent, rerenderDirtyFibers } from './reconciler.js';
-import { setRequestRender, setInsertBefore, collectInputHandlers } from './hooks.js';
+import { reconcile, unmountAll, reRenderComponent, rerenderDirtyFibers, collectRootInputHandlers } from './reconciler.js';
+import { setRequestRender, setInsertBefore } from './hooks.js';
 import { createElement } from './createElement.js';
 import { setCurrentApp } from './runtime.js';
 import { instanceMap, activeApps } from './globals.js';
@@ -143,13 +143,11 @@ export async function render(
 
         // Dispatch key events via fiber tree traversal.
         // instanceMap dispatch is unreliable for pass-through components (ancestors
-        // overwrite descendants' instanceMap entries). Traversing the root fiber's
-        // childFibers tree finds every onInput handler regardless of nesting.
-        const rootInstance = instanceMap.get(rootWidget);
-        if (rootInstance?.fiber) {
-            for (const handler of collectInputHandlers(rootInstance.fiber)) {
-                handler(event);
-            }
+        // overwrite descendants' instanceMap entries). Traversing the top-most
+        // fibers' childFibers trees finds every onInput handler regardless of
+        // nesting, also when the root element is a host element with no fiber.
+        for (const handler of collectRootInputHandlers(rootWidget)) {
+            handler(event);
         }
     });
 
