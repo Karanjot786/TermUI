@@ -25,9 +25,17 @@ From `bun run bench:resource --quick` and the core benchmarks, before and after 
 | Idle wakeups | 59/s | 0.2/s |
 | Idle CPU over 5 s | 33.9 ms | 6.9 ms |
 | Bytes per update (typing / counter) | 2103 / 2103 | 33 / 31 |
-| Startup to first frame | 67.5 ms | about 34 ms |
+| Startup to first frame | 67.5 ms | about 35 to 40 ms ([sources](#startup-sources)) |
 | Big list, 500 scroll steps (CPU) | 4375 ms | 868 ms |
 | Full repaint, 200x50 colorful | 144 KB | 104 KB |
+
+<a id="startup-sources"></a>TermUI takes about 35 to 40 ms from process start to first frame. Three runs measure it with different methods, so the number differs by a few milliseconds:
+
+| Source | Startup | What it measures |
+|---|---|---|
+| `bun run bench:resource --quick` (table above) | 34 ms | process start to first frame, quick run |
+| `bench/resource/baseline.json`, `startup.processStartToFirstFrameMs` | 40 ms | process start to first frame, committed baseline |
+| `bun run bench:engine`, startup scenario | about 42 ms | first frame with the engine on or off, under load |
 
 The bytes-per-update row was first published as 2195 to 20. Those runs rendered a blank screen: a layout bug gave the scenarios' auto-height `Box` a height of 0. The numbers above were measured with the layout fix applied to 0.1.7 and 0.2.0, with the TypeScript renderer, so the text is on screen.
 
@@ -53,6 +61,12 @@ bun crates/engine/bench.ts        # synthetic buffers, renderer only
 bun run bench:engine              # real App + widgets (bench/engine/run.ts)
 ```
 
+To compare layout throughput between two releases (git worktrees of `v0.2.0` and `v0.3.0`, interleaved runs, median of 5):
+
+```sh
+bun run bench:layout              # writes bench/layout/baseline.json
+```
+
 ## Native engine
 
 `crates/engine` is a Rust render core built with napi-rs, published as `@termuijs/engine` with prebuilt binaries. Core does not depend on it. When the package is installed, `App` loads it and uses it for every frame. Without it, or when it has no binary for the platform, TermUI uses the TypeScript renderer. Building TermUI never needs Rust.
@@ -74,7 +88,9 @@ Real apps through `App` (120x40, `bun run bench:engine`, median of 7-11 runs, Ap
 | typing into a TextInput (stdin) | 0.61 / 0.55 | 0.09 / 0.02 | 1.41 / 1.14 | 127 / 122 |
 | resize (full repaint every frame) | 0.97 / 0.85 | 0.23 / 0.07 | 3.26 / 3.00 | 7977 / 6127 |
 
-Loading the engine adds about 2 ms to `new App()` (module lookup and dlopen). Time to first frame stays within noise (about 42 ms either way), and RSS is the same. Packing cells as they are written costs about 0.05 ms per full 120x40 paint; the faster flush more than pays for it.
+The committed run in `bench/engine/baseline.json` (2026-12-11, Apple M1 8 GB, load about 3) puts the native flush at 2.8 to 4.8x faster than TypeScript (flush ms p50): list scroll 2.8x, dashboard 3.5x, resize 3.5x, typing 3.8x, log scroll 4.8x.
+
+Loading the engine adds about 2 ms to `new App()` (module lookup and dlopen). Time to first frame stays within noise (about 35 to 40 ms either way, see [startup sources](#startup-sources)), and RSS is the same. Packing cells as they are written costs about 0.05 ms per full 120x40 paint; the faster flush more than pays for it.
 
 How it works:
 

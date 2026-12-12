@@ -1,0 +1,37 @@
+{
+  "timestamp": "2026-12-11T16:46:55.132Z",
+  "runtime": "bun 1.3.14",
+  "platform": "darwin-arm64",
+  "machine": "Apple M1, 8 cores, 8 GB, Darwin 24.6.0",
+  "commits": {
+    "before": "v0.2.0 (5065e6b9)",
+    "after": "v0.3.0 (097665a8)"
+  },
+  "runs": 5,
+  "results": [
+    {
+      "nodeCount": 10,
+      "before": 1152184,
+      "after": 1322027,
+      "ratio": 1.15
+    },
+    {
+      "nodeCount": 50,
+      "before": 90800,
+      "after": 357456,
+      "ratio": 3.94
+    },
+    {
+      "nodeCount": 100,
+      "before": 42382,
+      "after": 164765,
+      "ratio": 3.89
+    },
+    {
+      "nodeCount": 500,
+      "before": 9445,
+      "after": 31667,
+      "ratio": 3.35
+    }
+  ]
+}
