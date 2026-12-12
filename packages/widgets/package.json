@@ -6,7 +6,7 @@
     "url": "git+https://github.com/Karanjot786/TermUI.git",
     "directory": "packages/widgets"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "120 terminal widgets for TermUI, including Box, Text, Table, ProgressBar, Spinner, Gauge and VirtualList.",
   "type": "module",
   "main": "./dist/index.cjs",

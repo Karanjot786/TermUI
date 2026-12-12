@@ -6,7 +6,7 @@
     "url": "git+https://github.com/Karanjot786/TermUI.git",
     "directory": "packages/engine"
   },
-  "version": "0.2.0",
+  "version": "0.3.1",
   "description": "Optional Rust render engine for TermUI. Terminal flush is 2.8 to 4.8 times faster, with prebuilt binaries.",
   "main": "./index.js",
   "types": "./index.d.ts",

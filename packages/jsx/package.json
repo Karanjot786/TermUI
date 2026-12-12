@@ -6,7 +6,7 @@
     "url": "git+https://github.com/Karanjot786/TermUI.git",
     "directory": "packages/jsx"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "JSX runtime and hooks for TermUI terminal UIs in TypeScript, without React: useState, useEffect, useContext, useAsync, memo().",
   "type": "module",
   "main": "./dist/index.cjs",

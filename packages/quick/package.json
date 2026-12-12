@@ -6,7 +6,7 @@
     "url": "git+https://github.com/Karanjot786/TermUI.git",
     "directory": "packages/quick"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Fluent builder API for TermUI: gauges, tables, and dashboards in ~20 lines",
   "type": "module",
   "main": "./dist/index.cjs",

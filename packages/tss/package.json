@@ -6,7 +6,7 @@
     "url": "git+https://github.com/Karanjot786/TermUI.git",
     "directory": "packages/tss"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "TSS, the stylesheet language for TermUI: themes, variables and light or dark auto-detection for terminal UIs.",
   "type": "module",
   "main": "./dist/index.cjs",

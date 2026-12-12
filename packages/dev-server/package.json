@@ -6,7 +6,7 @@
     "url": "git+https://github.com/Karanjot786/TermUI.git",
     "directory": "packages/dev-server"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "File-watching dev server for TermUI that restarts your app on save",
   "type": "module",
   "main": "./dist/index.cjs",

@@ -6,7 +6,7 @@
     "url": "git+https://github.com/Karanjot786/TermUI.git",
     "directory": "packages/ui"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "High-level UI components for TermUI terminal apps: Modal, Select, Tabs, Toast, Form, Tree and CommandPalette.",
   "type": "module",
   "main": "./dist/index.cjs",

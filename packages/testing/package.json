@@ -6,7 +6,7 @@
     "url": "git+https://github.com/Karanjot786/TermUI.git",
     "directory": "packages/testing"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Test renderer for TermUI. Draw a component into an in-memory screen with the real layout engine and assert on what the user sees.",
   "type": "module",
   "main": "./dist/index.cjs",

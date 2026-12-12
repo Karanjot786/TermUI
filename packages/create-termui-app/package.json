@@ -6,7 +6,7 @@
     "url": "git+https://github.com/Karanjot786/TermUI.git",
     "directory": "packages/create-termui-app"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Scaffold a TermUI app, a TypeScript framework for terminal UIs and CLI apps with JSX and hooks, without React.",
   "type": "module",
   "bin": {

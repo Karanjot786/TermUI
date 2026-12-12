@@ -6,7 +6,7 @@
     "url": "git+https://github.com/Karanjot786/TermUI.git",
     "directory": "packages/adapters"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Adapters for popular CLI libraries to integrate with TermUI",
   "type": "module",
   "main": "./dist/index.cjs",

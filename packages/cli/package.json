@@ -1,6 +1,6 @@
 {
   "name": "termuijs",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "TermUI CLI. Add components from the TermUI registry to your project with `npx termuijs add <name>`.",
   "homepage": "https://www.termui.io",
   "repository": {

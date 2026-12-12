@@ -4,7 +4,9 @@ All notable changes to TermUI are documented here. The format is based on [Keep 
 
 ---
 
-## [Unreleased]
+## [0.3.1] - 2026-12-12
+
+Bug fixes (keys under a host root, LogView autoScroll on the first frame, starter test typecheck), Node 22.3 engines, and npm and README metadata with brand banners.
 
 ### Fixed
 
