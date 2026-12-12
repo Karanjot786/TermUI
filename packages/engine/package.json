@@ -1,12 +1,13 @@
 {
   "name": "@termuijs/engine",
-  "homepage": "https://www.termui.io/docs/core/overview",
+  "homepage": "https://www.termui.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Karanjot786/TermUI"
+    "url": "git+https://github.com/Karanjot786/TermUI.git",
+    "directory": "packages/engine"
   },
   "version": "0.2.0",
-  "description": "Optional native (Rust) render engine for TermUI with prebuilt binaries",
+  "description": "Optional Rust render engine for TermUI. Terminal flush is 2.8 to 4.8 times faster, with prebuilt binaries.",
   "main": "./index.js",
   "types": "./index.d.ts",
   "exports": {
@@ -61,10 +62,19 @@
     "typescript": "^5.7.0"
   },
   "keywords": [
-    "terminal",
+    "termuijs",
     "tui",
+    "terminal-ui",
+    "terminal-user-interface",
+    "tui-framework",
+    "typescript",
+    "termui",
     "rust",
+    "native",
     "napi",
+    "performance",
+    "renderer",
+    "terminal",
     "render"
   ],
   "license": "MIT",

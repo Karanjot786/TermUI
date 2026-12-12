@@ -1,6 +1,8 @@
 # TermUI
 
-A powerful TypeScript and JavaScript framework tailored for building rich terminal applications. Includes flexbox layout, state management, animations, and hot-reload.
+TermUI is an open-source TypeScript framework for building terminal user interfaces (TUIs) and CLI apps with JSX and hooks, without React. It has 120 widgets and 55 UI components, a component registry (`npx termuijs add <name>`), flexbox layout and a test renderer. It repaints only the cells that change, and an optional Rust engine makes terminal flush 2.8 to 4.8 times faster. It runs on Node.js 22.3+ and Bun 1.3+. Numbers and methods: [termui.io/benchmarks](https://www.termui.io/benchmarks).
+
+TermUI (`@termuijs` on npm) is not related to [gizak/termui](https://github.com/gizak/termui), the Go dashboard library, or to the `termui` package on npm.
 
 
 
@@ -8,8 +10,8 @@ A powerful TypeScript and JavaScript framework tailored for building rich termin
   <a href="https://www.termui.io/docs/getting-started/installation"><img src="https://img.shields.io/badge/docs-termui.io-00ff88?style=flat" alt="Documentation"></a>
   <a href="https://www.npmjs.com/package/@termuijs/core"><img src="https://img.shields.io/npm/v/@termuijs/core.svg" alt="npm version"></a>
   <a href="https://github.com/Karanjot786/TermUI/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License"></a>
-  <img src="https://img.shields.io/badge/runtime-Bun%201.3+-orange" alt="Bun 1.3+">
-  <img src="https://img.shields.io/badge/tests-5018%20passing-brightgreen" alt="5018 tests passing">
+  <img src="https://img.shields.io/badge/runtime-Node%2022.3+%20%7C%20Bun%201.3+-orange" alt="Node 22.3+ or Bun 1.3+">
+  <img src="https://img.shields.io/badge/tests-6173%20passing-brightgreen" alt="6173 tests passing">
   <img src="https://img.shields.io/badge/TypeScript-5.9-blue" alt="TypeScript 5.9">
 </p>
 <p align="center">

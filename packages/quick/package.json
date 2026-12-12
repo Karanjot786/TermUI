@@ -1,9 +1,10 @@
 {
   "name": "@termuijs/quick",
-  "homepage": "https://www.termui.io/docs/guides/quick",
+  "homepage": "https://www.termui.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Karanjot786/TermUI"
+    "url": "git+https://github.com/Karanjot786/TermUI.git",
+    "directory": "packages/quick"
   },
   "version": "0.3.0",
   "description": "Fluent builder API for TermUI: gauges, tables, and dashboards in ~20 lines",
@@ -45,8 +46,14 @@
     "tsup": "^8.3.0"
   },
   "keywords": [
-    "terminal",
+    "termuijs",
     "tui",
+    "terminal-ui",
+    "terminal-user-interface",
+    "tui-framework",
+    "typescript",
+    "termui",
+    "terminal",
     "cli",
     "quick",
     "fluent-api",

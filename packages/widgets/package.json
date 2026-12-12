@@ -1,12 +1,13 @@
 {
   "name": "@termuijs/widgets",
-  "homepage": "https://www.termui.io/docs/widgets/overview",
+  "homepage": "https://www.termui.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Karanjot786/TermUI"
+    "url": "git+https://github.com/Karanjot786/TermUI.git",
+    "directory": "packages/widgets"
   },
   "version": "0.3.0",
-  "description": "Box, Text, Table, ProgressBar, Spinner, Gauge, VirtualList, and more for TermUI",
+  "description": "120 terminal widgets for TermUI, including Box, Text, Table, ProgressBar, Spinner, Gauge and VirtualList.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -39,11 +40,22 @@
     "tsup": "^8.3.0"
   },
   "keywords": [
-    "terminal",
+    "termuijs",
     "tui",
-    "cli",
+    "terminal-ui",
+    "terminal-user-interface",
+    "tui-framework",
+    "typescript",
+    "termui",
     "widgets",
-    "components"
+    "components",
+    "table",
+    "progress-bar",
+    "spinner",
+    "gauge",
+    "dashboard",
+    "terminal",
+    "cli"
   ],
   "license": "MIT",
   "engines": {

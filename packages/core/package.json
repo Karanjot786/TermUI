@@ -1,12 +1,13 @@
 {
   "name": "@termuijs/core",
-  "homepage": "https://www.termui.io/docs/core/overview",
+  "homepage": "https://www.termui.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Karanjot786/TermUI"
+    "url": "git+https://github.com/Karanjot786/TermUI.git",
+    "directory": "packages/core"
   },
   "version": "0.3.0",
-  "description": "Screen buffer, layout engine, input parser, and event system for TermUI",
+  "description": "Core of TermUI, a TypeScript framework for terminal UIs: screen buffer, flexbox layout, input parser and a renderer that repaints only changed cells.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -44,12 +45,23 @@
     "typescript": "^5.7.0"
   },
   "keywords": [
-    "terminal",
+    "termuijs",
     "tui",
-    "cli",
     "terminal-ui",
-    "rendering",
+    "terminal-user-interface",
+    "tui-framework",
+    "typescript",
+    "termui",
+    "flexbox",
     "layout",
+    "renderer",
+    "screen-buffer",
+    "ansi",
+    "nodejs",
+    "bun",
+    "terminal",
+    "cli",
+    "rendering",
     "events"
   ],
   "license": "MIT",

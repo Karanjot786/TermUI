@@ -1,9 +1,10 @@
 {
   "name": "@termuijs/adapters",
-  "homepage": "https://www.termui.io/docs/adapters/overview",
+  "homepage": "https://www.termui.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Karanjot786/TermUI"
+    "url": "git+https://github.com/Karanjot786/TermUI.git",
+    "directory": "packages/adapters"
   },
   "version": "0.3.0",
   "description": "Adapters for popular CLI libraries to integrate with TermUI",
@@ -101,8 +102,14 @@
     }
   },
   "keywords": [
-    "terminal",
+    "termuijs",
     "tui",
+    "terminal-ui",
+    "terminal-user-interface",
+    "tui-framework",
+    "typescript",
+    "termui",
+    "terminal",
     "cli",
     "adapters",
     "dotenv"

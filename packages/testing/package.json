@@ -1,12 +1,13 @@
 {
   "name": "@termuijs/testing",
-  "homepage": "https://www.termui.io/docs/testing/overview",
+  "homepage": "https://www.termui.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Karanjot786/TermUI"
+    "url": "git+https://github.com/Karanjot786/TermUI.git",
+    "directory": "packages/testing"
   },
   "version": "0.3.0",
-  "description": "In-memory test renderer for TermUI components with query and input simulation",
+  "description": "Test renderer for TermUI. Draw a component into an in-memory screen with the real layout engine and assert on what the user sees.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -41,12 +42,21 @@
     "typescript": "^5.3.0"
   },
   "keywords": [
-    "terminal",
+    "termuijs",
     "tui",
-    "cli",
+    "terminal-ui",
+    "terminal-user-interface",
+    "tui-framework",
+    "typescript",
+    "termui",
     "testing",
-    "test",
-    "termui"
+    "test-renderer",
+    "vitest",
+    "snapshot",
+    "tui-testing",
+    "terminal",
+    "cli",
+    "test"
   ],
   "license": "MIT",
   "engines": {

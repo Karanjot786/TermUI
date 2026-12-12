@@ -1,12 +1,13 @@
 {
   "name": "@termuijs/ui",
-  "homepage": "https://www.termui.io/docs/ui/overview",
+  "homepage": "https://www.termui.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Karanjot786/TermUI"
+    "url": "git+https://github.com/Karanjot786/TermUI.git",
+    "directory": "packages/ui"
   },
   "version": "0.3.0",
-  "description": "Modal, Select, Tabs, Toast, Form, Tree, and CommandPalette for TermUI",
+  "description": "High-level UI components for TermUI terminal apps: Modal, Select, Tabs, Toast, Form, Tree and CommandPalette.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -45,13 +46,23 @@
     "zod": "^4.4.3"
   },
   "keywords": [
-    "terminal",
+    "termuijs",
     "tui",
+    "terminal-ui",
+    "terminal-user-interface",
+    "tui-framework",
+    "typescript",
+    "termui",
+    "ui-components",
+    "modal",
+    "tabs",
+    "form",
+    "tree",
+    "command-palette",
+    "terminal",
     "cli",
     "ui",
-    "modal",
     "select",
-    "form",
     "toast"
   ],
   "license": "MIT",

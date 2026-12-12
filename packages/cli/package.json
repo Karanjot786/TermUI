@@ -1,17 +1,53 @@
 {
   "name": "termuijs",
   "version": "0.3.0",
-  "description": "Add TermUI components to your project — npx termuijs add <name>",
+  "description": "TermUI CLI. Add components from the TermUI registry to your project with `npx termuijs add <name>`.",
   "homepage": "https://www.termui.io",
-  "repository": { "type": "git", "url": "https://github.com/Karanjot786/TermUI" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Karanjot786/TermUI.git",
+    "directory": "packages/cli"
+  },
   "type": "module",
-  "bin": { "termuijs": "./dist/index.js" },
+  "bin": {
+    "termuijs": "./dist/index.js"
+  },
   "main": "./dist/index.js",
-  "files": ["dist"],
-  "scripts": { "build": "tsup", "dev": "tsup --watch", "test": "vitest run" },
-  "dependencies": { "@termuijs/widgets": "workspace:*", "@termuijs/core": "workspace:*" },
-  "devDependencies": { "tsup": "^8.0.0", "typescript": "^5.3.0", "vitest": "^4.1.8" },
-  "keywords": ["terminal", "tui", "cli", "components", "add"],
-  "engines": { "node": ">=22.3" },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@termuijs/widgets": "workspace:*",
+    "@termuijs/core": "workspace:*"
+  },
+  "devDependencies": {
+    "tsup": "^8.0.0",
+    "typescript": "^5.3.0",
+    "vitest": "^4.1.8"
+  },
+  "keywords": [
+    "termuijs",
+    "tui",
+    "terminal-ui",
+    "terminal-user-interface",
+    "tui-framework",
+    "typescript",
+    "termui",
+    "cli",
+    "component-registry",
+    "scaffold",
+    "shadcn-style",
+    "terminal",
+    "components",
+    "add"
+  ],
+  "engines": {
+    "node": ">=22.3"
+  },
   "license": "MIT"
 }

@@ -1,9 +1,10 @@
 {
   "name": "@termuijs/data",
-  "homepage": "https://www.termui.io/docs/guides/quick",
+  "homepage": "https://www.termui.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Karanjot786/TermUI"
+    "url": "git+https://github.com/Karanjot786/TermUI.git",
+    "directory": "packages/data"
   },
   "version": "0.3.0",
   "description": "System data providers for TermUI: CPU, memory, disk, processes, network",
@@ -40,8 +41,14 @@
     "tsup": "^8.3.0"
   },
   "keywords": [
-    "terminal",
+    "termuijs",
     "tui",
+    "terminal-ui",
+    "terminal-user-interface",
+    "tui-framework",
+    "typescript",
+    "termui",
+    "terminal",
     "cli",
     "data",
     "system-monitor",

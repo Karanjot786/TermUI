@@ -1,12 +1,13 @@
 {
   "name": "@termuijs/jsx",
-  "homepage": "https://www.termui.io/docs/jsx/context",
+  "homepage": "https://www.termui.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Karanjot786/TermUI"
+    "url": "git+https://github.com/Karanjot786/TermUI.git",
+    "directory": "packages/jsx"
   },
   "version": "0.3.0",
-  "description": "JSX runtime for TermUI with useState, useEffect, useContext, useAsync, and memo()",
+  "description": "JSX runtime and hooks for TermUI terminal UIs in TypeScript, without React: useState, useEffect, useContext, useAsync, memo().",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -50,13 +51,23 @@
     "typescript": "^5.4.0"
   },
   "keywords": [
-    "terminal",
+    "termuijs",
     "tui",
-    "cli",
+    "terminal-ui",
+    "terminal-user-interface",
+    "tui-framework",
+    "typescript",
+    "termui",
     "jsx",
+    "hooks",
+    "jsx-runtime",
+    "ink-alternative",
+    "no-react",
+    "usestate",
+    "terminal",
+    "cli",
     "tsx",
-    "react",
-    "hooks"
+    "react"
   ],
   "license": "MIT",
   "engines": {
