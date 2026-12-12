@@ -211,4 +211,22 @@ describe('LogView', () => {
       expect(explicitRows.some(r => r.includes(`explicit ${i}`))).toBe(true);
     }
   });
+
+  it('autoScroll shows every line when lines are appended before layout', () => {
+    const screen = new Screen(20, 5);
+    const log = new LogView({ width: 20, height: 5 });
+    for (let i = 1; i <= 5; i++) log.appendLine(`line ${i}`);
+    log.updateRect({ x: 0, y: 0, width: 20, height: 5 });
+    log.render(screen);
+    for (let i = 0; i < 5; i++) expect(screenRow(screen, i)).toBe(`line ${i + 1}`);
+  });
+
+  it('autoScroll shows the last N lines when lines are appended before layout', () => {
+    const screen = new Screen(20, 3);
+    const log = new LogView({ width: 20, height: 3 });
+    for (let i = 1; i <= 6; i++) log.appendLine(`line ${i}`);
+    log.updateRect({ x: 0, y: 0, width: 20, height: 3 });
+    log.render(screen);
+    expect([0, 1, 2].map(r => screenRow(screen, r))).toEqual(['line 4', 'line 5', 'line 6']);
+  });
 });

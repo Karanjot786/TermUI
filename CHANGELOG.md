@@ -8,6 +8,7 @@ All notable changes to TermUI are documented here. The format is based on [Keep 
 
 ### Fixed
 
+- widgets: `LogView` with `autoScroll` shows every line on the first frame. It computed the bottom offset before layout gave it a size, so a 5-line log in a 5-row panel showed only the newest line. The offset is now derived from the live rect at render time while the view follows the bottom.
 - jsx: keys reach components when the root element passed to `render()` is a host element. `render(<box><Counter /></box>)` used to ignore every key, because input handlers were only collected from a root component. New `collectRootInputHandlers()` walks a host root down to its top-most components. `@termuijs/testing` `fireKey()` uses the same routing.
 - create-termui-app: the generated `src/index.test.tsx` typechecks (it used the widgets `Text` class as a JSX element).
 - `engines` is `>=22.3` in every package. Core needs `process.getBuiltinModule`, which Node added in 22.3, so 22.0 to 22.2 installed and then failed at runtime.

@@ -25,6 +25,8 @@ export class LogView extends Widget {
     private _highlight: Record<string, Color>;
     private _autoScroll: boolean;
     private _maxLines: number;
+    /** True while the view follows the newest line; render re-derives the offset from the live rect. */
+    private _pinned = true;
 
     constructor(style: Partial<Style> = {}, opts: LogViewOptions = {}) {
         super(style);
@@ -61,6 +63,7 @@ export class LogView extends Widget {
     }
 
     scrollUp(n = 1): void {
+        this._pinned = false;
         this._scrollOffset = Math.max(0, this._scrollOffset - n);
         this.markDirty();
     }
@@ -73,6 +76,7 @@ export class LogView extends Widget {
             maxScroll,
             this._scrollOffset + n,
         );
+        this._pinned = this._scrollOffset >= maxScroll;
         this.markDirty();
     }
 
@@ -80,12 +84,19 @@ export class LogView extends Widget {
         const rect = this._getContentRect();
         const visibleLines = Math.max(1, rect.height);
         this._scrollOffset = Math.max(0, this._lines.length - visibleLines);
+        this._pinned = true;
     }
 
     protected _renderSelf(screen: Screen): void {
         const rect = this._getContentRect();
         const { x, y, width, height } = rect;
         if (width <= 0 || height <= 0) return;
+
+        // Lines may have been appended before layout gave this widget a size,
+        // so the stored offset was computed against a wrong height.
+        if (this._autoScroll && this._pinned) {
+            this._scrollOffset = Math.max(0, this._lines.length - height);
+        }
 
         const attrs = styleToCellAttrs(this._style);
         const visibleLines = this._lines.slice(this._scrollOffset, this._scrollOffset + height);
