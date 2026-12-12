@@ -80,10 +80,9 @@ export default defineConfig({
         content: `/** @jsxImportSource @termuijs/jsx */
 import { describe, expect, it } from 'vitest';
 import { render } from '@termuijs/testing';
-import { Text } from '@termuijs/widgets';
 
 function StarterApp() {
-    return <Text>Starter test passed</Text>;
+    return <text>Starter test passed</text>;
 }
 
 describe('starter app', () => {
